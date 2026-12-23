@@ -1,12 +1,39 @@
+import { FunctionCallingConfigMode, type Content } from "@google/genai";
 import express from "express";
 import { resolve } from "node:path";
+import { z } from "zod";
+import { AGENT_PROMPT } from "../src/agent/prompt.ts";
+import { declarations } from "../src/agent/tools.ts";
+import { Way } from "../src/shared/contract.ts";
+import { callModel, callsToday, hasKey, modelName } from "./model.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with the fake model */ }
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
-app.get("/api/health", (_req, res) => { res.json({ ok: true }); });
+const fail = (res: express.Response, e: unknown) => { res.status(502).json({ error: (e instanceof Error ? e.message : String(e)).slice(0, 200) }); };
+
+app.get("/api/health", (_req, res) => { res.json({ ok: true, hasKey: hasKey(), model: modelName(), callsToday: callsToday() }); });
+
+// One turn of the agent. The browser runs the loop and sends the whole history each time.
+const AgentRequest = z.object({
+  history: z.array(z.unknown()).min(1),
+  allowed: z.array(z.enum(["probe_student", "propose_fix", "call_teacher"])).min(1),
+  ways: z.array(Way),
+});
+app.post("/api/agent", async (req, res) => {
+  try {
+    const { history, allowed, ways } = AgentRequest.parse(req.body);
+    const out = await callModel(history as Content[], {
+      systemInstruction: AGENT_PROMPT,
+      tools: [{ functionDeclarations: declarations(ways) }],
+      toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.ANY, allowedFunctionNames: allowed } },
+    });
+    // The whole content object goes back: it can hold a thoughtSignature that the next call needs.
+    res.json({ content: out.candidates?.[0]?.content ?? {} });
+  } catch (e) { fail(res, e); }
+});
 
 if (process.argv.includes("--dev")) {
   const { createServer } = await import("vite");

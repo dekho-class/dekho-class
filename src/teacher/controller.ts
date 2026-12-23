@@ -1,5 +1,5 @@
 import { fakeModel } from "../agent/fakeModel";
-import { runMoment } from "../agent/loop";
+import { runMoment, type ModelFn } from "../agent/loop";
 import { PICTURES } from "../drawing/pictures";
 import type { Fix, Lesson, LogLine, Moment } from "../shared/contract";
 import { LIMITS } from "../shared/limits";
@@ -16,6 +16,8 @@ export type TeacherState = {
   override: Omit<BoardState, "showLabels"> | null; // shown on the board instead of the lesson step
   showLabels: boolean;
   tag: Moment["tag"];
+  health: { hasKey: boolean; model: string; callsToday: number } | null; // from the server
+  fake: boolean;              // use the fake model instead of Gemini
   // one confused moment
   running: boolean;
   need: string | null;        // "Step 2, part 3 needs another go"
@@ -26,7 +28,7 @@ export type TeacherState = {
 
 let state: TeacherState = {
   lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, tapped: null, alert: null, override: null, showLabels: true,
-  tag: "rehearsal", running: false, need: null, proposal: null, log: [], outcome: null,
+  tag: "rehearsal", health: null, fake: true, running: false, need: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
 const onStage = new URLSearchParams(location.search).has("stage");
@@ -65,7 +67,23 @@ export function start() {
     if (m.t === "answer" && answerStudent?.id === m.questionId) { const { done } = answerStudent; answerStudent = undefined; done(m.choice); }
   };
   set({});
+  checkHealth();
 }
+
+// Is there a key, and how many AI calls were made today?
+async function checkHealth() {
+  try {
+    const health = await (await fetch("/api/health")).json();
+    set({ health, fake: state.health ? state.fake : !health.hasKey }); // first answer: use Gemini when there is a key
+  } catch { /* the server is not running */ }
+}
+
+const gemini: ModelFn = async (req, signal) => {
+  const r = await fetch("/api/agent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req), signal });
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.error);
+  return body.content;
+};
 
 export function loadClean(id: string) {
   stop?.abort();
@@ -101,7 +119,8 @@ async function confusedMoment(input: Moment["input"]) {
   const waiting = { view: "thinking" as const, stepId: step.id, scene: { ...step.scene!, highlight: itemId } }; // "seen", with the scene still there
   const stepScenes = Object.fromEntries(before.lesson.steps.filter(x => x.scene).map(x => [x.id, x.scene!]));
   const key = (stop = new AbortController());
-  const fake = fakeModel();
+  const fake = before.fake || !before.health?.hasKey;
+  const model = fake ? fakeModel() : gemini;
 
   play("dont-understand");
   // It names the step and the part, never a child.
@@ -109,8 +128,8 @@ async function confusedMoment(input: Moment["input"]) {
 
   const { moment, lesson } = await runMoment({
     lesson: before.lesson, stepId: step.id, itemId, allPics: Object.keys(PICTURES), input, tag: before.tag,
-    modelName: "fake model (a fixed script, no AI)",
-    model: (req, signal) => { set({ override: waiting }); return fake(req, signal); },
+    modelName: fake ? "fake model (a fixed script, no AI)" : before.health!.model,
+    model: (req, signal) => { set({ override: waiting }); return model(req, signal); },
     limits: onStage ? { totalAiMs: LIMITS.totalAiMsStage } : undefined,
     signal: key.signal,
     onLog: line => set({ log: [...state.log, line] }),
@@ -126,6 +145,7 @@ async function confusedMoment(input: Moment["input"]) {
   });
 
   answerTeacher = answerStudent = undefined;
+  checkHealth();
   const handed = moment.outcome === "teacher" && !key.signal.aborted; // after T the teacher is already there
   if (handed) play("teacher");
   set({
