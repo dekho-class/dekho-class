@@ -5,6 +5,7 @@ import { checkScene } from "../drawing/rules";
 import type { Fix, Lesson, LogLine, Moment, Scene } from "../shared/contract";
 import { LIMITS } from "../shared/limits";
 import type { BoardState, Msg } from "../shared/messages";
+import { openLesson, saveLesson, saveResult } from "../store/db";
 import { cleanLesson } from "../store/lessons";
 
 // A sentence the teacher said or typed, with the scene the AI drew for it. Only the teacher sees it.
@@ -59,6 +60,7 @@ function boardState(): BoardState {
 }
 
 export function set(patch: Partial<TeacherState>) {
+  if (patch.lesson) saveLesson(patch.lesson); // every change to a lesson is kept on this laptop at once
   state = { ...state, ...patch };
   subs.forEach(f => f());
   channel?.postMessage({ t: "state", state: boardState() } satisfies Msg);
@@ -77,6 +79,7 @@ export function start() {
   };
   set({});
   checkHealth();
+  openSaved(localStorage.getItem("lesson") ?? "water-cycle"); // after a restart: the same lesson, with its saved fixes
 }
 
 // Is there a key, and how many AI calls were made today?
@@ -94,9 +97,19 @@ const gemini: ModelFn = async (req, signal) => {
   return body.content;
 };
 
+const fresh = { cursor: 0, onBoard: null, tapped: null, alert: null, override: null, need: null, log: [], outcome: null, draft: null };
+
+// The lesson as it was left on this laptop: new steps, saved fixes and memory included.
+export async function openSaved(id: string) {
+  if (state.running) return; // press T first
+  localStorage.setItem("lesson", id);
+  set({ ...fresh, lesson: await openLesson(id) });
+}
+
+// The original lesson file: saved fixes and memory are empty again. Results for /impact are kept.
 export function loadClean(id: string) {
-  stop?.abort();
-  set({ lesson: cleanLesson(id), cursor: 0, onBoard: null, tapped: null, alert: null, override: null, need: null, log: [], outcome: null, draft: null });
+  if (state.running) return;
+  set({ ...fresh, lesson: cleanLesson(id) });
 }
 
 // One sentence, spoken or typed, becomes a draft scene for the teacher to approve.
@@ -135,7 +148,9 @@ export function toggleMic() {
   r.interimResults = false;
   r.onresult = (e: any) => { const last = e.results[e.results.length - 1]; if (last.isFinal) submit(last[0].transcript); };
   r.onerror = (e: any) => { if (e.error !== "no-speech") set({ mic: false, micNote: `Speech failed (${e.error}). Use the typed box.` }); };
-  r.onend = () => { if (state.mic) r.start(); }; // Chrome stops after a silence: keep listening until M is pressed again
+  r.onend = () => { // Chrome stops after a silence: keep listening until M is pressed again
+    try { if (state.mic) r.start(); } catch { set({ mic: false, micNote: "Speech stopped. Press M to start it again, or use the typed box." }); }
+  };
   recognition = r;
   r.start();
   set({ mic: true, micNote: null });
@@ -196,6 +211,7 @@ async function confusedMoment(input: Moment["input"]) {
   });
 
   answerTeacher = answerStudent = undefined;
+  saveResult(moment);
   checkHealth();
   const handed = moment.outcome === "teacher" && !key.signal.aborted; // after T the teacher is already there
   if (handed) play("teacher");
@@ -220,10 +236,7 @@ export function key(k: string) {
     }
     return;
   }
-  if (s.alert) { // the teacher has seen it: any key clears it and gives the board back
-    set({ alert: null, override: null, tapped: null });
-    if (k === "Enter" || k === "t") return;
-  }
+  if (s.alert) return set({ alert: null, override: null, tapped: null }); // the teacher has seen it: the board is given back
   if (k === "m") return toggleMic();
   const steps = s.lesson.steps, step = steps[s.cursor];
   if (s.draft) { // an AI drawing waits for the teacher

@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
 import type { LogLine, Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
-import { getState, key, loadClean, set, start, submit, subscribe, toggleMic } from "./controller";
+import { getState, key, loadClean, openSaved, set, start, submit, subscribe, toggleMic } from "./controller";
 import { teacherKey } from "./keys";
 
 const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -39,10 +39,10 @@ export function Teacher() {
     <div className="teacher">
       <header>
         <b className="ur">{s.lesson.title}</b>
-        <select value={s.lesson.id} onChange={e => loadClean(e.target.value)} title="Lesson">
+        <select value={s.lesson.id} disabled={s.running} onChange={e => openSaved(e.target.value)} title="Lesson">
           {LESSON_IDS.map(id => <option key={id}>{id}</option>)}
         </select>
-        <button onClick={() => loadClean(s.lesson.id)}>Load clean lesson</button>
+        <button disabled={s.running} onClick={() => loadClean(s.lesson.id)} title="Back to the original lesson file: saved fixes and memory are emptied. Results on /impact are kept.">Load clean lesson</button>
         <select value={s.tag} onChange={e => set({ tag: e.target.value as Moment["tag"] })} title="Who is this run with? It is saved with every result.">
           <option>rehearsal</option><option>demo</option><option>hearing_adult</option>
         </select>
@@ -50,12 +50,13 @@ export function Teacher() {
         <label title="A fixed script instead of Gemini. No key, no internet, no AI.">
           <input type="checkbox" checked={s.fake || !s.health?.hasKey} disabled={!s.health?.hasKey} onChange={e => set({ fake: e.target.checked })} /> Fake model
         </label>
+        <a href="/impact" target="_blank">Impact</a>
         <span className="status">
           {!s.health ? "Server not reached." : s.health.hasKey ? `AI: ${s.health.model} · ${s.health.callsToday} calls today` : "No AI key in .env: fake model only."}
         </span>
       </header>
 
-      {s.alert && <div className="alert">{s.alert}<small>Press Enter when you have seen this.</small></div>}
+      {s.alert && <div className="alert">{s.alert}<small>Press any key when you have seen this.</small></div>}
       {s.need && <div className="need">{s.need}<small><kbd>T</kbd> take over and stop the AI</small></div>}
 
       {s.proposal ? (
@@ -87,6 +88,9 @@ export function Teacher() {
           </div>
           {step && <p className="ur said">{step.said}</p>}
           {step?.scene && <div className="mini"><SceneView scene={step.scene} /></div>}
+          {step?.scene && Object.entries(step.savedFixes).map(([id, f]) => (
+            <div key={id} className="status">Saved fix on part {step.scene!.items.findIndex(x => x.id === id) + 1}: {f.fix.way}, worked {f.worked} of {f.tried} times.</div>
+          ))}
         </section>
       )}
 

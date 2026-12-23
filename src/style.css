@@ -82,3 +82,12 @@ kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 4px; padd
 .say button.on { background: #c92a2a; color: #fff; }
 .warn, .bad { margin: 4px 0; padding: 3px 8px; border-radius: 4px; background: #fff3bf; }
 .bad { background: #ffe3e3; }
+
+/* /impact */
+.impact { max-width: 900px; margin: 0 auto; padding: 20px; }
+.counts { border-collapse: collapse; font-size: 20px; }
+.counts th, .counts td { border: 1px solid #999; padding: 8px 14px; text-align: center; }
+.counts tbody th { text-align: left; }
+.counts .sum { font-weight: 700; background: #f4f4f4; }
+.impact details { border-top: 1px solid #ccc; padding: 8px 0; }
+.impact summary { cursor: pointer; }
