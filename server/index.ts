@@ -4,7 +4,8 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import { AGENT_PROMPT } from "../src/agent/prompt.ts";
 import { declarations } from "../src/agent/tools.ts";
-import { Way } from "../src/shared/contract.ts";
+import { Scene, Way } from "../src/shared/contract.ts";
+import { draw } from "./draw.ts";
 import { callModel, callsToday, hasKey, modelName } from "./model.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with the fake model */ }
@@ -15,6 +16,15 @@ app.use(express.json({ limit: "1mb" }));
 const fail = (res: express.Response, e: unknown) => { res.status(502).json({ error: (e instanceof Error ? e.message : String(e)).slice(0, 200) }); };
 
 app.get("/api/health", (_req, res) => { res.json({ ok: true, hasKey: hasKey(), model: modelName(), callsToday: callsToday() }); });
+
+// One sentence to one scene. This is a single AI call, not an agent.
+const DrawRequest = z.object({ sentence: z.string().trim().min(1).max(300), previous: Scene.nullable(), useCache: z.boolean() });
+app.post("/api/draw", async (req, res) => {
+  try {
+    const { sentence, previous, useCache } = DrawRequest.parse(req.body);
+    res.json(await draw(sentence, previous, useCache));
+  } catch (e) { fail(res, e); }
+});
 
 // One turn of the agent. The browser runs the loop and sends the whole history each time.
 const AgentRequest = z.object({

@@ -1,0 +1,33 @@
+import type { Scene } from "../shared/contract";
+import { PICTURES } from "./pictures";
+
+const UP = ["اوپر", "اٹھتا", "اٹھتی", "اٹھتے", "اٹھ", "چڑھتا", "چڑھتی"];
+const DOWN = ["گرتا", "گرتی", "گرتے", "برستا", "برستی", "برستے"];
+const NOT = ["نہیں", "نہ", "مت"];
+
+// Whole words only. گر is inside گرم (hot), so matching parts of words would flag our own lesson.
+const words = (s: string) => s.split(/[\s،۔؟!.,:؛]+/).filter(Boolean);
+
+// Checks on every AI scene, before the teacher may approve it.
+// errors: the scene is rejected. warnings: the teacher is told to look again.
+export function checkScene(sentence: string, scene: Scene): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [], warnings: string[] = [];
+  const ids = scene.items.map(x => x.id);
+  if (scene.items.length > 5) errors.push("More than 5 parts.");
+  if (scene.arrows.length > 4) errors.push("More than 4 arrows.");
+  if (new Set(ids).size < ids.length) errors.push("Two parts have the same id.");
+  if (new Set(scene.items.map(x => x.slot)).size < ids.length) errors.push("A grid square is used twice.");
+  for (const x of scene.items) {
+    if (!(x.pic in PICTURES)) errors.push(`The picture "${x.pic}" is not in the library.`);
+    if (words(x.label).length > 3) errors.push(`The label "${x.label}" is longer than 3 words.`);
+  }
+  if (scene.arrows.some(a => !ids.includes(a.from) || !ids.includes(a.to))) errors.push("An arrow points to a part that is not there.");
+
+  const said = words(sentence);
+  const has = (list: string[]) => list.some(w => said.includes(w));
+  const moves = scene.items.map(x => x.move);
+  if (has(UP) && !has(DOWN) && moves.includes("fall")) warnings.push("The sentence says UP, but a part falls.");
+  if (has(DOWN) && !has(UP) && moves.includes("rise")) warnings.push("The sentence says DOWN, but a part rises.");
+  if (has(NOT)) warnings.push("This sentence says NOT. Check the picture.");
+  return { errors, warnings };
+}

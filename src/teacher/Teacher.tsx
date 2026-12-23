@@ -1,8 +1,8 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
 import type { LogLine, Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
-import { getState, key, loadClean, set, start, subscribe } from "./controller";
+import { getState, key, loadClean, set, start, submit, subscribe, toggleMic } from "./controller";
 import { teacherKey } from "./keys";
 
 const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -31,8 +31,10 @@ export function Teacher() {
     return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("change", blur); document.removeEventListener("click", blur); };
   }, []);
 
+  const box = useRef<HTMLInputElement>(null);
   const step = s.lesson.steps[s.cursor];
   const shown = !!step && s.onBoard === step.id;
+  const d = s.draft;
   return (
     <div className="teacher">
       <header>
@@ -65,21 +67,44 @@ export function Teacher() {
           </div>
           <div className="status"><kbd>Enter</kbd> approve · <kbd>Backspace</kbd> reject</div>
         </section>
+      ) : d ? (
+        <section className="preview">
+          <div className="status">
+            {d.busy ? "Drawing…" : d.errors.length ? "The checks rejected this drawing. Press Backspace." : d.scene ? "New drawing. Only you can see it. Enter shows the class, Backspace rejects." : "No drawing. Press Backspace."}
+            {d.fromCache && " · from cache"}
+          </div>
+          <p className="ur said">{d.said}</p>
+          {d.scene && <div className="mini"><SceneView scene={d.scene} /></div>}
+          {d.note && <p className="warn">{d.note}</p>}
+          {d.errors.map(e => <p key={e} className="bad">Rejected: {e}</p>)}
+          {d.warnings.map(w => <p key={w} className="warn">Check: {w}</p>)}
+        </section>
       ) : (
         <section className={shown ? "preview shown" : "preview"}>
           <div className="status">
-            Step {s.cursor + 1} of {s.lesson.steps.length} · {shown ? "On the board" : "Only you can see this. Press Enter to show the class."}
+            {step ? `Step ${s.cursor + 1} of ${s.lesson.steps.length} · ${shown ? "On the board" : "Only you can see this. Press Enter to show the class."}`
+              : "This lesson has no steps yet. Say or type a sentence."}
           </div>
           {step && <p className="ur said">{step.said}</p>}
           {step?.scene && <div className="mini"><SceneView scene={step.scene} /></div>}
         </section>
       )}
 
+      <form className="say" onSubmit={e => { e.preventDefault(); submit(box.current!.value); box.current!.value = ""; box.current!.blur(); }}>
+        <input ref={box} type="text" dir="rtl" className="ur" placeholder="ایک جملہ لکھیں" aria-label="Type one Urdu sentence" />
+        <button>Draw</button>
+        <button type="button" className={s.mic ? "on" : ""} onClick={toggleMic}>{s.mic ? "Listening… (M)" : "Mic (M)"}</button>
+        <label title="Reuse the saved drawing for a sentence drawn before. Costs no AI call.">
+          <input type="checkbox" checked={s.useCache} onChange={e => set({ useCache: e.target.checked })} /> Cache
+        </label>
+      </form>
+      {s.micNote && <p className="warn">{s.micNote}</p>}
+
       {s.outcome && <div className="outcome">{s.outcome}</div>}
       {s.log.length > 0 && <Log lines={s.log} />}
 
       <footer>
-        <kbd>Enter</kbd> show or approve · <kbd>Backspace</kbd> remove or reject · <kbd>N</kbd> / <kbd>P</kbd> next or previous step · <kbd>T</kbd> teacher takes over
+        <kbd>Enter</kbd> show or approve · <kbd>Backspace</kbd> remove or reject · <kbd>N</kbd> / <kbd>P</kbd> next or previous step · <kbd>T</kbd> teacher takes over · <kbd>M</kbd> microphone
       </footer>
     </div>
   );

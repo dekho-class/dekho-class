@@ -77,3 +77,8 @@ kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 4px; padd
 .log .by-model td { color: #1864ab; }
 .log .by-teacher td { color: #2b8a3e; }
 .log .by-code td { color: #555; }
+.say { display: flex; gap: 6px; align-items: center; }
+.say input[type=text] { flex: 1; min-width: 0; font-size: 18px; padding: 0 8px; }
+.say button.on { background: #c92a2a; color: #fff; }
+.warn, .bad { margin: 4px 0; padding: 3px 8px; border-radius: 4px; background: #fff3bf; }
+.bad { background: #ffe3e3; }
