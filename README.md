@@ -1,0 +1,122 @@
+# Dekho Class
+
+The teacher approves a drawing, a deaf student taps the part they did not understand, an AI agent explains it again and checks with picture questions, and the app counts the result.
+
+This is a prototype. No deaf person has used it yet.
+
+## Run it
+
+You need Node 22 or newer and Chrome.
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+Put your Gemini key in `.env`. Without a key the app still runs: the agent uses the fake model (a fixed script, no AI) and new sentences cannot be drawn.
+
+```bash
+npm start
+```
+
+Open `http://localhost:3000/stage`. The board is on the left for the student, the teacher is on the right.
+
+- `npm run dev` runs the app with live reload.
+- `npm run check` runs the type check and the tests. Run it before each commit.
+
+## Keys
+
+| Key | What it does |
+| --- | --- |
+| `Enter` | Show the step to the class, or approve what the AI proposes |
+| `Backspace` | Take the step off the board, or reject what the AI proposes |
+| `N` / `P` | Next or previous step, in the teacher's preview only |
+| `T` | The teacher takes over. The agent stops at once |
+| `M` | Microphone on or off |
+
+Keys are ignored while the typed box has focus.
+
+## Try it by hand
+
+**1. Board and the teacher's key**
+
+1. Open `/stage`. The board is empty.
+2. Press `Enter`. Step 1 appears on the board.
+3. Press `N`. Only the teacher's preview changes. Press `Enter` to show step 2.
+4. Go on to step 5. Press `Backspace` to take a step off the board.
+
+**2. A confused moment, with the fake model**
+
+1. Tick "Fake model" (it is always ticked when `.env` has no key).
+2. Show step 2. On the board, click part 2, then "I don't understand".
+3. Answer the picture question on the board.
+4. The teacher sees what is proposed. Press `Enter`.
+5. The board plays the explanation, then asks two picture questions.
+6. Both right: the fix is saved on that part. Wrong twice: the board says the teacher is coming.
+7. Start again and press `T` at any time. The agent stops.
+
+**3. The agent with real Gemini**
+
+1. Put the key in `.env` and restart. The header shows the model name and the calls made today.
+2. Untick "Fake model" and repeat test 2. The log now shows the model's own reasons.
+
+**4. A sentence becomes a drawing**
+
+1. Choose the lesson `live`.
+2. Type one Urdu sentence in the box and press `Enter`, or press `M` and say it.
+3. The drawing appears for the teacher only. `Enter` shows the class, `Backspace` rejects.
+4. A sentence that needs a picture we do not have gives "No picture yet".
+
+**5. Offline, saved fixes and impact**
+
+1. Get one part fixed (test 2 or 3).
+2. Turn Wi-Fi off and restart Chrome. Open `/stage` again.
+3. Show the same step, click the same part, press "I don't understand". The saved fix comes first, with no AI call.
+4. Open `/impact`. It counts moments by outcome and by who ran them. Runs with the fake model are not counted.
+5. "Load clean lesson" empties saved fixes and memory. The counts on `/impact` stay.
+
+## Not built yet
+
+- Signs. The two buttons are the only input.
+- The `everyday_example` way of explaining.
+- "Download lesson" and "Open lesson".
+- The three Urdu clips for the teacher. Until they are recorded, the teacher hears a beep. Put them in `public/audio/` as `dont-understand.mp3`, `question.mp3` and `teacher.mp3`.
+
+## Not checked yet
+
+- The agent and the drawing call have only been run against a stand-in for the Gemini endpoint, not with a real key.
+- The microphone has not been tried with a real voice.
+- The Urdu on the board buttons and question screens needs a check by an Urdu reader.
+
+## Limits
+
+- It does not replace sign language or trained teachers.
+- New topics need new pictures.
+- Speech is Urdu only, and needs internet.
+- "Fixed" means the student picked the right pictures. It does not show that they understood.
+
+## Where things are
+
+```
+server/         Express server, the one Gemini function, the drawing call
+src/shared/     data formats, picture questions, window messages, limits
+src/drawing/    pictures, scene drawing, checks on AI scenes
+src/agent/      the loop, the three tools, the prompt, the fake model, tests
+src/teacher/    teacher window: preview, keys, speech, log
+src/board/      board: scene, buttons, question screen
+src/store/      lessons on this laptop (IndexedDB)
+src/impact/     impact screen
+lessons/        water-cycle.json, test-lesson.json
+public/pictures SVG pictures
+```
+
+`PLAN.md` has the full plan. `CLAUDE.md` has the working rules.
+
+## Credits
+
+- Pictures `sun`, `cloud`, `mountain`, `sea`, `moon`, `fish`, `sprout`, `bird`, `tree`, `teapot` and `shirt` are from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- `vapour`, `rain`, `river` and `seed` are our own, drawn in the same style.
+- The Urdu font is Noto Nastaliq Urdu, licensed under the SIL Open Font License.
