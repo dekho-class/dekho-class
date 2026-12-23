@@ -65,3 +65,15 @@ kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 4px; padd
 .said { font-size: 22px; margin: 0; }
 .mini { aspect-ratio: 4 / 3; max-height: 38vh; margin: 0 auto; }
 .teacher footer { margin-top: auto; font-size: 13px; color: #444; }
+.need { background: #fff3bf; border: 2px solid #f08c00; border-radius: 8px; padding: 10px 12px; font-size: 19px; font-weight: 600; }
+.need small { display: block; font-weight: 400; font-size: 13px; }
+.proposal { border: 2px solid #1971c2; background: #f1f8ff; }
+.proposal p { margin: 4px 0; }
+.frames { display: flex; gap: 6px; }
+.frames .mini { flex: 1; min-width: 0; max-height: 30vh; background: #fff; border: 1px solid #bbb; }
+.outcome { border-left: 5px solid #2b8a3e; padding: 4px 10px; font-weight: 600; }
+.log { border-collapse: collapse; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; width: 100%; }
+.log td { padding: 1px 8px 1px 0; vertical-align: top; }
+.log .by-model td { color: #1864ab; }
+.log .by-teacher td { color: #2b8a3e; }
+.log .by-code td { color: #555; }

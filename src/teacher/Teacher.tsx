@@ -1,8 +1,22 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
+import type { LogLine, Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
 import { getState, key, loadClean, set, start, subscribe } from "./controller";
 import { teacherKey } from "./keys";
+
+const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+
+// One line per decision, readable aloud.
+export function Log({ lines }: { lines: LogLine[] }) {
+  return (
+    <table className="log"><tbody>
+      {lines.map((l, n) => (
+        <tr key={n} className={`by-${l.who}`}><td>{clock(l.ms)}</td><td>{l.who}</td><td>{l.action}</td><td>{l.why && <q>{l.why}</q>} {l.result}</td></tr>
+      ))}
+    </tbody></table>
+  );
+}
 
 export function Teacher() {
   const s = useSyncExternalStore(subscribe, getState);
@@ -27,20 +41,40 @@ export function Teacher() {
           {LESSON_IDS.map(id => <option key={id}>{id}</option>)}
         </select>
         <button onClick={() => loadClean(s.lesson.id)}>Load clean lesson</button>
+        <select value={s.tag} onChange={e => set({ tag: e.target.value as Moment["tag"] })} title="Who is this run with? It is saved with every result.">
+          <option>rehearsal</option><option>demo</option><option>hearing_adult</option>
+        </select>
         <label><input type="checkbox" checked={s.showLabels} onChange={e => set({ showLabels: e.target.checked })} /> Labels</label>
       </header>
 
       {s.alert && <div className="alert">{s.alert}<small>Press Enter when you have seen this.</small></div>}
+      {s.need && <div className="need">{s.need}<small><kbd>T</kbd> take over and stop the AI</small></div>}
 
-      <section className={shown ? "preview shown" : "preview"}>
-        <div className="status">
-          Step {s.cursor + 1} of {s.lesson.steps.length} · {shown ? "On the board" : "Only you can see this. Press Enter to show the class."}
-        </div>
-        {step && <p className="ur said">{step.said}</p>}
-        {step?.scene && <div className="mini"><SceneView scene={step.scene} /></div>}
-      </section>
+      {s.proposal ? (
+        <section className="preview proposal">
+          <div className="status">{s.proposal.saved ? "A fix saved on this part:" : "The AI proposes"} <b>{s.proposal.fix.way}</b>. The class sees it only if you approve.</div>
+          <p><q>{s.proposal.why}</q>{s.proposal.mixUp && <> Likely mix-up: {s.proposal.mixUp}</>}</p>
+          <div className="frames">
+            {s.proposal.fix.frames.map((f, n) => <div key={n} className="mini"><SceneView scene={f} /></div>)}
+          </div>
+          <div className="status"><kbd>Enter</kbd> approve · <kbd>Backspace</kbd> reject</div>
+        </section>
+      ) : (
+        <section className={shown ? "preview shown" : "preview"}>
+          <div className="status">
+            Step {s.cursor + 1} of {s.lesson.steps.length} · {shown ? "On the board" : "Only you can see this. Press Enter to show the class."}
+          </div>
+          {step && <p className="ur said">{step.said}</p>}
+          {step?.scene && <div className="mini"><SceneView scene={step.scene} /></div>}
+        </section>
+      )}
 
-      <footer><kbd>Enter</kbd> show · <kbd>Backspace</kbd> remove · <kbd>N</kbd> / <kbd>P</kbd> next or previous step</footer>
+      {s.outcome && <div className="outcome">{s.outcome}</div>}
+      {s.log.length > 0 && <Log lines={s.log} />}
+
+      <footer>
+        <kbd>Enter</kbd> show or approve · <kbd>Backspace</kbd> remove or reject · <kbd>N</kbd> / <kbd>P</kbd> next or previous step · <kbd>T</kbd> teacher takes over
+      </footer>
     </div>
   );
 }
