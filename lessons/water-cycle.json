@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "water-cycle",
+  "title": "پانی کا چکر",
+  "steps": [
+    { "id": "s1", "said": "سورج سمندر کے پانی کو گرم کرتا ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "sun", "pic": "sun", "slot": "B1", "label": "سورج", "move": "pulse" },
+        { "id": "sea", "pic": "sea", "slot": "B3", "label": "سمندر" } ],
+        "arrows": [ { "from": "sun", "to": "sea" } ] } },
+    { "id": "s2", "said": "گرم پانی بھاپ بن کر اوپر اٹھتا ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "sun", "pic": "sun", "slot": "A1", "label": "سورج" },
+        { "id": "vapour", "pic": "vapour", "slot": "B2", "label": "بھاپ", "move": "rise" },
+        { "id": "sea", "pic": "sea", "slot": "B3", "label": "سمندر" } ],
+        "arrows": [ { "from": "sea", "to": "vapour" } ] } },
+    { "id": "s3", "said": "اوپر بھاپ ٹھنڈی ہو کر بادل بن جاتی ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "vapour", "pic": "vapour", "slot": "B2", "label": "بھاپ", "move": "rise" },
+        { "id": "cloud", "pic": "cloud", "slot": "C1", "label": "بادل", "move": "grow" } ],
+        "arrows": [ { "from": "vapour", "to": "cloud" } ] } },
+    { "id": "s4", "said": "بادل سے پہاڑ پر بارش برستی ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "cloud", "pic": "cloud", "slot": "C1", "label": "بادل" },
+        { "id": "rain", "pic": "rain", "slot": "C2", "label": "بارش", "move": "fall" },
+        { "id": "mountain", "pic": "mountain", "slot": "C3", "label": "پہاڑ" } ],
+        "arrows": [ { "from": "cloud", "to": "rain" } ] } },
+    { "id": "s5", "said": "بارش کا پانی دریا سے ہو کر واپس سمندر میں جاتا ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "mountain", "pic": "mountain", "slot": "D2", "label": "پہاڑ" },
+        { "id": "river", "pic": "river", "slot": "C3", "label": "دریا", "move": "left" },
+        { "id": "sea", "pic": "sea", "slot": "A3", "label": "سمندر" } ],
+        "arrows": [ { "from": "mountain", "to": "river" }, { "from": "river", "to": "sea" } ] } }
+  ],
+  "examples": [
+    { "id": "teapot", "helpsWith": ["vapour"], "said": "چائے دانی سے بھاپ نکلتی ہے",
+      "scene": { "items": [
+        { "id": "teapot", "pic": "teapot", "slot": "B3", "label": "چائے دانی" },
+        { "id": "vapour", "pic": "vapour", "slot": "B2", "label": "بھاپ", "move": "rise" } ],
+        "arrows": [ { "from": "teapot", "to": "vapour" } ] } },
+    { "id": "wet_shirt", "helpsWith": ["vapour", "sun"], "said": "دھوپ میں گیلے کپڑے سوکھ جاتے ہیں",
+      "scene": { "items": [
+        { "id": "sun", "pic": "sun", "slot": "A1", "label": "دھوپ", "move": "pulse" },
+        { "id": "shirt", "pic": "shirt", "slot": "B3", "label": "گیلے کپڑے" },
+        { "id": "vapour", "pic": "vapour", "slot": "B2", "label": "بھاپ", "move": "rise" } ],
+        "arrows": [ { "from": "sun", "to": "shirt" } ] } }
+  ]
+}

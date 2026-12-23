@@ -1,0 +1,8 @@
+<svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+  <!-- a winding blue band -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#000" stroke-width="18" d="M60 10c-20 2-34 8-30 20s22 12 16 24-22 8-34 8"/>
+    <path stroke="#92D3F5" stroke-width="14" d="M60 10c-20 2-34 8-30 20s22 12 16 24-22 8-34 8"/>
+    <path stroke="#61B2E4" stroke-width="2" d="M52 14c-12 2-20 6-22 12M42 44c2 4 0 8-6 10"/>
+  </g>
+</svg>

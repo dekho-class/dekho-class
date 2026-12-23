@@ -1,0 +1,64 @@
+import { z } from "zod";
+
+// Board is a grid: columns A-D (left to right), rows 1-3 (top to bottom).
+export const Slot = z.enum(["A1","B1","C1","D1","A2","B2","C2","D2","A3","B3","C3","D3"]);
+export const Move = z.enum(["none","rise","fall","left","right","grow","shrink","pulse"]);
+export const Way  = z.enum(["replay_slower","go_back_one_step","smaller_steps","everyday_example"]);
+
+export const Item = z.object({
+  id: z.string(),            // unique inside its scene; keep the same id for the same thing across steps
+  pic: z.string(),           // must be a key in src/drawing/pictures.ts
+  slot: Slot,
+  label: z.string(),         // Urdu, 1-3 words
+  move: Move.default("none"),
+});
+export const Arrow = z.object({ from: z.string(), to: z.string() }); // item ids in the same scene
+export const Scene = z.object({
+  items: z.array(Item).min(1).max(5),
+  arrows: z.array(Arrow).max(4).default([]),
+  highlight: z.string().optional(), // item id to emphasise
+});
+
+export const Fix = z.object({
+  way: Way,
+  frames: z.array(Scene).min(1).max(3), // shown one after another
+  slow: z.boolean().default(false),
+});
+export const SavedFix = z.object({ fix: Fix, worked: z.number(), tried: z.number() });
+
+export const Step = z.object({
+  id: z.string(),
+  said: z.string(),                       // the teacher's Urdu sentence
+  scene: Scene.nullable(),                // null = "no picture yet"
+  approved: z.boolean(),
+  madeBy: z.enum(["hand","ai"]),
+  savedFixes: z.record(z.string(), SavedFix).default({}), // key = item id
+});
+export const Example = z.object({ id: z.string(), helpsWith: z.array(z.string()), said: z.string(), scene: Scene });
+
+export const LogLine = z.object({
+  ms: z.number(),                         // since the moment began
+  who: z.enum(["model","code","teacher","student"]),
+  action: z.string(),
+  why: z.string().optional(),             // required when who = "model"
+  result: z.string(),
+});
+export const Moment = z.object({
+  id: z.string(), at: z.string(), stepId: z.string(), itemId: z.string(),
+  input: z.enum(["button","sign"]),
+  tag: z.enum(["rehearsal","demo","hearing_adult"]),
+  tries: z.array(z.object({ way: Way, approved: z.boolean(), questionIds: z.array(z.string()), right: z.array(z.boolean()) })),
+  outcome: z.enum(["fixed_first","fixed_second","teacher"]),
+  reason: z.string(),
+  log: z.array(LogLine),
+});
+export const Lesson = z.object({
+  schemaVersion: z.literal(1),
+  id: z.string(), title: z.string(),
+  steps: z.array(Step), examples: z.array(Example).default([]), moments: z.array(Moment).default([]),
+});
+
+export type Item = z.infer<typeof Item>;   export type Scene = z.infer<typeof Scene>;
+export type Step = z.infer<typeof Step>;   export type Fix = z.infer<typeof Fix>;
+export type Lesson = z.infer<typeof Lesson>; export type Moment = z.infer<typeof Moment>;
+export type LogLine = z.infer<typeof LogLine>;

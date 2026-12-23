@@ -1,0 +1,9 @@
+<svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+  <!-- drops only, no cloud -->
+  <defs><path id="d" d="M0-9c-3 5-6 8-6 12a6 6 0 0 0 12 0c0-4-3-7-6-12z"/></defs>
+  <g fill="#92D3F5" stroke="#000" stroke-width="2" stroke-linejoin="round">
+    <use href="#d" x="18" y="18"/><use href="#d" x="40" y="16"/><use href="#d" x="58" y="26"/>
+    <use href="#d" x="14" y="44"/><use href="#d" x="34" y="40"/><use href="#d" x="52" y="50"/>
+    <use href="#d" x="28" y="62"/>
+  </g>
+</svg>

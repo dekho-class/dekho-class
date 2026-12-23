@@ -1,0 +1,7 @@
+<svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+  <!-- one brown seed -->
+  <g stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 36 36)">
+    <path fill="#A57939" d="M36 12c12 8 15 22 11 34-2 7-6 12-11 14-5-2-9-7-11-14-4-12-1-26 11-34z"/>
+    <path fill="none" d="M36 22v28"/>
+  </g>
+</svg>

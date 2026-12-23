@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "test-lesson",
+  "title": "انوکھا بیج",
+  "steps": [
+    { "id": "t1", "said": "بادل سے ایک بیج گرتا ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "cloud", "pic": "cloud", "slot": "B1", "label": "بادل" },
+        { "id": "seed", "pic": "seed", "slot": "B2", "label": "بیج", "move": "fall" } ],
+        "arrows": [ { "from": "cloud", "to": "seed" } ] } },
+    { "id": "t2", "said": "بیج پہاڑ پر گرتا ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "seed", "pic": "seed", "slot": "B2", "label": "بیج", "move": "fall" },
+        { "id": "mountain", "pic": "mountain", "slot": "B3", "label": "پہاڑ" } ],
+        "arrows": [ { "from": "seed", "to": "mountain" } ] } },
+    { "id": "t3", "said": "رات کو چاند کے نیچے پودا نکلتا ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "moon", "pic": "moon", "slot": "C1", "label": "چاند", "move": "pulse" },
+        { "id": "sprout", "pic": "sprout", "slot": "B3", "label": "پودا", "move": "grow" } ] } },
+    { "id": "t4", "said": "مچھلی نیا بیج دریا میں لے جاتی ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "fish", "pic": "fish", "slot": "B2", "label": "مچھلی", "move": "right" },
+        { "id": "seed", "pic": "seed", "slot": "C2", "label": "بیج", "move": "right" },
+        { "id": "river", "pic": "river", "slot": "C3", "label": "دریا" } ] } },
+    { "id": "t5", "said": "سمندر سے بیج اٹھ کر بادل میں جاتا ہے", "approved": true, "madeBy": "hand",
+      "scene": { "items": [
+        { "id": "sea", "pic": "sea", "slot": "C3", "label": "سمندر" },
+        { "id": "seed", "pic": "seed", "slot": "C2", "label": "بیج", "move": "rise" },
+        { "id": "cloud", "pic": "cloud", "slot": "C1", "label": "بادل" } ],
+        "arrows": [ { "from": "sea", "to": "seed" }, { "from": "seed", "to": "cloud" } ] } }
+  ]
+}

@@ -1,0 +1,41 @@
+import type { Lesson, Scene } from "./contract";
+
+export type Question = {
+  id: string;
+  kind: "gap" | "next" | "before";
+  scene: Scene;                 // shown above the options
+  hide?: string;                // gap: draw this item as "?" and hide its label
+  options: string[];            // gap: picture names; next/before: step ids
+  answer: string;
+};
+const shuffle = <T,>(a: T[]) => a.map(v => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+
+// Every fair question we can ask about one part, best first. Built by code from approved steps only.
+export function questionsFor(lesson: Lesson, stepId: string, itemId: string, allPics: string[]): Question[] {
+  const steps = lesson.steps.filter(s => s.approved && s.scene);
+  const i = steps.findIndex(s => s.id === stepId);
+  const lessonPics = [...new Set(steps.flatMap(s => s.scene!.items.map(x => x.pic)))];
+
+  const gap = (n: number, id: string): Question | null => {
+    const scene = steps[n]?.scene; const item = scene?.items.find(x => x.id === id);
+    if (!scene || !item) return null;
+    const seen = new Set(scene.items.map(x => x.pic));
+    const near = shuffle(lessonPics.filter(p => !seen.has(p)));
+    const far  = shuffle(allPics.filter(p => !seen.has(p) && !near.includes(p)));
+    const wrong = [...near, ...far].slice(0, 2);
+    return wrong.length < 2 ? null :
+      { id: `gap:${steps[n].id}:${id}`, kind: "gap", scene, hide: id, options: shuffle([item.pic, ...wrong]), answer: item.pic };
+  };
+  const order = (kind: "next" | "before"): Question | null => {
+    const right = steps[kind === "next" ? i + 1 : i - 1]; if (!right) return null;
+    const wrong = shuffle(steps.filter(s => s.id !== right.id && s.id !== stepId)).slice(0, 2);
+    return wrong.length < 2 ? null :
+      { id: `${kind}:${stepId}`, kind, scene: steps[i].scene!, options: shuffle([right.id, ...wrong.map(s => s.id)]), answer: right.id };
+  };
+  const others = steps[i].scene!.items.filter(x => x.id !== itemId).map(x => gap(i, x.id));
+  const nearby = [i + 1, i - 1].flatMap(n => (steps[n]?.scene?.items ?? []).map(x => gap(n, x.id)));
+  return [gap(i, itemId), order("next"), order("before"), ...others, ...nearby].filter((q): q is Question => !!q);
+}
+
+// Two unused questions per try. "Fixed" needs both right. used = ids already asked in this moment, probe included.
+export const pickTwo = (all: Question[], used: string[]) => all.filter(q => !used.includes(q.id)).slice(0, 2);
