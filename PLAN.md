@@ -86,6 +86,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 - **After the checks above:** what did not work, and is it worth Friday morning?
 - **Fri 11 a.m.:** if something still does not work, do we hide it so the demo is safe?
+- **First of all:** does the new look go in? raahim made it on the branch `ui-redesign` (7 commits). It is not in `main`, it does not have the two additions of Friday morning, and both sides changed the same four files. It changes almost every screen, so decide before the checks above, the rehearsals and the film.
 - **Before the demo:** do we teach with "Ask me first" ticked or not? (section 9)
 - **Before the demo:** does the judge choose one part only, or may they choose several? Several is allowed only if it passed `npm run real` and a test by hand.
 - **Still open:** the yellow notices on the teacher's side are in English only. Do we want Urdu there too? The board already shows Urdu first.
@@ -109,7 +110,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Approval | Off by default. A drawing or an explanation that passes the code checks goes straight to the class. `Backspace` takes a drawing off, and `T` stops the agent. The switch "Ask me first" makes both wait for `Enter` |
 | Agent content | The agent may only reuse pictures that are already in the lesson, and the examples in the lesson file. It cannot add facts |
 | Lessons | One real lesson (water cycle) and one invented test lesson. The `live` lesson is for new sentences |
-| Who codes | One Claude Code session builds, on one laptop. All commits so far are by Unnus Usmani. No seats |
+| Who codes | One Claude Code session builds on `main`, on one laptop. The new look is by raahim, on the branch `ui-redesign` |
 
 **Not building:** PDF notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
 

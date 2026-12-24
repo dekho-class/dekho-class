@@ -33,7 +33,7 @@ Also built, because real tests asked for it:
 
 The real AI was run again on Friday morning: 12 of 12 sentences and 6 of 6 planned moments. A sentence the class did not get stays in a list for the teacher, and the app makes one tiny AI call when it starts, because the first call of a day is slow. A test script then played 8 confused moments, a class with two student pages, the notes in Word, offline replay and a fresh copy from GitHub: the results are in the README under "Checked with a real key".
 
-What is left is checking by people, not building. The list is in section 2 of `PLAN.md`.
+What is left is checking by people, not building. The list is in section 2 of `PLAN.md`. A new look by raahim is on the branch `ui-redesign` and is not in `main`: the team still has to decide about it.
 
 Fixes from real tests come first. If you think something should be skipped, say so and let the human decide.
 
