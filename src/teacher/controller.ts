@@ -11,7 +11,8 @@ import { cleanLesson, readLessonFile } from "../store/lessons";
 
 // A sentence the teacher said or typed, with the scene the AI drew for it. Only the teacher sees it.
 // `heard` is what was said, kept when the AI cleaned it into `said` for the subtitle.
-export type Draft = { said: string; heard: string | null; busy: boolean; scene: Scene | null; errors: string[]; warnings: string[]; note: string | null; fromCache: boolean };
+// `image` is the teacher's own picture: a draft with it, or with a sentence alone, used no AI.
+export type Draft = { said: string; heard: string | null; busy: boolean; scene: Scene | null; image: string | null; errors: string[]; warnings: string[]; note: string | null; fromCache: boolean };
 
 // The teacher window owns all state. The board only draws what it is sent.
 export type TeacherState = {
@@ -61,8 +62,9 @@ function boardState(): BoardState {
   const nav = { n: shown.findIndex(x => x.id === onBoard) + 1, of: shown.length };
   if (override) return { ...override, nav, showLabels };
   const step = lesson.steps.find(x => x.id === onBoard);
-  if (!step?.scene) return { view: "blank", showLabels };
-  return { view: "scene", stepId: step.id, scene: { ...step.scene, highlight: tapped ?? undefined }, said: step.said, nav, showLabels, ack: tapped ? "seen" : undefined };
+  if (!step) return { view: "blank", showLabels };
+  const scene = step.scene ? { ...step.scene, highlight: tapped ?? undefined } : undefined; // no drawing: the teacher's own picture, or the sentence alone
+  return { view: "scene", stepId: step.id, scene, image: step.image, said: step.said, nav, showLabels, ack: tapped ? "seen" : undefined };
 }
 
 export function set(patch: Partial<TeacherState>) {
@@ -158,7 +160,7 @@ export async function submit(text: string) {
   const said = text.trim();
   if (!said || state.running) return;
   const mine = ++newest; // a newer sentence replaces an older one that is still being drawn
-  const empty: Draft = { said, heard: null, busy: false, scene: null, errors: [], warnings: [], note: null, fromCache: false };
+  const empty: Draft = { said, heard: null, busy: false, scene: null, image: null, errors: [], warnings: [], note: null, fromCache: false };
   const previous = state.lesson.steps.findLast(x => x.scene)?.scene ?? null;
   set({ draft: { ...empty, busy: true } });
   let draft: Draft;
@@ -176,6 +178,26 @@ export async function submit(text: string) {
   }
   if (mine === newest && state.draft) set({ draft });
   checkHealth();
+}
+
+// The teacher's own picture or text, with no AI. It is a draft first, like an AI drawing: Enter shows the class.
+// A picture is made smaller and kept inside the lesson, so it works offline and travels in the lesson file.
+export async function addOwn(text: string, file?: File) {
+  const said = text.trim();
+  if (state.running || (!file && !said)) return;
+  ++newest; // it replaces a sentence that is still being drawn
+  let image: string | null = null;
+  if (file) {
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    try { await img.decode(); } catch { return set({ alert: "This file is not a picture." }); } finally { URL.revokeObjectURL(img.src); }
+    const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"), g = c.getContext("2d")!;
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    image = c.toDataURL("image/jpeg", 0.85);
+  }
+  set({ draft: { said, heard: null, busy: false, scene: null, image, errors: [], warnings: [], note: null, fromCache: false } });
 }
 
 // Chrome speech recognition in Urdu. It needs internet. The typed box does the same job without it.
@@ -259,7 +281,7 @@ async function confusedMoment(input: Moment["input"]) {
         if (key.signal.aborted) return;
         // The subtitle is always a sentence the teacher approved: this step's on the last picture, the step before on its own picture.
         const last = i === fix.frames.length - 1;
-        const said = last ? step.said : fix.way === "go_back_one_step" ? before.lesson.steps[stepIndex - 1]?.said : undefined;
+        const said = last ? step.said : fix.way === "go_back_one_step" ? before.lesson.steps.slice(0, stepIndex).findLast(x => x.approved && x.scene)?.said : undefined;
         set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, said, explain: { way: fix.way, n: i + 1, of: fix.frames.length } }, now: "The class is watching the explanation." });
         await sleep(fix.slow ? 7500 : 4500);
       }
@@ -301,19 +323,19 @@ export function key(k: string) {
   if (k === "m") return toggleMic();
   const steps = s.lesson.steps, step = steps[s.cursor];
   const show = (id: string) => ({ onBoard: id, tapped: null, seen: [...new Set([...s.seen, id])] });
-  if (s.draft) { // an AI drawing waits for the teacher
-    if (k === "Enter" && s.draft.scene && !s.draft.errors.length) {
-      const id = crypto.randomUUID().slice(0, 8);
-      const made = { id, said: s.draft.said, scene: s.draft.scene, approved: true, madeBy: "ai" as const, savedFixes: {} };
+  if (s.draft) { // an AI drawing, or the teacher's own picture or text, waits for the teacher
+    if (k === "Enter" && !s.draft.busy && !s.draft.errors.length) {
+      const id = crypto.randomUUID().slice(0, 8), { said, scene, image } = s.draft;
+      const made = { id, said, scene, ...(image ? { image } : {}), approved: true, madeBy: scene ? "ai" as const : "hand" as const, savedFixes: {} };
       set({ lesson: { ...s.lesson, steps: [...steps, made] }, cursor: steps.length, draft: null, ...show(id) });
     } else if (k !== "Enter") set({ draft: null }); // Backspace rejects it. N and P leave it behind.
     if (k === "Enter" || k === "Backspace") return;
   }
   if (k === "n" || k === "p") set({ cursor: Math.max(0, Math.min(steps.length - 1, s.cursor + (k === "n" ? 1 : -1))) });
-  if (k === "Enter" && step?.scene) set(show(step.id)); // nothing reaches the class before this
+  if (k === "Enter" && step) set(show(step.id)); // nothing reaches the class before this
   if (k === "Backspace" && step && s.onBoard === step.id) {
-    // Off the board. A wrong AI drawing also leaves the lesson, so it never comes back in a replay.
-    const kept = step.madeBy === "ai" ? steps.filter(x => x !== step) : steps;
+    // Off the board. A wrong AI drawing also leaves the lesson, so it never comes back in a replay. So does a picture or text added by mistake.
+    const kept = step.madeBy === "ai" || !step.scene ? steps.filter(x => x !== step) : steps;
     set({ onBoard: null, tapped: null, seen: s.seen.filter(x => x !== step.id), lesson: { ...s.lesson, steps: kept }, cursor: Math.min(s.cursor, Math.max(0, kept.length - 1)) });
   }
 }

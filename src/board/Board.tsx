@@ -32,6 +32,7 @@ export function Board() {
   );
 
   const live = s.view === "scene" && !s.explain;
+  const parts = !!s.scene; // the teacher's own picture or text has no parts to choose: only "I have a question" works there
   const part = s.scene?.highlight ? s.scene.items.findIndex(x => x.id === s.scene!.highlight) + 1 : 0;
   const dontUnderstand = () => {
     if (!part) return setHint(h => h + 1); // a part must be chosen first: the line beside the buttons shakes
@@ -39,7 +40,7 @@ export function Board() {
   };
   const go = (dir: -1 | 1) => send({ t: "go", dir });
   // One line that always tells the student what to do now.
-  const [ur, en] = s.view === "blank" ? ["", ""]
+  const [ur, en] = s.view === "blank" || !parts ? ["", ""]
     : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
     : s.explain ? ["دوبارہ غور سے دیکھیں", "Watch again carefully"]
     : part ? [`✓ حصہ ${part} چن لیا۔ اب بٹن دبائیں`, `Part ${part} chosen. Now press a button`]
@@ -56,14 +57,16 @@ export function Board() {
         </div>
       ) : null}
       <div className="boardScene">
-        {s.scene && <SceneView scene={s.scene} slow={s.slow} showLabels={s.showLabels} onTap={live ? itemId => send({ t: "tap", itemId }) : undefined} />}
+        {s.scene ? <SceneView scene={s.scene} slow={s.slow} showLabels={s.showLabels} onTap={live ? itemId => send({ t: "tap", itemId }) : undefined} />
+          : s.image ? <img className="own" src={s.image} alt="" />
+          : s.showLabels && <p className="ur words">{s.said}</p>}
       </div>
-      {s.showLabels && s.view !== "blank" && <p className="sub ur">{s.said || "\u00a0"}</p>}
+      {s.showLabels && (s.scene || s.image) && <p className="sub ur">{s.said || "\u00a0"}</p>}
       <div className="bar">
         <p key={hint} className={hint ? "ack nudge" : "ack"}>
           <span className="ur">{ur}{s.view === "thinking" && <i className="dots"> …</i>}</span><small>{en}</small>
         </p>
-        <button className="help" disabled={!live} onClick={dontUnderstand}><span className="ur">سمجھ نہیں آیا</span><small>I don't understand</small></button>
+        <button className="help" disabled={!live || !parts} onClick={dontUnderstand}><span className="ur">سمجھ نہیں آیا</span><small>I don't understand</small></button>
         {callTeacher}
       </div>
     </div>

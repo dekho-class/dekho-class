@@ -73,7 +73,9 @@ Keys are ignored while the typed box has focus.
 2. Type one Urdu sentence in the box and press `Enter`, or press `M` and say it.
 3. The drawing appears for the teacher only. `Enter` shows the class, `Backspace` rejects.
 4. The same AI call cleans the sentence for the subtitle: repeated words and filler sounds are taken out. The teacher sees both versions before approving. A version that adds words is not used.
-5. A sentence that needs a picture we do not have gives "No picture yet".
+5. A sentence that needs a picture we do not have gives "No picture yet". `Enter` then shows the sentence alone, in large words.
+6. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both wait for `Enter` like a drawing, and both go into the notes and the lesson file.
+7. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
 
 **5. Offline, saved fixes and impact**
 
@@ -108,7 +110,8 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 
 1. Choose a lesson and click "Download notes". Chrome saves a file such as `water-cycle-notes.docx`. It works with Wi-Fi off.
 2. Open it in Word. Each step has the teacher's sentence, its drawing with numbered parts, and the names of the parts.
-3. The file can be edited and printed like any Word file. A step with no picture yet has its sentence only.
+3. A picture the teacher added is in the notes at its own shape. A step with no picture has its sentence only.
+4. The file can be edited and printed like any Word file.
 
 ## Not built yet
 

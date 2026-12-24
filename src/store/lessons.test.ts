@@ -28,4 +28,8 @@ test("a downloaded lesson opens again, and a wrong file is refused with a reason
   expect(readLessonFile(JSON.stringify({ ...lesson, steps: "none" }))).toBe("This file is not a lesson file.");
   expect(readLessonFile(JSON.stringify({ ...lesson, id: "other" }))).toMatch(/no lesson called "other"/);
   expect(readLessonFile(text.replace('"pic":"sun"', '"pic":"unicorn"'))).toMatch(/picture "unicorn"/);
+  // The teacher's own picture travels inside the file. A link to a picture somewhere else is refused.
+  const own = (image: string) => JSON.stringify({ ...lesson, steps: [...lesson.steps, { id: "own", said: "", scene: null, image, approved: true, madeBy: "hand" }] });
+  expect(readLessonFile(own("data:image/jpeg;base64,AAAA"))).toMatchObject({ id: "water-cycle" });
+  expect(readLessonFile(own("https://example.com/a.png"))).toBe("This file is not a lesson file.");
 });

@@ -6,6 +6,7 @@ export type BoardState = {
   view: "blank" | "scene" | "question" | "thinking" | "teacher_coming" | "done"; // done: fixed, shown for a moment
   stepId?: string;
   scene?: Scene;
+  image?: string;                     // the teacher's own picture, on a step that has no drawing
   said?: string;                      // the teacher's sentence for what is on the board: the subtitle
   nav?: { n: number; of: number };    // step n of the steps the class has been shown: the student may look back at them
   slow?: boolean;

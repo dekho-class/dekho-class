@@ -30,6 +30,7 @@ export const Step = z.object({
   id: z.string(),
   said: z.string(),                       // the teacher's Urdu sentence
   scene: Scene.nullable(),                // null = "no picture yet"
+  image: z.string().startsWith("data:image/").optional(), // the teacher's own picture, kept inside the lesson. Never a link.
   approved: z.boolean(),
   madeBy: z.enum(["hand","ai"]),
   savedFixes: z.record(z.string(), SavedFix).default({}), // key = item id

@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
 import type { LogLine, Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
-import { downloadLesson, downloadNotes, getState, key, loadClean, openFile, openSaved, set, start, submit, subscribe, toggleMic } from "./controller";
+import { addOwn, downloadLesson, downloadNotes, getState, key, loadClean, openFile, openSaved, set, start, submit, subscribe, toggleMic } from "./controller";
 import { teacherKey } from "./keys";
 
 const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -46,6 +46,8 @@ export function Teacher() {
 
   const box = useRef<HTMLInputElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const own = useRef<HTMLInputElement>(null);
+  const takeText = () => { const text = box.current!.value; box.current!.value = ""; return text; };
   const step = s.lesson.steps[s.cursor];
   const shown = !!step && s.onBoard === step.id;
   const d = s.draft;
@@ -92,12 +94,14 @@ export function Teacher() {
       ) : d ? (
         <section className="preview">
           <div className="status">
-            {d.busy ? "Drawing…" : d.errors.length ? "The checks rejected this drawing. Press Backspace." : d.scene ? "New drawing. Only you can see it. Enter shows the class, Backspace rejects." : "No drawing. Press Backspace."}
+            {d.busy ? "Drawing…" : d.errors.length ? "The checks rejected this drawing. Press Backspace."
+              : `${d.scene ? "New drawing" : d.image ? "Your own picture" : "No drawing: the sentence alone"}. Only you can see it. Enter shows the class, Backspace rejects.`}
             {d.fromCache && " · from cache"}
           </div>
           <p className="ur said">{d.said}</p>
           {d.heard && <div className="status">The subtitle was cleaned. You said: <span className="ur">{d.heard}</span></div>}
           {d.scene && <div className="mini"><SceneView scene={d.scene} /></div>}
+          {d.image && <img className="mini" src={d.image} alt="" />}
           {d.note && <p className="warn">{d.note}</p>}
           {d.errors.map(e => <p key={e} className="bad">Rejected: {e}</p>)}
           {d.warnings.map(w => <p key={w} className="warn">Check: {w}</p>)}
@@ -110,6 +114,7 @@ export function Teacher() {
           </div>
           {step && <p className="ur said">{step.said}</p>}
           {step?.scene && <div className="mini"><SceneView scene={step.scene} /></div>}
+          {step?.image && <img className="mini" src={step.image} alt="" />}
           {step?.scene && Object.entries(step.savedFixes).map(([id, f]) => (
             <div key={id} className="status">Part {step.scene!.items.findIndex(x => x.id === id) + 1} has an explanation that worked before ({WAYS[f.fix.way]}): {f.worked} of {f.tried} times. It is offered first, with no AI call.</div>
           ))}
@@ -118,7 +123,10 @@ export function Teacher() {
 
       <form className="say" onSubmit={e => { e.preventDefault(); submit(box.current!.value); box.current!.value = ""; box.current!.blur(); }}>
         <input ref={box} type="text" dir="rtl" className="ur" placeholder="ایک جملہ لکھیں" aria-label="Type one Urdu sentence" />
-        <button>Draw</button>
+        <button title="The AI draws this sentence.">Draw</button>
+        <button type="button" title="Add the sentence as it is, with no drawing and no AI. It goes into the notes." onClick={() => addOwn(takeText())}>Text only</button>
+        <button type="button" title="Add your own picture or diagram, with the sentence in the box as its subtitle. No AI. It goes into the notes." onClick={() => own.current?.click()}>Add picture</button>
+        <input ref={own} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) addOwn(takeText(), f); }} />
         <button type="button" className={s.mic ? "on" : ""} onClick={toggleMic}>{s.mic ? "Listening… (M)" : "Mic (M)"}</button>
         <label title="Reuse the saved drawing for a sentence drawn before. Costs no AI call.">
           <input type="checkbox" checked={s.useCache} onChange={e => set({ useCache: e.target.checked })} /> Cache
