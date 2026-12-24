@@ -1,6 +1,6 @@
 # Dekho Class: the plan
 
-Updated Friday 25 December 2026, about 3 a.m. This is the only plan. If another document disagrees, this one wins.
+Updated Friday 25 December 2026, about 4 a.m. This is the only plan. If another document disagrees, this one wins.
 
 **The product:** A teacher speaks Urdu and the lesson draws itself. When a deaf student points at a part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that fails.
 
@@ -89,6 +89,15 @@ Nothing is left to build. What a script on one laptop could check is checked, an
 8. Run the people test if it has not been run (section 8).
 9. Take the open decisions (below).
 10. A first version of the slides exists: 9 slides, made only from sections 9 and 10. The organisers want 10 to 12 and six areas, so technology, "built and planned", and privacy each need a slide. Correct them, add the names of the team, and rehearse with a timer.
+
+**Who does what** (a proposal: swap if it suits you better). Only the laptop with the key can draw a new sentence. Everything else works with no key.
+
+| Who | Before 11 a.m. | After the lock |
+| --- | --- | --- |
+| Unnus, on the laptop with the key | Checks 1, 2 and 3. Downloads a lesson after a fixed moment and sends the file to the third person. Makes the fixes and the last commit | Runs the app in the people test and in the demo |
+| raahim | Checks 4 and 5. Looks at every screen on the laptop and the projector | Writes down the answers in the people test. Records the backup video |
+| Third person, on a second laptop | A fresh copy from GitHub, check 6 with Wi-Fi off, and check 7 | Talks to the testers. The slides and the timer |
+| All three | At 11 a.m.: what failed, what is hidden, and the open decisions below | Three rehearsals |
 
 The mentors were due to review us on Thursday. This plan has no record of it.
 
