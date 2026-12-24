@@ -38,8 +38,9 @@ export function SceneView({ scene, slow, showLabels = true, numbers = true, hide
         </marker>
       </defs>
       {scene.items.map(it => (
-        <rect key={it.id} x={pos[it.id].x + 15} y={pos[it.id].y + 3} width="67" height="94" rx="8"
-          className={lit.includes(it.id) ? "cell hl" : "cell"} />
+        <g key={it.id}>
+          {["edge", "hl"].map(c => lit.includes(it.id) && <rect key={c} x={pos[it.id].x + 15} y={pos[it.id].y + 3} width="67" height="94" rx="8" className={c} />)}
+        </g>
       ))}
       {scene.arrows.map((a, n) => {
         const f = pos[a.from], t = pos[a.to];
