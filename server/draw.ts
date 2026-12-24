@@ -7,8 +7,10 @@ import { askJson } from "./model.ts";
 export const DRAW_PROMPT = `Turn one Urdu sentence from a primary science lesson into one simple scene.
 Return JSON only, matching the schema.
 
-- Use only picture names from the list. If the sentence needs a picture that is not there,
-  return canDraw=false and name what is missing. Never use a picture that is only similar.
+- Use only picture names from the list. Never use a picture that is only similar.
+- If a thing in the sentence has no picture, leave that thing out and draw the rest. Name what you
+  left out in missing, in English, with commas between the names. Return canDraw=false only when
+  nothing the sentence is about can be drawn.
 - Show only what the sentence says. 2 to 4 parts is best, 5 is the most.
 - Columns A-D go left to right, rows 1-3 go top to bottom. Sky things in row 1, ground and
   water in row 3. One part per square.
@@ -52,7 +54,8 @@ export async function draw(sentence: string, previous: Scene | null, useCache: b
   const got = Got.parse(JSON.parse(text));
   // Cleaning only takes words out. A caption longer than the sentence is not used.
   const caption = got.caption?.trim() && got.caption.trim().length <= sentence.length + 5 ? got.caption.trim() : undefined;
-  const answer: Answer = got.canDraw && got.scene ? { canDraw: true, caption, scene: got.scene } : { canDraw: false, caption, missing: got.missing ?? "not said" };
+  const missing = got.missing?.trim() || undefined; // with a scene: the things that were left out of it
+  const answer: Answer = got.canDraw && got.scene ? { canDraw: true, caption, missing, scene: got.scene } : { canDraw: false, caption, missing: missing ?? "not said" };
 
   mkdirSync("server/.cache", { recursive: true });
   writeFileSync(FILE, JSON.stringify({ ...cache, [key]: answer }, null, 1));

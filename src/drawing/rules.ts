@@ -10,6 +10,9 @@ const words = (s: string) => s.split(/[\s،۔؟!.,:؛]+/).filter(Boolean);
 
 // Checks on every AI scene, before the teacher may approve it.
 // errors: the scene is rejected. warnings: the teacher is told to look again.
+// A passage becomes its sentences, one drawing each. Urdu sentences end with "۔" or "؟"; a line break also ends one.
+export const sentences = (text: string) => text.split(/(?<=[۔؟])|(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(s => /\p{L}/u.test(s));
+
 export function checkScene(sentence: string, scene: Scene): { errors: string[]; warnings: string[] } {
   const errors: string[] = [], warnings: string[] = [];
   const ids = scene.items.map(x => x.id);

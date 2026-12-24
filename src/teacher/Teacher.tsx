@@ -103,6 +103,7 @@ export function Teacher() {
           {d.scene && <div className="mini"><SceneView scene={d.scene} /></div>}
           {d.image && <img className="mini" src={d.image} alt="" />}
           {d.note && <p className="warn">{d.note}</p>}
+          {s.queue.length > 0 && <div className="status">{s.queue.length} more of this passage: the next one is drawn after Enter or Backspace. N drops the rest.</div>}
           {d.errors.map(e => <p key={e} className="bad">Rejected: {e}</p>)}
           {d.warnings.map(w => <p key={w} className="warn">Check: {w}</p>)}
         </section>
@@ -122,7 +123,7 @@ export function Teacher() {
       )}
 
       <form className="say" onSubmit={e => { e.preventDefault(); submit(box.current!.value); box.current!.value = ""; box.current!.blur(); }}>
-        <input ref={box} type="text" dir="rtl" className="ur" placeholder="ایک جملہ لکھیں" aria-label="Type one Urdu sentence" />
+        <input ref={box} type="text" dir="rtl" className="ur" placeholder="ایک جملہ لکھیں" aria-label="Type an Urdu sentence or a passage" title="One sentence, or a whole passage: each sentence becomes its own step, one drawing at a time." />
         <button title="The AI draws this sentence.">Draw</button>
         <button type="button" title="Add the sentence as it is, with no drawing and no AI. It goes into the notes." onClick={() => addOwn(takeText())}>Text only</button>
         <button type="button" title="Add your own picture or diagram, with the sentence in the box as its subtitle. No AI. It goes into the notes." onClick={() => own.current?.click()}>Add picture</button>

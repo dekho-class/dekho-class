@@ -73,9 +73,10 @@ Keys are ignored while the typed box has focus.
 2. Type one Urdu sentence in the box and press `Enter`, or press `M` and say it.
 3. The drawing appears for the teacher only. `Enter` shows the class, `Backspace` rejects.
 4. The same AI call cleans the sentence for the subtitle: repeated words and filler sounds are taken out. The teacher sees both versions before approving. A version that adds words is not used.
-5. A sentence that needs a picture we do not have gives "No picture yet". `Enter` then shows the sentence alone, in large words.
-6. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both wait for `Enter` like a drawing, and both go into the notes and the lesson file.
-7. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
+5. When one thing in the sentence has no picture, the AI draws the rest and the teacher sees "Left out of the drawing, no picture yet: …". When nothing can be drawn it says "No picture yet", and `Enter` then shows the sentence alone, in large words.
+6. A whole passage can be typed or pasted at once. Each sentence becomes its own step: the next one is drawn after `Enter` or `Backspace` on the one before, and `N` drops the rest.
+7. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both wait for `Enter` like a drawing, and both go into the notes and the lesson file.
+8. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
 
 **5. Offline, saved fixes and impact**
 
@@ -127,6 +128,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
 - The Urdu on the board buttons, the strip at the top and the question screens needs a check by an Urdu reader.
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
+- Drawing the rest of a sentence when one picture is missing has only been run against the stand-in. `npm run real` now has a sentence for it.
 - The notes file passes a check against the Word file format and opens in LibreOffice. Nobody has opened it in Word itself yet. It asks for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font.
 
 ## Limits

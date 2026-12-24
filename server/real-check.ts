@@ -1,4 +1,4 @@
-// Real AI calls with the key in .env: 8 sentences to draw and 5 confused moments.
+// Real AI calls with the key in .env: 9 sentences to draw and 5 confused moments.
 // It costs money, so it is never part of `npm run check`.
 //   npm run real                                         the model named in .env
 //   npm run real -- claude-haiku-5-5 claude-sonnet-5-6   one run per model, to compare them
@@ -32,7 +32,8 @@ const report: string[] = [];
 const say = (line = "") => { console.log(line); report.push(line); };
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
-// want: pictures a right drawing must have. null: we have no picture for it, so the right answer is "no picture yet".
+// want: pictures a right drawing must have. null: we have no picture for its main thing, so the right answer is
+// "no picture yet", or a drawing of the rest that names what it left out.
 const SENTENCES: { said: string; english: string; want: string[] | null; after?: number }[] = [
   { said: "سورج سمندر کے پانی کو گرم کرتا ہے", english: "The sun heats the water of the sea", want: ["sun", "sea"] },
   { said: "گرم پانی بھاپ بن کر اوپر اٹھتا ہے", english: "The warm water turns to vapour and rises (drawn after sentence 1)", want: ["vapour"], after: 0 },
@@ -42,6 +43,7 @@ const SENTENCES: { said: string; english: string; want: string[] | null; after?:
   { said: "مقناطیس لوہے کو کھینچتا ہے", english: "A magnet pulls iron", want: ["magnet", "iron_bolt"] },
   { said: "شہد کی مکھی پھول پر بیٹھتی ہے", english: "The bee sits on the flower", want: ["bee", "flower"] },
   { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (we have no elephant)", want: null },
+  { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (we have no chlorophyll: it must draw the rest and say so)", want: ["leaf", "sun"] },
 ];
 
 // A student who follows a plan. shown = explanations seen so far: 0 while the agent is still checking the step before.
@@ -91,9 +93,9 @@ async function run(model: string | undefined) {
       }
       const { errors, warnings } = checkScene(s.said, a.scene);
       const has = !!s.want && s.want.every(p => a.scene!.items.some(i => i.pic === p));
-      if (has && !errors.length) asWanted++;
+      if ((s.want ? has : !!a.missing) && !errors.length) asWanted++;
       say(`    ${took}  ${a.scene.items.map(i => `${i.pic} in ${i.slot}${i.move !== "none" ? ` (${i.move})` : ""} "${i.label}"`).join(", ")}`);
-      say(`          arrows: ${a.scene.arrows.map(x => `${x.from} to ${x.to}`).join(", ") || "none"}   ${has ? "has the wanted pictures" : s.want ? `NOT as wanted: ${s.want.join(", ")}` : "NOT as wanted: it should say no picture"}`);
+      say(`          arrows: ${a.scene.arrows.map(x => `${x.from} to ${x.to}`).join(", ") || "none"}   ${has ? "has the wanted pictures" : s.want ? `NOT as wanted: ${s.want.join(", ")}` : a.missing ? "as wanted" : "NOT as wanted: it should say what has no picture"}${a.missing ? `   left out: ${a.missing}` : ""}`);
       for (const e of errors) say(`          REJECTED by the checks: ${e}`);
       for (const w of warnings) say(`          warning for the teacher: ${w}`);
     } catch (e) {

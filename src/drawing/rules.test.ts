@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { Scene } from "../shared/contract";
 import { cleanLesson } from "../store/lessons";
-import { checkScene } from "./rules";
+import { checkScene, sentences } from "./rules";
 
 const scene = (items: object[], arrows: object[] = []) => Scene.parse({ items, arrows });
 const sea = { id: "sea", pic: "sea", slot: "B3", label: "سمندر" };
@@ -48,4 +48,10 @@ test("no up or down warning when the sentence has both words", () => {
 });
 test("warns on NOT", () => {
   expect(checkScene("سورج رات کو نہیں نکلتا", scene([sea])).warnings.join()).toMatch(/NOT/);
+});
+
+test("a passage is taken one sentence at a time", () => {
+  expect(sentences("سورج پتے کو روشنی دیتا ہے۔پتا خوراک بناتا ہے؟ ۔ \n\n درخت بڑا ہوتا ہے")).toEqual(["سورج پتے کو روشنی دیتا ہے۔", "پتا خوراک بناتا ہے؟", "درخت بڑا ہوتا ہے"]);
+  expect(sentences("Water boils at 99.5 degrees. Then it rises!  Why?")).toEqual(["Water boils at 99.5 degrees.", "Then it rises!", "Why?"]);
+  expect(sentences("  ۔ ")).toEqual([]);
 });

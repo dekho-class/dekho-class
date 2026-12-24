@@ -2,7 +2,7 @@ import { notesFile } from "./notes";
 import { fakeModel } from "../agent/fakeModel";
 import { runMoment, type ModelFn } from "../agent/loop";
 import { PICTURES } from "../drawing/pictures";
-import { checkScene } from "../drawing/rules";
+import { checkScene, sentences } from "../drawing/rules";
 import type { Fix, Lesson, LogLine, Moment, Scene } from "../shared/contract";
 import { LIMITS } from "../shared/limits";
 import type { BoardState, Msg } from "../shared/messages";
@@ -28,6 +28,7 @@ export type TeacherState = {
   health: { hasKey: boolean; model: string; callsToday: number } | null; // from the server
   fake: boolean;              // use the fake model instead of Gemini
   draft: Draft | null;
+  queue: string[];                    // the sentences of a passage that are still to be drawn
   useCache: boolean;          // reuse a saved drawing for the same sentence
   mic: boolean;
   micNote: string | null;
@@ -42,7 +43,7 @@ export type TeacherState = {
 
 let state: TeacherState = {
   lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], tapped: null, alert: null, override: null, showLabels: true,
-  tag: "rehearsal", health: null, fake: true, draft: null, useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
+  tag: "rehearsal", health: null, fake: true, draft: null, queue: [], useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
 const onStage = new URLSearchParams(location.search).has("stage");
@@ -106,7 +107,7 @@ const gemini: ModelFn = async (req, signal) => {
   return body.content;
 };
 
-const fresh = { cursor: 0, onBoard: null, seen: [], tapped: null, alert: null, override: null, need: null, log: [], outcome: null, draft: null };
+const fresh = { cursor: 0, onBoard: null, seen: [], tapped: null, alert: null, override: null, need: null, log: [], outcome: null, draft: null, queue: [] };
 
 // The lesson as it was left on this laptop: new steps, saved fixes and memory included.
 export async function openSaved(id: string) {
@@ -155,14 +156,15 @@ export async function openFile(file: File) {
 }
 
 // One sentence, spoken or typed, becomes a draft scene for the teacher to approve.
+// A passage is taken one sentence at a time: the next one is drawn when the teacher has decided on this one.
 let newest = 0;
 export async function submit(text: string) {
-  const said = text.trim();
+  const [said, ...queue] = sentences(text);
   if (!said || state.running) return;
   const mine = ++newest; // a newer sentence replaces an older one that is still being drawn
   const empty: Draft = { said, heard: null, busy: false, scene: null, image: null, errors: [], warnings: [], note: null, fromCache: false };
   const previous = state.lesson.steps.findLast(x => x.scene)?.scene ?? null;
-  set({ draft: { ...empty, busy: true } });
+  set({ draft: { ...empty, busy: true }, queue });
   let draft: Draft;
   try {
     const r = await fetch("/api/draw", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sentence: said, previous, useCache: state.useCache }) });
@@ -171,7 +173,7 @@ export async function submit(text: string) {
     const clean: string = body.caption || said; // the subtitle: the same sentence without repeats and fillers
     const base = { ...empty, said: clean, heard: clean === said ? null : said };
     draft = body.canDraw
-      ? { ...base, scene: body.scene, ...checkScene(said, body.scene), fromCache: body.fromCache }
+      ? { ...base, scene: body.scene, ...checkScene(said, body.scene), note: body.missing ? `Left out of the drawing, no picture yet: ${body.missing}` : null, fromCache: body.fromCache }
       : { ...base, note: `No picture yet. Missing: ${body.missing}` };
   } catch (e) {
     draft = { ...empty, note: `The AI did not draw this (${e instanceof Error ? e.message : e}). Try again, or use a prepared step.` };
@@ -328,7 +330,8 @@ export function key(k: string) {
       const id = crypto.randomUUID().slice(0, 8), { said, scene, image } = s.draft;
       const made = { id, said, scene, ...(image ? { image } : {}), approved: true, madeBy: scene ? "ai" as const : "hand" as const, savedFixes: {} };
       set({ lesson: { ...s.lesson, steps: [...steps, made] }, cursor: steps.length, draft: null, ...show(id) });
-    } else if (k !== "Enter") set({ draft: null }); // Backspace rejects it. N and P leave it behind.
+    } else if (k !== "Enter") set({ draft: null, queue: k === "Backspace" ? s.queue : [] }); // Backspace rejects it. N and P leave it behind, with the rest of the passage.
+    if (!state.draft && state.queue.length) submit(state.queue.join("\n")); // the next sentence of the passage
     if (k === "Enter" || k === "Backspace") return;
   }
   if (k === "n" || k === "p") set({ cursor: Math.max(0, Math.min(steps.length - 1, s.cursor + (k === "n" ? 1 : -1))) });
