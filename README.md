@@ -222,6 +222,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 **Hand shapes on 25 December 2026**, with Google's sample photos of hands in place of the webcam, in Chrome on this laptop. No AI call is used.
 
 - Six of the seven shapes were tried, each with one photo, and each added its own sentence after 1.0 to 1.4 seconds. A photo of a hand in none of these shapes added nothing.
+- Later the same night all seven were tried, 🤟 too, mostly with free photos from Wikimedia Commons, each photo at two sizes: 14 of 14 added the right sentence in 0.9 to 1.1 seconds. A photo of 🤟 with the thumb folded in is none of the seven shapes: at one size it added nothing, at the smaller size it was read as ☝️.
 - A shape held for 3 seconds was added once. Two shapes one after the other made a question of two sentences, the teacher's side showed it, and the camera went off.
 - With the camera blocked, the box says so and the student can still type or click a sentence. The page asked for nothing outside this laptop.
 
@@ -238,7 +239,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
 - The three clips the teacher hears (`public/audio/`) are an AI voice: a Hindi female voice that says the Urdu lines. No Urdu speaker has said yet if they sound right. If a clip cannot play, the teacher hears a beep.
-- The hand shapes have only been run with Google's sample photos of hands, played as the webcam. No real hand has been in front of a real camera. The shape 🤟 has not been tried at all: there was no photo of it.
+- The hand shapes have only been run with photos of hands, played as the webcam. No real hand has been in front of a real camera.
 - The microphone has not been tried with a real voice, and nobody has judged how well Chrome hears Urdu.
 - The 5 seconds that a drawing stays, and the 20 seconds that a board waits for a student, were chosen by the coder. No class has tried them.
 - A class has been tried with two student pages on one laptop, not with real phones or laptops on a Wi-Fi.

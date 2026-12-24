@@ -36,7 +36,7 @@ The status column says what has been reported to this plan. If one of us has alr
 | 6 | Offline replay and saved fixes | **Works with the way to the AI cut** and the page closed and opened again | Do it once with Wi-Fi really off and Chrome restarted, before the demo |
 | 7 | Impact screen | **Works** | Needs real runs. Fake-model runs are not counted |
 | 8 | Download and open a lesson file | **Works on one laptop**: a fresh copy from GitHub, with no key, opened the file and played its saved explanation | Try it on a second laptop, with its Wi-Fi off |
-| 9 | A question with the hands: the camera turns seven ready-made hand shapes into sentences. It took the place of the two recorded signs, by decision of the team on Friday | **Works with photos of hands**: six of the seven shapes tried | Try all seven with a real hand, in the light of the demo room (section 6). Take out a shape that fails |
+| 9 | A question with the hands: the camera turns seven ready-made hand shapes into sentences. It took the place of the two recorded signs, by decision of the team on Friday | **Works with photos of hands**: all seven shapes | Try all seven with a real hand, in the light of the demo room (section 6). Take out a shape that fails |
 | 10 | `everyday_example` way of explaining | **Works**. The real model chose it first for the vapour and the sun | A person looks at it on the board |
 | 11 | Three Urdu clips for the teacher | **Built, not proven**. Made with an AI voice: a Hindi female voice that says the Urdu lines | One of us listens to all three and says if the Urdu sounds right. File names are in section 7 |
 | 12 | Urdu on buttons, questions and lessons | **Read once by the coder (an AI)**, two mistakes corrected | A person who reads Urdu well reads it all once |
@@ -217,7 +217,7 @@ The box "I have a question" has a button "Use your hands". The camera opens, the
 
 Say: "A student can also ask with their hands. Today it knows seven gestures. The next step is real Pakistan Sign Language, built with deaf signers." Never call it Pakistan Sign Language or sign language translation.
 
-**Status:** built. Run with sample photos of hands played as the webcam: six shapes work, 🤟 has not been tried. No real hand has been in front of it yet.
+**Status:** built. Run with photos of hands played as the webcam: all seven shapes work. For 🤟 the thumb must stick out, or it can be read as ☝️. No real hand has been in front of it yet.
 
 ---
 
