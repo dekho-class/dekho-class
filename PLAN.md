@@ -20,35 +20,35 @@ Updated Friday 25 December 2026, early morning. This is the only plan. If anothe
 
 Every feature in this plan is built and on `main`. What is left is checking by people: with a real key, a real voice, a real hand and real devices.
 
-The real AI was run on Friday morning (`npm run real`): 12 of 12 sentences and 6 of 6 planned moments came out as planned, with no failed call. A passage was also typed in the app with the real AI. No student or teacher took part. The numbers are in the README. Three problems came out of it and are fixed: the first call of a day was too slow, sunlight was drawn as a torch, and a sentence that was left out or failed in a passage disappeared from the teacher's side.
+The real AI was run on Friday morning (`npm run real`): 12 of 12 sentences and 6 of 6 planned moments came out as planned, with no failed call. A passage, 8 confused moments and a class were also played in the app with the real AI, by a test script. No student or teacher took part. The numbers are in the README. Five problems came out of it and are fixed: the first call of a day was too slow, sunlight was drawn as a torch, a sentence that was left out or failed in a passage disappeared from the teacher's side, "Bit by bit" could light a part the student had not chosen, and the QR code of a class held an address no phone can reach.
 
 The status column says what has been reported to this plan. If one of us has already tried something by hand, change the row.
 
 | # | What | Status | What is left |
 | --- | --- | --- | --- |
 | 1 | Board and the teacher's key | **Works** | Nothing |
-| 2 | Confused moment with the agent | **Works with a real Claude key**: 6 of 6 planned moments ended as planned | Real moments with people. Never run with a Gemini key |
-| 2b | Choosing several parts, the whole drawing, or a word of the sentence | **Built after that run**, tried with the fake model only | Run `npm run real` again: its sixth moment is a whole drawing. Then try it by hand on the board |
+| 2 | Confused moment with the agent | **Works with a real Claude key**: 6 of 6 planned moments ended as planned, and 8 kinds of moment were played on `/stage` by a test script | Real moments with people. Never run with a Gemini key |
+| 2b | Choosing several parts, the whole drawing, or a word of the sentence | **Works with a real Claude key**: two parts, the whole drawing and a word were each fixed on the first try | One of us tries it by hand on the board |
 | 3 | Limits that stop the agent | **Works**, each has a test | Nothing |
 | 4 | Sentence to drawing | **Works with a real Claude key**: 12 of 12 sentences as the script wanted, 5.3 seconds at most | Someone who did not write the prompt judges the drawings on the board |
 | 4b | The AI sorts each sentence: a drawing, text only, or classroom talk that is left out | **Works with a real Claude key**, in the script and in two typed passages. What is left out or fails stays in a list for the teacher | Teach a real passage by voice and see what it leaves out |
 | 5 | Urdu speech | **Built, not proven** | Try a real voice in Chrome |
-| 6 | Offline replay and saved fixes | **Built, not proven** | Turn Wi-Fi off, restart Chrome, replay |
+| 6 | Offline replay and saved fixes | **Works with the way to the AI cut** and the page closed and opened again | Do it once with Wi-Fi really off and Chrome restarted, before the demo |
 | 7 | Impact screen | **Works** | Needs real runs. Fake-model runs are not counted |
-| 8 | Download and open a lesson file | **Built, not proven** | Tried with two Chrome profiles on one machine. Try two laptops, with Wi-Fi off on the second |
+| 8 | Download and open a lesson file | **Works on one laptop**: a fresh copy from GitHub, with no key, opened the file and played its saved explanation | Try it on a second laptop, with its Wi-Fi off |
 | 9 | Two signs | **Built, not passed** | Record the class's signs on `/signs` and get 8 of 10 in daylight (section 6). Only test photos of hands have been in front of it |
-| 10 | `everyday_example` way of explaining | **Built**. The real model chose it first in all 3 moments about the vapour | A person looks at it on the board |
+| 10 | `everyday_example` way of explaining | **Works**. The real model chose it first for the vapour and the sun | A person looks at it on the board |
 | 11 | Three Urdu clips for the teacher | **Still to record** | The app beeps for now. File names are in section 7 |
-| 12 | Urdu on buttons, questions and lessons | **Still to check** | One of us reads it all once |
-| 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Built, not proven** | Try it with two real devices on a hotspot. `/stage` on one laptop stays as the backup |
-| 14 | Teaching with no approval stops, and "Ask me first" | **Built**, run against a stand-in for the AI | Teach a real passage with a real key and a real voice |
+| 12 | Urdu on buttons, questions and lessons | **Read once by the coder (an AI)**, two mistakes corrected | A person who reads Urdu well reads it all once |
+| 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Works with a real Claude key** and two student pages on one laptop. The QR code held a wrong address: corrected | Try it with two real phones on a hotspot. `/stage` on one laptop stays as the backup |
+| 14 | Teaching with no approval stops, and "Ask me first" | **Works with a real Claude key**, typed | Teach a passage with a real voice |
 | 15 | A picture made by the AI | **Works with a real Claude key**: an elephant, a forest and a giraffe were made and are easy to recognise. "Make again" works | Look at each new one while teaching |
-| 16 | Notes as a Word file, with the explanation that worked under its step | **Built, not proven** | Open one in Word itself, after one fixed moment |
-| 17 | The teacher's own pictures and text | **Built** | Try it once by hand |
+| 16 | Notes as a Word file, with the explanation that worked under its step | **Works**: opened in Microsoft Word, with fixed moments in it | Nothing |
+| 17 | The teacher's own pictures and text | **Works**: tried on the board and in the notes | Nothing |
 | 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Works with a real Claude key**, on typed sentences | Say a sentence, fix one word, and press "Draw again" |
-| 19 | "I have a question" with the student's own words | **Built** on Thursday night, tried in Chrome on the board and at a phone's screen size | Try it by hand, and on a real phone with an Urdu keyboard |
+| 19 | "I have a question" with the student's own words | **Works** on the board, also in the middle of a real AI moment, and at a phone's screen size | Try it on a real phone with an Urdu keyboard |
 
-All 52 automatic tests pass. That does not prove the demo works with real AI.
+All 54 automatic tests pass. That does not prove the demo works with real AI.
 
 **Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. Until signs pass their test, the two buttons are the input, and they stay on the board either way.
 
@@ -56,27 +56,25 @@ All 52 automatic tests pass. That does not prove the demo works with real AI.
 
 ## 2. What to do next, in order
 
-Nothing is left to build. This is the list of checks, the most important first. The README has the steps for each one, under "Try it by hand".
+Nothing is left to build. What a script on one laptop could check is checked, and the results are in the README. These checks need a person, the most important first. The README has the steps for each one, under "Try it by hand".
 
-1. Get the newest code on the laptop that has the key: `git pull`, then `npm install`.
-2. Run `npm run real` again and read the report. It tries the changed drawing prompt, the sorting of sentences and a moment where the student chose the whole drawing: none of these has run with a real key. Open each `server/.cache/real-*.svg` in Chrome and look at the picture.
-3. Teach a real passage on the `live` lesson, typed and by voice. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
-4. Run one confused moment by hand with the real model, on one part. Run another on two parts, and one on the whole drawing. Then run the first again with Wi-Fi off and Chrome restarted.
-5. Record the signs on `/signs` and do the 10 tries in daylight.
-6. Download the notes after a fixed moment and open them in Word: the explanation that worked is under its step. Download a lesson and open it on a second laptop.
-7. Try a class with two real devices on a hotspot. Write a question on one of them.
-8. Record the three clips. One of us reads all the Urdu once.
-9. Run the people test if it has not been run (section 8).
-10. Write the slides and rehearse once with a timer.
-
-One person can record clips, check the Urdu and write slides while another tests.
+1. Get the newest code on the laptop that has the key: `git pull`, then `npm install`, then `npm start`.
+2. Teach a real passage on the `live` lesson with a real voice in Chrome. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
+3. Run one confused moment by hand on the board. Then run it again with Wi-Fi off and Chrome restarted: the saved explanation must come first.
+4. Record the signs on `/signs` and do the 10 tries in daylight.
+5. Try a class with two real phones on a hotspot. Write a question on one of them.
+6. Download a lesson and open it on a second laptop.
+7. Record the three clips. One of us reads all the Urdu once.
+8. Run the people test if it has not been run (section 8).
+9. Take the open decisions (below).
+10. A first version of the slides exists: 9 slides, made only from sections 9 and 10. Read them, correct them, add the names of the team, and rehearse with a timer.
 
 The mentors were due to review us on Thursday. This plan has no record of it.
 
 **Friday**
 
 1. Morning: finish anything left, fix problems, and rehearse three times. Film a backup demo and label it "recorded".
-2. Check that a fresh copy from GitHub runs on a second laptop.
+2. Check that a fresh copy from GitHub runs on a second laptop. It does in a new folder on the first one.
 3. Make sure the judges can open the repo.
 4. 1 p.m.: last commit.
 5. Rehearse again, then present in the evening.
@@ -180,7 +178,7 @@ The model decides. Code runs the tools, asks the questions, applies the limits, 
 | --- | --- |
 | `replay_slower`: the same scene, slower, with the part highlighted | Built |
 | `go_back_one_step`: the step before, then this one | Built |
-| `smaller_steps`: the scene built up in 2 or 3 frames | Built |
+| `smaller_steps`: the scene built up in 2 or 3 frames. The last one is the whole scene, with what the student chose lit | Built |
 | `everyday_example`: an example from daily life, taken from the lesson file, then this scene. Offered only when an example in the lesson file lists this part in `helpsWith` | Built |
 
 | Limit | Value |
@@ -231,7 +229,7 @@ Repo: https://github.com/dekho-class/dekho-class. The code is the truth for form
 3. Copy `.env.example` to `.env` and put one key in it: Gemini, or Claude. Never commit or share `.env`.
 4. Run `npm start` and open `http://localhost:3000/stage`.
 5. Run `npm run check` before every commit.
-6. `npm run real` runs the real AI once and saves a report. It costs money: the one run so far cost about 6 US cents.
+6. `npm run real` runs the real AI once and saves a report. It costs money: about 5 US cents a run.
 
 | Where | What |
 | --- | --- |

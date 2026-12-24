@@ -49,7 +49,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 1. Put the teacher's laptop and the students' devices on the same Wi-Fi. If the Wi-Fi blocks devices from seeing each other, use a phone hotspot.
 2. Open `http://localhost:3000/teacher`. Make the teacher account once, then sign in.
 3. Press "Start a class". If the laptop asks whether Node may accept connections, allow it.
-4. Students scan the QR code, or open the address shown and type the class code. The teacher presses "Let in".
+4. Students scan the QR code, or open the address shown and type the class code. A laptop can have several addresses: the QR code holds the first one, and if it does not open, try the next. The teacher presses "Let in".
 5. A student taps a part and presses "I don't understand". Only that student sees the explanation and the questions. The class board stays on the lesson.
 6. More students wait in a line, first come first served. `H` helps the next one.
 
@@ -170,7 +170,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 **`npm run real` on 25 December 2026, two runs.** The student and the teacher in it follow a plan.
 
 - First run: 10 of 12 sentences and 6 of 6 moments as planned. The first two sentences failed at the 8 second limit, and every later one was faster. The cause was measured apart from the app: Claude needs some seconds to prepare an answer format it has not seen for a day (4.0 seconds for the first call, 1.4 and 1.1 for the same call after it). The app now makes one tiny call when it starts, so that no sentence has to wait for this.
-- Second run, with that change: 12 of 12 sentences and 6 of 6 moments as planned, and no failed call. A drawing with no new picture took 1.6 to 5.3 seconds, a decision of the agent 3.4 seconds at most. The sentence with nothing to draw was kept as text, and the classroom talk was left out. For the whole drawing, the agent chose to build the step up in smaller steps.
+- Second run, with that change: 12 of 12 sentences and 6 of 6 moments as planned, and no failed call. A drawing with no new picture took 2.7 to 5.3 seconds, a decision of the agent 3.4 seconds at most. The sentence with nothing to draw was kept as text, and the classroom talk was left out. For the whole drawing, the agent chose to build the step up in smaller steps.
 - New pictures: an elephant and a forest, 10.8 seconds for both with their drawing. Looked at: both are easy to recognise.
 - Each run cost about $0.05.
 
@@ -181,6 +181,24 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - A sentence that was left out, or whose call failed, used to disappear from the teacher's side when the next one came. It now stays in a list, with the reason and a button that puts it back in the box.
 - "Fix words" with "Draw again" took 5.7 seconds and the step kept its place. "Make again" gave a new giraffe in 6.9 seconds.
 
+**Confused moments on the board on 25 December 2026.** The buttons were pressed by a test script on `/stage`, with the real model. No student took part.
+
+- One part, two parts, the whole drawing and a word of the sentence, each answered right: all four fixed on the first try. A moment took 14 to 20 seconds, with 2 to 4 seconds of it waiting for the AI.
+- Every answer wrong: two different explanations, then the teacher was called.
+- `T` and a written question both stopped the agent in the middle of an explanation. With "Ask me first", the first explanation was rejected, the AI offered a different one, and that one fixed it.
+- One thing was wrong: "Bit by bit" could end with a part lit that the student had not chosen, because the AI picked it. The last picture is now always the whole step with the student's own choice lit.
+- With the way to the AI cut and the page closed and opened again: the saved explanation came first, with no AI call, and the page asked for nothing outside this laptop. With no saved explanation the teacher was called within two seconds. This was not done with the Wi-Fi itself turned off.
+- The notes were opened in Microsoft Word 16: the Urdu runs right to left in Urdu Typesetting, and the explanations that worked and the teacher's own picture are in their places. Making the file takes about 5 seconds.
+
+**A class on 25 December 2026**, with the real model and two student pages on this laptop: one opened through the laptop's Wi-Fi address at a phone's size. No real phone was used.
+
+- A wrong code was refused, both students were let in, and both boards followed the teacher.
+- One student was helped by the agent on their own page (fixed on the first try, 14 seconds) while the class board stayed on the lesson. The other wrote a question, waited in the line as number 1, and the teacher saw the words.
+- Loading the student's page again kept their place. A removed student was told so. The teacher's page and the AI calls could not be opened from the students' address.
+- One thing was wrong: the QR code held the address of a virtual machine, which no phone can reach. It now holds the laptop's own hotspot, or the network that the laptop is on.
+
+**A fresh copy from GitHub on 25 December 2026**, on the same laptop, with no key and an empty browser storage: it installed, passed the tests and started. A downloaded lesson opened in it, and its saved explanation came first with no AI. A lesson with a picture made by the AI kept that picture. A file that is not a lesson was refused with a clear message.
+
 **`npm run real` on 24 December 2026**, before several changes: 9 of 10 sentences and 5 of 5 moments, about $0.06.
 
 ## Not checked yet
@@ -188,18 +206,18 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - No teacher and nobody who did not write the prompt has judged the drawings.
 - "Fix words" has been run with typed sentences and the real model, not after real speech.
 - The question box has been tried in Chrome on the board and at a phone's screen size, not on a real phone with its own Urdu keyboard.
-- The notes with an explanation under a step have been read as a file and their pictures looked at, not opened in Word.
 - The board with its three buttons on a phone has only been looked at in Chrome at a phone's screen size.
 - The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
 - The signs page and the signs on the board have only been run with test photos of hands played as the webcam: recording, matching, "not sure", the count of the 10 tries, and a sign starting a moment work there. No real hand has been in front of it, and nobody has done the 8 of 10 in daylight. So the signs have not passed, and the board does not listen for them yet.
 - The microphone has not been tried with a real voice.
-- A class has been tried with several browser windows on one machine and the fake model, not with real phones or laptops on a Wi-Fi.
-- "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
-- The Urdu on the board buttons, the strip at the top and the question screens needs a check by an Urdu reader.
+- A class has been tried with two student pages on one laptop, not with real phones or laptops on a Wi-Fi.
+- "Download lesson" and "Open lesson" have been tried between two copies of the app on one laptop, not with two laptops.
+- All the Urdu in the app and the two lessons was read once by the coder, which is an AI, and two mistakes were corrected. It still needs a check by a person who reads Urdu well.
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
 - Speech going into the line has been run with a fake microphone, not with a real one.
-- The notes file passes a check against the Word file format and opens in LibreOffice. Nobody has opened it in Word itself yet. It asks for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font.
+- The notes ask for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font. That has not been looked at.
+- Offline replay has not been tried with the Wi-Fi itself turned off.
 
 ## Limits
 

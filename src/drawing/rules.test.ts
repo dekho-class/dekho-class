@@ -38,6 +38,7 @@ test("rejects a label longer than 3 words", () => {
 
 test("warns when the sentence says up but a part falls", () => {
   expect(checkScene("بھاپ اوپر اٹھتی ہے", scene([sea, vapour("fall")])).warnings.join()).toMatch(/UP/);
+  expect(checkScene("بخارات پہاڑ پر چڑھتے ہیں", scene([sea, vapour("fall")])).warnings.join()).toMatch(/UP/);
   expect(checkScene("بھاپ اوپر اٹھتی ہے", scene([sea, vapour("rise")])).warnings).toEqual([]);
 });
 test("warns when the sentence says down but a part rises", () => {

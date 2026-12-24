@@ -20,7 +20,7 @@ export const PICTURES: Record<string, { file: string; urdu: string; meaning: str
   // Plants
   leaf: { file: "leaf.svg", urdu: "پتا", meaning: "green leaves of a plant" },
   flower: { file: "flower.svg", urdu: "پھول", meaning: "a flower" },
-  wilted_flower: { file: "wilted_flower.svg", urdu: "مرجھایا پھول", meaning: "a dying flower, a plant without water" },
+  wilted_flower: { file: "wilted_flower.svg", urdu: "مرجھایا ہوا پھول", meaning: "a dying flower, a plant without water" },
   crop: { file: "crop.svg", urdu: "فصل", meaning: "a crop in a field, grain such as rice or wheat" },
   potted_plant: { file: "potted_plant.svg", urdu: "گملا", meaning: "a plant growing in a pot" },
   cactus: { file: "cactus.svg", urdu: "کیکٹس", meaning: "a cactus, a desert plant" },

@@ -203,6 +203,12 @@ test("memory: the next moment on the same part is told what happened before", as
   expect(told.tappedPart.id).toBe("vapour");
 });
 
+test("smaller steps end on the whole step, with what the pupil chose lit, whatever the model asked for", async () => {
+  const shown: Fix[] = [];
+  await moment([fix("smaller_steps", { frames: [{ show: ["sun"], highlight: "sun" }, { show: ["sun", "sea"], highlight: "sun" }] })], { itemId: "vapour+sea", showFix: async f => { shown.push(f); } }).run;
+  expect(shown[0].frames.map(f => [f.items.length, f.highlight])).toEqual([[1, "sun"], [3, "vapour+sea"]]);
+});
+
 test("16. the teacher is not asked: the explanation is shown at once, and the log says so", async () => {
   const { run, seen } = moment([fix("replay_slower")], { askTeacher: undefined });
   const { moment: m } = await run;

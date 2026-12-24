@@ -508,7 +508,7 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
     override: handed ? { view: "teacher_coming" } : fixed ? done : null,
     alert: asked ? hasQuestion(who, written) : handed ? `The teacher is needed. ${moment.reason}` : null,
     outcome: moment.outcome === "teacher" ? `Handed to the teacher. ${moment.reason}`
-      : `Fixed on the ${moment.outcome === "fixed_first" ? "first" : "second"} try: picked the right pictures.${now.steps.some(x => x.id === step.id) ? " Saved for this part." : ""}`,
+      : `Fixed on the ${moment.outcome === "fixed_first" ? "first" : "second"} try: picked the right pictures.${now.steps.some(x => x.id === step.id) ? " Saved for this choice." : ""}`,
   });
   if (fixed) setTimeout(() => { if (state.override === done) set({ override: null }); }, 2500); // then the lesson is back
   advance(); // sentences that waited for this to end
