@@ -140,6 +140,8 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 3. The line under the picture says what the page sees now, and how far the hand is from its closest recording. If nothing is close enough it says "Not sure", and nothing would be sent. The slider sets how close is close enough.
 4. Press "Start 10 tries", in daylight, with the person who recorded the signs. The page asks for a sign 10 times and listens for 4 seconds each time. **Pass: 8 of 10 right.** The page shows every try and the count.
 5. The camera picture is never saved and never sent. Only the dots of the 15 recordings and the last score are kept, in this browser on this laptop.
+6. After a pass, the board on this laptop listens for the two signs. When the student taps a part, the line beside the buttons says "Show a sign, or press a button" and the camera is on for about 6 seconds. The sign for "I don't understand" starts the moment, the sign for "I have a question" calls the teacher. A resting hand or a shape nobody recorded sends nothing.
+7. Before a pass nothing listens, and the camera stays off. The two buttons always work. On a student's own device there are no signs, only the buttons: a browser gives the camera to a page on the laptop itself, not to a page reached over the class Wi-Fi.
 
 These are the class's own signs. They are not Pakistan Sign Language.
 
@@ -160,7 +162,7 @@ These are the class's own signs. They are not Pakistan Sign Language.
 - With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit.
 - No picture has been made by a real model yet: making, checking, keeping and "Make again" have only been run against the stand-in. Nobody has seen what such a picture looks like, how long it takes or what it costs. `npm run real` makes two and reports the time and the tokens.
 - No real model has chosen the everyday example yet. It has been run with the fake model and in the tests.
-- The signs page has only been run with test photos of hands played as the webcam: recording, matching, "not sure" and the count of the 10 tries work there. No real hand has been in front of it, and nobody has done the 8 of 10 in daylight.
+- The signs page and the signs on the board have only been run with test photos of hands played as the webcam: recording, matching, "not sure", the count of the 10 tries, and a sign starting a moment work there. No real hand has been in front of it, and nobody has done the 8 of 10 in daylight. So the signs have not passed, and the board does not listen for them yet.
 - The microphone has not been tried with a real voice.
 - A class has been tried with several browser windows on one machine and the fake model, not with real phones or laptops on a Wi-Fi.
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.

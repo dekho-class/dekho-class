@@ -3,6 +3,7 @@ import type { FromStudent } from "../shared/classroom";
 import type { BoardState, Msg } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
+import { closest, held, loadSigns, passed } from "../signs/match";
 import { forwardKeys } from "../teacher/keys";
 
 // How a board talks to the teacher window. On the teacher's laptop: between windows. On a student's device: over the network.
@@ -26,6 +27,31 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
     l.send({ t: "hello" });
     return () => l.close();
   }, [link]);
+
+  // Signs do the same job as the two buttons, on a laptop where the class's own signs passed their 10 tries on /signs.
+  // The camera listens for a few seconds only, after the student taps a part. Its picture is never saved or sent.
+  // Anywhere else nothing here runs, and the buttons always work.
+  const tapped = s.view === "scene" && !s.explain ? s.scene?.highlight : undefined;
+  const [signing, setSigning] = useState(false);
+  useEffect(() => {
+    const saved = loadSigns();
+    if (!tapped || !passed(saved)) return;
+    let stop: (() => void) | undefined, over = false, timer = 0;
+    const end = () => { over = true; clearTimeout(timer); stop?.(); setSigning(false); };
+    const answers: string[] = [];
+    import("../signs/camera").then(({ watchHand }) => watchHand(document.createElement("video"), seen => {
+      answers.push(seen ? closest(seen.dots, saved.recordings, saved.limit).name : "no_hand");
+      const sign = held(answers);
+      if (!sign || over) return;
+      end();
+      send({ t: "ask", meaning: sign === "dont" ? "dont_understand" : "question", input: "sign" });
+    })).then(off => {
+      if (over) return off();
+      stop = off; setSigning(true);
+      timer = window.setTimeout(end, 6000);
+    }, () => {}); // no camera: the buttons are still there
+    return end;
+  }, [tapped]);
 
   if (s.view === "teacher_coming") return (
     <div className="board center"><div className="huge">✋</div><p className="ur big">استاد آ رہے ہیں</p><p>The teacher is coming</p></div>
@@ -53,6 +79,7 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
     : !parts ? ["", ""]
     : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
     : s.explain ? ["دوبارہ غور سے دیکھیں", "Watch again carefully"]
+    : part && signing ? [`✓ حصہ ${part} چن لیا۔ اشارہ کریں یا بٹن دبائیں`, `Part ${part} chosen. Show a sign, or press a button`]
     : part ? [`✓ حصہ ${part} چن لیا۔ اب بٹن دبائیں`, `Part ${part} chosen. Now press a button`]
     : ["جو حصہ سمجھ نہ آئے، اسے چھوئیں", "Tap the part you did not understand"];
   return (
