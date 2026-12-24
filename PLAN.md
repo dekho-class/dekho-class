@@ -67,7 +67,7 @@ Nothing is left to build. What a script on one laptop could check is checked, an
 7. Record the three clips. One of us reads all the Urdu once.
 8. Run the people test if it has not been run (section 8).
 9. Take the open decisions (below).
-10. Read the slides, correct them, and rehearse with a timer.
+10. A first version of the slides exists: 9 slides, made only from sections 9 and 10. Read them, correct them, add the names of the team, and rehearse with a timer.
 
 The mentors were due to review us on Thursday. This plan has no record of it.
 
