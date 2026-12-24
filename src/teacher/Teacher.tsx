@@ -3,6 +3,7 @@ import { SceneView } from "../drawing/SceneView";
 import type { LogLine, Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
 import { addOwn, downloadLesson, downloadNotes, getState, key, loadClean, openFile, openSaved, set, start, submit, subscribe, toggleMic } from "./controller";
+import { ClassPanel } from "./ClassPanel";
 import { teacherKey } from "./keys";
 
 const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -35,7 +36,7 @@ export function Teacher() {
     // A list keeps the keyboard on the click that opens it: without it the list closes at once.
     const blur = (e: Event) => {
       const el = e.target as HTMLElement;
-      if ((el instanceof HTMLInputElement && el.type === "text") || (el instanceof HTMLSelectElement && e.type === "click")) return;
+      if ((el instanceof HTMLInputElement && /^(text|password)$/.test(el.type)) || (el instanceof HTMLSelectElement && e.type === "click")) return;
       el.blur?.();
     };
     window.addEventListener("keydown", onKey);
@@ -81,6 +82,8 @@ export function Teacher() {
 
       {s.alert && <div className="alert">{s.alert}<small>Press any key when you have seen this.</small></div>}
       {s.need && <div className="need">{s.need}{s.now && <div className="now">Now: {s.now}</div>}<small><kbd>T</kbd> take over and stop the AI</small></div>}
+
+      <ClassPanel />
 
       {s.proposal ? (
         <section className="preview proposal">
@@ -138,7 +141,7 @@ export function Teacher() {
       {s.log.length > 0 && <Log lines={s.log} />}
 
       <footer>
-        <kbd>Enter</kbd> show or approve · <kbd>Backspace</kbd> remove or reject · <kbd>N</kbd> / <kbd>P</kbd> next or previous step · <kbd>T</kbd> teacher takes over · <kbd>M</kbd> microphone
+        <kbd>Enter</kbd> show or approve · <kbd>Backspace</kbd> remove or reject · <kbd>N</kbd> / <kbd>P</kbd> next or previous step · <kbd>T</kbd> teacher takes over · <kbd>M</kbd> microphone · <kbd>H</kbd> help the next student
       </footer>
     </div>
   );

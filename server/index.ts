@@ -3,12 +3,17 @@ import express from "express";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { Scene, Way } from "../src/shared/contract.ts";
+import { STUDENT_PORT } from "../src/shared/classroom.ts";
+import { accountRoutes, isTeacher } from "./account.ts";
+import { createClassroom } from "./classroom.ts";
 import { draw } from "./draw.ts";
 import { agentTurn, callsToday, hasKey, modelName } from "./model.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with the fake model */ }
 
-const app = express();
+const app = express();          // the teacher's app, on this laptop only
+const students = express();     // what other devices can open: the student page and nothing else
+const classroom = createClassroom(isTeacher);
 app.use(express.json({ limit: "1mb" }));
 
 // A request that fails a check is answered in plain words, not with zod's list of issues.
@@ -41,13 +46,26 @@ app.post("/api/agent", async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
+app.use("/api/teacher", accountRoutes(classroom.end));
+
+// Students can open /join and the files it needs. There is no AI route and no teacher route on their side.
 if (process.argv.includes("--dev")) {
   const { createServer } = await import("vite");
-  app.use((await createServer({ server: { middlewareMode: true } })).middlewares);
+  const vite = await createServer({ server: { middlewareMode: true } });
+  students.get(/^[^.@]*$/, (req, res, next) => { if (req.path === "/join") next(); else res.redirect("/join"); });
+  students.use(vite.middlewares);
+  app.use(vite.middlewares);
 } else {
   app.use(express.static("dist"));
-  app.get(/^[^.]*$/, (_req, res) => { res.sendFile(resolve("dist/index.html")); }); // /stage, /board, /teacher, /impact
+  app.get(/^[^.]*$/, (_req, res) => { res.sendFile(resolve("dist/index.html")); }); // /stage, /board, /teacher, /impact, /join
+  students.get("/join", (_req, res) => { res.sendFile(resolve("dist/index.html")); });
+  for (const folder of ["assets", "pictures"]) students.use(`/${folder}`, express.static(`dist/${folder}`));
+  students.get(/.*/, (_req, res) => { res.redirect("/join"); });
 }
 
-// 127.0.0.1 only: nobody else on the Wi-Fi can open the app or spend our AI calls.
-app.listen(3000, "127.0.0.1", () => console.log("Dekho Class is running: http://localhost:3000/stage"));
+// 127.0.0.1 only: nobody else on the Wi-Fi can open the teacher's app or spend our AI calls.
+classroom.attachTeacher(app.listen(3000, "127.0.0.1", () => console.log("Dekho Class is running: http://localhost:3000")));
+// All addresses: students on the same Wi-Fi or hotspot. If this fails, the one-laptop app still works.
+const studentServer = students.listen(STUDENT_PORT, "0.0.0.0");
+studentServer.on("error", e => console.error(`Student devices cannot join: port ${STUDENT_PORT} did not open (${e.message}). The one-laptop app still works.`));
+classroom.attachStudents(studentServer);

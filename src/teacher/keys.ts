@@ -1,6 +1,6 @@
 import type { Msg } from "../shared/messages";
 
-const KEYS = ["Enter", "Backspace", "t", "n", "p", "m"];
+const KEYS = ["Enter", "Backspace", "t", "n", "p", "m", "h"];
 
 // The teacher key for this press, "other" for any other key, or null. Keys are ignored while a text box has focus.
 // "other" is only good for "press any key when you have seen this".

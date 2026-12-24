@@ -36,8 +36,26 @@ Open `http://localhost:3000/stage`. The board is on the left for the student, th
 | `N` / `P` | Next or previous step, in the teacher's preview only |
 | `T` | The teacher takes over. The agent stops at once |
 | `M` | Microphone on or off |
+| `H` | Help the next student in the line |
 
 Keys are ignored while the typed box has focus.
+
+## A class with students' own devices
+
+Everything runs on the teacher's laptop. There is no cloud account and no database. `/stage` still works on one laptop with no sign in.
+
+1. Put the teacher's laptop and the students' devices on the same Wi-Fi. If the Wi-Fi blocks devices from seeing each other, use a phone hotspot.
+2. Open `http://localhost:3000/teacher`. Make the teacher account once, then sign in.
+3. Press "Start a class". If the laptop asks whether Node may accept connections, allow it.
+4. Students scan the QR code, or open the address shown and type the class code. The teacher presses "Let in".
+5. A student taps a part and presses "I don't understand". Only that student sees the explanation and the questions. The class board stays on the lesson.
+6. More students wait in a line, first come first served. `H` helps the next one.
+
+- Student names are kept in memory during the class only. They are not saved and not sent to the AI.
+- Students' devices use port 3001, which has the student page only: no teacher page and no AI calls. Port 3000 answers this laptop only.
+- The password is saved as a salted hash in `server/.data/teacher.json`. Forgotten password: delete that file and make a new account.
+- If the server stops, the class ends. The teacher signs in and starts it again, and students join again. Lessons and results are kept.
+- Students need the Wi-Fi or hotspot, but not the internet. The connection is plain HTTP, so use a network you trust.
 
 ## Try it by hand
 
@@ -124,6 +142,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 - The agent and the drawing call have only been run against stand-ins for the Gemini and Claude endpoints, not with a real key.
 - With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit. If they do not, set `ANTHROPIC_MODEL=claude-haiku-5-5` in `.env`.
 - The microphone has not been tried with a real voice.
+- A class has been tried with several browser windows on one machine and the fake model, not with real phones or laptops on a Wi-Fi.
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
 - The Urdu on the board buttons, the strip at the top and the question screens needs a check by an Urdu reader.
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
@@ -139,12 +158,13 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 ## Where things are
 
 ```
-server/         Express server, the two AI calls (Gemini or Claude), the drawing call
+server/         Express server, the two AI calls (Gemini or Claude), the drawing call, the teacher account, the class
 src/shared/     data formats, picture questions, window messages, limits
 src/drawing/    pictures, scene drawing, checks on AI scenes
 src/agent/      the loop, the three tools, the prompt, the fake model, tests
 src/teacher/    teacher window: preview, keys, speech, log, notes as a Word file
 src/board/      board: scene, buttons, question screen
+src/student/    the page on a student's own device
 src/store/      lessons on this laptop (IndexedDB)
 src/impact/     impact screen
 lessons/        water-cycle.json, test-lesson.json

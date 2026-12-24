@@ -1,23 +1,31 @@
 import { useEffect, useRef, useState } from "react";
+import type { FromStudent } from "../shared/classroom";
 import type { BoardState, Msg } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
 import { forwardKeys } from "../teacher/keys";
 
+// How a board talks to the teacher window. On the teacher's laptop: between windows. On a student's device: over the network.
+export type Link = (onState: (s: BoardState) => void) => { send: (m: FromStudent) => void; close: () => void };
+const sameLaptop: Link = onState => {
+  const c = new BroadcastChannel("dekho");
+  c.onmessage = (e: MessageEvent<Msg>) => { if (e.data.t === "state") onState(e.data.state); };
+  const stopKeys = forwardKeys();
+  return { send: m => c.postMessage(m satisfies Msg), close: () => { stopKeys(); c.close(); } };
+};
+
 // The board owns nothing. It draws the state the teacher window sends, and reports taps, buttons and answers.
-export function Board() {
+export function Board({ link = sameLaptop }: { link?: Link }) {
   const [s, setS] = useState<BoardState>({ view: "blank", showLabels: true });
   const [hint, setHint] = useState(0); // presses of "I don't understand" with no part chosen
-  const ch = useRef<BroadcastChannel | null>(null);
-  const send = (m: Msg) => ch.current?.postMessage(m);
+  const open = useRef<ReturnType<Link> | null>(null);
+  const send = (m: FromStudent) => open.current?.send(m);
 
   useEffect(() => {
-    const c = (ch.current = new BroadcastChannel("dekho"));
-    c.onmessage = (e: MessageEvent<Msg>) => { if (e.data.t === "state") { setS(e.data.state); setHint(0); } };
-    c.postMessage({ t: "hello" } satisfies Msg);
-    const stopKeys = forwardKeys();
-    return () => { stopKeys(); c.close(); };
-  }, []);
+    const l = (open.current = link(state => { setS(state); setHint(0); }));
+    l.send({ t: "hello" });
+    return () => l.close();
+  }, [link]);
 
   if (s.view === "teacher_coming") return (
     <div className="board center"><div className="huge">✋</div><p className="ur big">استاد آ رہے ہیں</p><p>The teacher is coming</p></div>
@@ -40,7 +48,9 @@ export function Board() {
   };
   const go = (dir: -1 | 1) => send({ t: "go", dir });
   // One line that always tells the student what to do now.
-  const [ur, en] = s.view === "blank" || !parts ? ["", ""]
+  const [ur, en] = s.view === "blank" ? ["", ""]
+    : s.place ? [`آپ کی باری کا نمبر: ${s.place}`, `Your place in the line: ${s.place}`]
+    : !parts ? ["", ""]
     : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
     : s.explain ? ["دوبارہ غور سے دیکھیں", "Watch again carefully"]
     : part ? [`✓ حصہ ${part} چن لیا۔ اب بٹن دبائیں`, `Part ${part} chosen. Now press a button`]
@@ -64,7 +74,7 @@ export function Board() {
       {s.showLabels && (s.scene || s.image) && <p className="sub ur">{s.said || "\u00a0"}</p>}
       <div className="bar">
         <p key={hint} className={hint ? "ack nudge" : "ack"}>
-          <span className="ur">{ur}{s.view === "thinking" && <i className="dots"> …</i>}</span><small>{en}</small>
+          <span className="ur">{ur}{s.view === "thinking" && !s.place && <i className="dots"> …</i>}</span><small>{en}</small>
         </p>
         <button className="help" disabled={!live || !parts} onClick={dontUnderstand}><span className="ur">سمجھ نہیں آیا</span><small>I don't understand</small></button>
         {callTeacher}
