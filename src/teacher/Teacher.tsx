@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
-import type { LogLine, Moment } from "../shared/contract";
+import { nameParts, type LogLine, type Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
 import { addOwn, downloadLesson, downloadNotes, fixWords, getState, key, loadClean, openFile, openSaved, remakePicture, set, start, submit, subscribe, toggleMic, type Fixing } from "./controller";
 import { ClassPanel } from "./ClassPanel";
@@ -145,7 +145,7 @@ export function Teacher() {
           {step && <button type="button" disabled={s.fixing?.target === step.id} title="Correct this sentence, or add to it. The step keeps its place in the lesson." onClick={() => set({ fixing: { target: step.id, said: step.said } })}>Fix words</button>}
           {step?.scene && <div className="mini"><SceneView scene={step.scene} /></div>}
           {step?.image && <img className="mini" src={step.image} alt="" />}
-          {s.notice && s.notice.stepId === step?.id && <p className="warn">{s.notice.text}</p>}
+          {step && s.notice[step.id] && <p className="warn">{s.notice[step.id]}</p>}
           {step?.scene?.items.filter(x => x.src).map(x => (
             <div key={x.id} className="status">
               The AI made the picture of part {step.scene!.items.indexOf(x) + 1} (<span className="ur">{x.label}</span>), because the library has none.{" "}
@@ -155,7 +155,7 @@ export function Teacher() {
             </div>
           ))}
           {step?.scene && Object.entries(step.savedFixes).map(([id, f]) => (
-            <div key={id} className="status">Part {step.scene!.items.findIndex(x => x.id === id) + 1} has an explanation that worked before ({WAYS[f.fix.way]}): {f.worked} of {f.tried} times. It is offered first, with no AI call.</div>
+            <div key={id} className="status">For {nameParts(step.scene, id)} there is an explanation that worked before ({WAYS[f.fix.way]}): {f.worked} of {f.tried} times. It is offered first, with no AI call.</div>
           ))}
         </section>
       )}
@@ -174,6 +174,22 @@ export function Teacher() {
         </label>
       </form>
       {s.micNote && <p className="warn">{s.micNote}</p>}
+
+      {s.missed.length > 0 && (
+        <section className="missed">
+          <b>The class did not get these sentences</b> <button type="button" onClick={() => set({ missed: [] })}>Clear</button>
+          {s.missed.map((m, i) => (
+            <p key={i}>
+              <span className="ur">{m.said}</span><small>{m.why}</small>
+              <button type="button" title="Put it in the box above, to change it, draw it, or show it as text only." onClick={() => {
+                box.current!.value = [box.current!.value.trim(), m.said].filter(Boolean).join(" ");
+                box.current!.focus();
+                set({ missed: s.missed.filter(x => x !== m) });
+              }}>Into the box</button>
+            </p>
+          ))}
+        </section>
+      )}
 
       {s.outcome && <div className="outcome">{s.outcome}</div>}
       {s.log.length > 0 && <Log lines={s.log} />}

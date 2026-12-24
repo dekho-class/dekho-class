@@ -143,13 +143,13 @@ export async function askPicture(system: string, user: string, ms: number): Prom
 }
 
 // One question, one answer as JSON text that follows the schema.
-export async function askJson(system: string, user: string, schema: z.ZodType): Promise<string> {
+export async function askJson(system: string, user: string, schema: z.ZodType, ms: number = LIMITS.callMs): Promise<string> {
   const ai = begin();
   if (ai.gemini) {
     const out = await ai.gemini.models.generateContent({
       model: modelName(),
       contents: user,
-      config: { systemInstruction: system, responseMimeType: "application/json", responseJsonSchema: z.toJSONSchema(schema), abortSignal: AbortSignal.timeout(LIMITS.callMs) },
+      config: { systemInstruction: system, responseMimeType: "application/json", responseJsonSchema: z.toJSONSchema(schema), abortSignal: AbortSignal.timeout(ms) },
     });
     count(out.usageMetadata?.promptTokenCount, (out.usageMetadata?.candidatesTokenCount ?? 0) + (out.usageMetadata?.thoughtsTokenCount ?? 0));
     return out.text ?? "";
@@ -161,7 +161,7 @@ export async function askJson(system: string, user: string, schema: z.ZodType): 
     output_config: { effort: CLAUDE.effort, format: zodOutputFormat(schema) },
     system,
     messages: [{ role: "user", content: user }],
-  });
+  }, { timeout: ms });
   count(out.usage.input_tokens, out.usage.output_tokens);
   if (out.stop_reason !== "end_turn") throw new Error(`The model stopped early: ${out.stop_reason}`);
   return out.content.findLast(b => b.type === "text")?.text ?? "";

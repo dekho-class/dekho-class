@@ -1,7 +1,7 @@
 // The whole picture library. The AI may only pick names from this list.
 // OpenMoji pictures are CC BY-SA 4.0. Our own: vapour, rain, river, seed, and the last group below.
 export const PICTURES: Record<string, { file: string; urdu: string; meaning: string }> = {
-  sun:      { file: "sun.svg",      urdu: "سورج",     meaning: "the sun: heat, light, daytime" },
+  sun:      { file: "sun.svg",      urdu: "سورج",     meaning: "the sun: heat, sunlight, daytime" },
   cloud:    { file: "cloud.svg",    urdu: "بادل",     meaning: "a cloud in the sky" },
   mountain: { file: "mountain.svg", urdu: "پہاڑ",     meaning: "a mountain, high ground" },
   sea:      { file: "sea.svg",      urdu: "سمندر",    meaning: "the sea, a large body of water" },
@@ -86,7 +86,7 @@ export const PICTURES: Record<string, { file: string; urdu: string; meaning: str
   light_bulb: { file: "light_bulb.svg", urdu: "بلب", meaning: "an electric light bulb" },
   battery: { file: "battery.svg", urdu: "بیٹری", meaning: "a battery" },
   plug: { file: "plug.svg", urdu: "پلگ", meaning: "an electric plug, electricity at home" },
-  torch: { file: "torch.svg", urdu: "ٹارچ", meaning: "a torch, a beam of light" },
+  torch: { file: "torch.svg", urdu: "ٹارچ", meaning: "an electric torch held in the hand, never the light of the sun" },
   candle: { file: "candle.svg", urdu: "موم بتی", meaning: "a candle" },
   mirror: { file: "mirror.svg", urdu: "آئینہ", meaning: "a mirror" },
   magnet: { file: "magnet.svg", urdu: "مقناطیس", meaning: "a magnet" },

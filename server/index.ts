@@ -6,7 +6,7 @@ import { Scene, Way } from "../src/shared/contract.ts";
 import { STUDENT_PORT } from "../src/shared/classroom.ts";
 import { accountRoutes, isTeacher } from "./account.ts";
 import { createClassroom } from "./classroom.ts";
-import { draw } from "./draw.ts";
+import { draw, warmUp } from "./draw.ts";
 import { agentTurn, callsToday, hasKey, modelName, pictureModel } from "./model.ts";
 import { remake } from "./picture.ts";
 
@@ -79,3 +79,4 @@ classroom.attachTeacher(app.listen(3000, "127.0.0.1", () => console.log("Dekho C
 const studentServer = students.listen(STUDENT_PORT, "0.0.0.0");
 studentServer.on("error", e => console.error(`Student devices cannot join: port ${STUDENT_PORT} did not open (${e.message}). The one-laptop app still works.`));
 classroom.attachStudents(studentServer);
+if (hasKey()) warmUp().catch(e => console.error(`The AI did not answer at the start, so the first drawing may be slow or fail: ${e instanceof Error ? e.message : e}`));

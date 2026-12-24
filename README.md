@@ -101,7 +101,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 7. A thing the library has no picture of gets a new picture, made by the AI: one more call, to the heavier model, which may take up to 45 seconds the first time. The teacher's side says "The AI made a new picture". The picture is kept in `server/.data/pictures.json`, so the next sentence about the same thing uses it with no new call and no internet.
 8. A made picture passes a check first: plain shapes only, with no text, script, link or image inside. One that fails is left out and named. "Make again" under the drawing asks for another try and replaces the picture everywhere in the lesson. There is a limit of 30 new pictures a day.
 9. A made picture is inside the lesson: it is in the picture questions, in the notes and in the lesson file, and it works on another laptop with Wi-Fi off.
-10. The AI sorts each sentence. One with something to see is drawn. One that is part of the lesson but has nothing to draw goes on the board as the sentence alone, in large words, and into the notes. Classroom talk such as "open your books" is left out: the teacher sees that, and `Enter` shows it as text anyway.
+10. The AI sorts each sentence. One with something to see is drawn. One that is part of the lesson but has nothing to draw goes on the board as the sentence alone, in large words, and into the notes. Classroom talk such as "open your books" is left out: the teacher sees that, and `Enter` shows it as text anyway. In a passage, a sentence that was left out or failed goes to a list under the box, "The class did not get these sentences". "Into the box" puts it back, to draw it or show it as text only.
 11. A whole passage can be typed or pasted at once, of any length. Each sentence becomes its own step, one after the other.
 12. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both go into the notes and the lesson file.
 13. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
@@ -163,30 +163,35 @@ These are the class's own signs. They are not Pakistan Sign Language.
 
 - The three Urdu clips for the teacher. Until they are recorded, the teacher hears a beep. Put them in `public/audio/` as `dont-understand.mp3`, `question.mp3` and `teacher.mp3`.
 
-## Checked with a real key, once
+## Checked with a real key
 
-One run of `npm run real` on 24 December 2026, with `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for new pictures. The student and the teacher in it follow a plan: no person took part.
+All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for new pictures. No student and no real teacher took part.
 
-- The agent: all 5 planned moments ended as planned. It made 13 calls, and the slowest took 2.8 seconds. In all 3 moments about the vapour it chose the everyday example first, and said the pupil may not know what vapour is. Twice its reason was longer than 15 words: the check refused it, and its next call was right.
-- Drawing: 9 of 10 sentences came out as the script wanted. A drawing with no new picture took 1.4 to 7.2 seconds. The 7.2 seconds was the first call of the run, close to the 8 second limit.
-- Speech with no full stop was cut after its first sentence. The chlorophyll sentence was drawn as sun and leaf, with chlorophyll named as left out.
-- New pictures: three were made (hot water, a piece of iron, an elephant). Each of those sentences took 8.5 to 9.7 seconds for the drawing and the picture together. Two of the three were not needed, because the library has water and an iron bolt.
-- The whole run cost about $0.06.
+**`npm run real` on 25 December 2026, two runs.** The student and the teacher in it follow a plan.
 
-After this run the drawing prompt was changed so that it uses a library picture when one covers the thing, and the agent is now asked for a reason of 12 words. Then three things were built: the AI sorts each sentence into a drawing, text or classroom talk, the notes show the explanation that worked, and a student can choose several parts or the whole drawing, which also changed what the agent is told. None of this has been run with a real key. `npm run real` tries all of it except the notes.
+- First run: 10 of 12 sentences and 6 of 6 moments as planned. The first two sentences failed at the 8 second limit, and every later one was faster. The cause was measured apart from the app: Claude needs some seconds to prepare an answer format it has not seen for a day (4.0 seconds for the first call, 1.4 and 1.1 for the same call after it). The app now makes one tiny call when it starts, so that no sentence has to wait for this.
+- Second run, with that change: 12 of 12 sentences and 6 of 6 moments as planned, and no failed call. A drawing with no new picture took 1.6 to 5.3 seconds, a decision of the agent 3.4 seconds at most. The sentence with nothing to draw was kept as text, and the classroom talk was left out. For the whole drawing, the agent chose to build the step up in smaller steps.
+- New pictures: an elephant and a forest, 10.8 seconds for both with their drawing. Looked at: both are easy to recognise.
+- Each run cost about $0.05.
+
+**A passage typed in the app on 25 December 2026.** It was looked at by the coder, not by a teacher.
+
+- 8 sentences pasted at once: 6 drawings, 1 text and 1 left out as classroom talk, in 38 seconds. The library has no giraffe, so one was made.
+- One drawing was wrong: a torch for the light of the sun. The library described the torch as "a beam of light". That is corrected, and in a second passage of 6 sentences sunlight was the sun and only the torch was a torch.
+- A sentence that was left out, or whose call failed, used to disappear from the teacher's side when the next one came. It now stays in a list, with the reason and a button that puts it back in the box.
+- "Fix words" with "Draw again" took 5.7 seconds and the step kept its place. "Make again" gave a new giraffe in 6.9 seconds.
+
+**`npm run real` on 24 December 2026**, before several changes: 9 of 10 sentences and 5 of 5 moments, about $0.06.
 
 ## Not checked yet
 
-- The sorting of sentences has only been run against a stand-in for the AI. What a real model leaves out as classroom talk is not known.
-- "Fix words" has only been run with typed sentences and a stand-in for the AI, not after real speech.
+- No teacher and nobody who did not write the prompt has judged the drawings.
+- "Fix words" has been run with typed sentences and the real model, not after real speech.
 - The question box has been tried in Chrome on the board and at a phone's screen size, not on a real phone with its own Urdu keyboard.
-- Choosing several parts or the whole drawing has only been run with the fake model. The picture questions and the saved fix for such a choice work there. What a real model does with it is not known.
 - The notes with an explanation under a step have been read as a file and their pictures looked at, not opened in Word.
 - The board with its three buttons on a phone has only been looked at in Chrome at a phone's screen size.
 - The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
-- Nobody has reported what the three pictures made by the real model look like. "Make again" has only been run against the stand-in.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
-- Whether the first drawing of a day is always the slow one has not been measured.
 - The signs page and the signs on the board have only been run with test photos of hands played as the webcam: recording, matching, "not sure", the count of the 10 tries, and a sign starting a moment work there. No real hand has been in front of it, and nobody has done the 8 of 10 in daylight. So the signs have not passed, and the board does not listen for them yet.
 - The microphone has not been tried with a real voice.
 - A class has been tried with several browser windows on one machine and the fake model, not with real phones or laptops on a Wi-Fi.

@@ -1,4 +1,4 @@
-// Real AI calls with the key in .env: 10 sentences to draw and 5 confused moments.
+// Real AI calls with the key in .env: 12 sentences to draw and 6 confused moments.
 // It costs money, so it is never part of `npm run check`.
 //   npm run real                                         the model named in .env
 //   npm run real -- claude-haiku-5-5 claude-sonnet-5-6   one run per model, to compare them
@@ -13,7 +13,7 @@ import type { Question } from "../src/shared/checks.ts";
 import type { Scene } from "../src/shared/contract.ts";
 import { LIMITS } from "../src/shared/limits.ts";
 import { cleanLesson } from "../src/store/lessons.ts";
-import { draw } from "./draw.ts";
+import { draw, warmUp } from "./draw.ts";
 import { agentTurn, hasKey, modelName, pictureModel, tokens } from "./model.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env */ }
@@ -84,6 +84,11 @@ async function run(model: string | undefined) {
   };
 
   say(`\n=== ${name} ===  spending cap $${cap}${price ? "" : " (no price known for this model: tokens only, no cap)"}`);
+
+  // The app makes this tiny call when it starts, so this check does too.
+  const began = Date.now();
+  await warmUp();
+  say(`Ready after ${secs(Date.now() - began)}.`);
 
   say(`\nDRAWING: ${SENTENCES.length} sentences. One AI call each, limit ${secs(LIMITS.callMs)}. A new picture is one more call, to ${pictureModel()}, and its time is in the sentence's time.`);
   const scenes: (Scene | null)[] = [];

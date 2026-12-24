@@ -1,6 +1,6 @@
 # Dekho Class: the plan
 
-Updated Thursday 24 December 2026, night. This is the only plan. If another document disagrees, this one wins.
+Updated Friday 25 December 2026, early morning. This is the only plan. If another document disagrees, this one wins.
 
 **The product:** A teacher speaks Urdu and the lesson draws itself. When a deaf student points at a part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that fails.
 
@@ -20,20 +20,18 @@ Updated Thursday 24 December 2026, night. This is the only plan. If another docu
 
 Every feature in this plan is built and on `main`. What is left is checking by people: with a real key, a real voice, a real hand and real devices.
 
-Three things were built on Thursday night, after the one real run: the AI sorts each sentence, the notes show the explanation that worked, and a student can choose several parts or the whole drawing. They are rows 2b, 4b and 16 below. They have run with the fake model and a stand-in for the AI only, so the first check on Friday is `npm run real`.
-
-One run with a real Claude key was made on Thursday evening (`npm run real`). The student and the teacher in it followed a plan: no person took part. Its numbers are in the README.
+The real AI was run on Friday morning (`npm run real`): 12 of 12 sentences and 6 of 6 planned moments came out as planned, with no failed call. A passage was also typed in the app with the real AI. No student or teacher took part. The numbers are in the README. Three problems came out of it and are fixed: the first call of a day was too slow, sunlight was drawn as a torch, and a sentence that was left out or failed in a passage disappeared from the teacher's side.
 
 The status column says what has been reported to this plan. If one of us has already tried something by hand, change the row.
 
 | # | What | Status | What is left |
 | --- | --- | --- | --- |
 | 1 | Board and the teacher's key | **Works** | Nothing |
-| 2 | Confused moment with the agent | **Works with a real Claude key**: 5 of 5 planned moments ended as planned | Real moments with people. Never run with a Gemini key |
+| 2 | Confused moment with the agent | **Works with a real Claude key**: 6 of 6 planned moments ended as planned | Real moments with people. Never run with a Gemini key |
 | 2b | Choosing several parts, the whole drawing, or a word of the sentence | **Built after that run**, tried with the fake model only | Run `npm run real` again: its sixth moment is a whole drawing. Then try it by hand on the board |
 | 3 | Limits that stop the agent | **Works**, each has a test | Nothing |
-| 4 | Sentence to drawing | **Built, one real run**: 9 of 10 sentences as the script wanted | Run again, because the prompt changed after that run. Someone who did not write the prompt judges the drawings on the board |
-| 4b | The AI sorts each sentence: a drawing, text only, or classroom talk that is left out | **Built after that run**, run against a stand-in for the AI | The same run: its last two sentences are one of each. Then teach a real passage and see what it leaves out |
+| 4 | Sentence to drawing | **Works with a real Claude key**: 12 of 12 sentences as the script wanted, 5.3 seconds at most | Someone who did not write the prompt judges the drawings on the board |
+| 4b | The AI sorts each sentence: a drawing, text only, or classroom talk that is left out | **Works with a real Claude key**, in the script and in two typed passages. What is left out or fails stays in a list for the teacher | Teach a real passage by voice and see what it leaves out |
 | 5 | Urdu speech | **Built, not proven** | Try a real voice in Chrome |
 | 6 | Offline replay and saved fixes | **Built, not proven** | Turn Wi-Fi off, restart Chrome, replay |
 | 7 | Impact screen | **Works** | Needs real runs. Fake-model runs are not counted |
@@ -44,13 +42,13 @@ The status column says what has been reported to this plan. If one of us has alr
 | 12 | Urdu on buttons, questions and lessons | **Still to check** | One of us reads it all once |
 | 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Built, not proven** | Try it with two real devices on a hotspot. `/stage` on one laptop stays as the backup |
 | 14 | Teaching with no approval stops, and "Ask me first" | **Built**, run against a stand-in for the AI | Teach a real passage with a real key and a real voice |
-| 15 | A picture made by the AI | **Built, one real run**: 3 pictures were made | Nobody has reported what they look like. Look at each one and try "Make again" |
+| 15 | A picture made by the AI | **Works with a real Claude key**: an elephant, a forest and a giraffe were made and are easy to recognise. "Make again" works | Look at each new one while teaching |
 | 16 | Notes as a Word file, with the explanation that worked under its step | **Built, not proven** | Open one in Word itself, after one fixed moment |
 | 17 | The teacher's own pictures and text | **Built** | Try it once by hand |
-| 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Built** on Thursday night, tried in Chrome with a stand-in for the AI | Say a sentence, fix one word, and press "Draw again" with the real key |
+| 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Works with a real Claude key**, on typed sentences | Say a sentence, fix one word, and press "Draw again" |
 | 19 | "I have a question" with the student's own words | **Built** on Thursday night, tried in Chrome on the board and at a phone's screen size | Try it by hand, and on a real phone with an Urdu keyboard |
 
-All 51 automatic tests pass. That does not prove the demo works with real AI.
+All 52 automatic tests pass. That does not prove the demo works with real AI.
 
 **Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. Until signs pass their test, the two buttons are the input, and they stay on the board either way.
 

@@ -111,6 +111,9 @@ kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 4px; padd
 .say { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .say input[type=text] { flex: 1 1 100%; min-width: 0; font-size: 18px; padding: 0 8px; }
 .fix { border: 2px solid #1971c2; border-radius: 8px; padding: 8px 10px; background: #f1f8ff; }
+.missed { border: 1px solid #e0a800; border-radius: 8px; padding: 8px 10px; }
+.missed p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; }
+.missed small { flex: 1 1 200px; color: #555; }
 img.mini { display: block; max-width: 100%; object-fit: contain; }
 .say button.on { background: #c92a2a; color: #fff; }
 .warn, .bad { margin: 4px 0; padding: 3px 8px; border-radius: 4px; background: #fff3bf; }

@@ -64,6 +64,10 @@ const Got = z.object({
   newPictures: z.array(NewPicture).nullish(),
   scene: z.object({ items: z.array(Part).min(1), arrows: z.array(Arrow).nullish().transform(a => a ?? []) }).nullish(),
 });
+// Claude needs some seconds to prepare an answer format it has not seen for a day. In a real run that made the first
+// two sentences pass the 8 second limit. So one tiny call is made when the app starts, while nobody is waiting.
+// ponytail: once, at the start. With no internet at that moment, the first sentence of the day may still be too slow.
+export const warmUp = () => askJson("Return kind skip, canDraw false and empty strings.", "ready?", Asked, 60_000);
 const pictures = Object.entries(PICTURES).map(([name, p]) => ({ name, urdu: p.urdu, meaning: p.meaning }));
 
 // first and rest: set when the text held more than one sentence. The drawing is for first; rest is drawn next.

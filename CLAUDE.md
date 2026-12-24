@@ -30,7 +30,7 @@ Also built, because real tests asked for it:
 - "Fix words": the teacher corrects a sentence that was heard wrong, and its step keeps its place.
 - "I have a question" opens a box where the student may write the question in their own words. Only the teacher sees it.
 
-The last five were built on Thursday night, after the one run with a real key. They have run with the fake model and a stand-in for the AI only.
+The real AI was run again on Friday morning: 12 of 12 sentences and 6 of 6 planned moments. A sentence the class did not get stays in a list for the teacher, and the app makes one tiny AI call when it starts, because the first call of a day is slow.
 
 What is left is checking by people, not building. The list is in section 2 of `PLAN.md`.
 

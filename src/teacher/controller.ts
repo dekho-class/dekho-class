@@ -43,7 +43,8 @@ export type TeacherState = {
   tag: Moment["tag"];
   health: { hasKey: boolean; model: string; pictureModel: string; callsToday: number } | null; // from the server
   remaking: string | null;  // the made picture that is being made again
-  notice: { stepId: string; text: string } | null; // what a drawing left out or added, when it went to the board with no stop
+  notice: Record<string, string>; // step id -> what its drawing left out or added, when it went to the board with no stop
+  missed: { said: string; why: string }[]; // sentences the class did not get, kept for the teacher when the next one is drawn
   fixing: Fixing | null;
   fake: boolean;              // use the fake model instead of Gemini
   draft: Draft | null;
@@ -62,7 +63,7 @@ export type TeacherState = {
 
 let state: TeacherState = {
   lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true, askFirst: false,
-  tag: "rehearsal", health: null, fake: true, draft: null, queue: [], remaking: null, notice: null, fixing: null, useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
+  tag: "rehearsal", health: null, fake: true, draft: null, queue: [], remaking: null, notice: {}, missed: [], fixing: null, useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
 const onStage = new URLSearchParams(location.search).has("stage");
@@ -157,7 +158,7 @@ const gemini: ModelFn = async (req, signal) => {
   return body.content;
 };
 
-const fresh = { cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, need: null, log: [], outcome: null, draft: null, queue: [], fixing: null };
+const fresh = { cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, need: null, log: [], outcome: null, draft: null, queue: [], fixing: null, notice: {}, missed: [] };
 
 // The lesson as it was left on this laptop: new steps, saved fixes and memory included.
 export async function openSaved(id: string) {
@@ -239,7 +240,7 @@ async function askForDrawing(sentence: string, previous: Scene | null, useCache:
 // What the teacher is told about a drawing.
 const madeAndMissing = (body: { made?: string[]; missing?: string }) =>
   (body.made?.length ? `The AI made a new picture: ${body.made.join(", ")}. It is kept for next time. ` : "") + (body.missing ? `Left out of the drawing, no picture yet: ${body.missing}` : "");
-const toNotice = (stepId: string, parts: (string | null)[]) => { const text = parts.filter(Boolean).join(" "); return text ? { stepId, text } : null; };
+const addNotice = (stepId: string, parts: (string | null)[]) => ({ ...state.notice, [stepId]: parts.filter(Boolean).join(" ") });
 
 // A sentence, spoken or typed, becomes a drawing. It goes straight to the board, or waits for the teacher's key when
 // "Ask me first" is ticked. A passage is taken one sentence at a time. Typed text replaces what is waiting. Speech
@@ -254,7 +255,9 @@ export async function submit(text: string, spoken = false) {
   const mine = ++newest; // a newer typed sentence replaces an older one that is still being drawn
   const empty: Draft = { said, heard: null, busy: false, scene: null, image: null, errors: [], warnings: [], note: null, fromCache: false };
   const previous = state.lesson.steps.findLast(x => x.scene)?.scene ?? null;
-  set({ draft: { ...empty, busy: true }, queue });
+  // The one before did not reach the class. Its reason would be gone now, so it moves to a list.
+  const old = state.draft, why = old && !old.busy && (old.errors.join(" ") || (!old.scene && old.note));
+  set({ draft: { ...empty, busy: true }, queue, missed: why ? [...state.missed, { said: old.said, why }] : state.missed });
   let draft: Draft, rest: string[] = [], asText = false;
   try {
     const body = await askForDrawing(said, previous, state.useCache);
@@ -264,7 +267,7 @@ export async function submit(text: string, spoken = false) {
     const base = { ...empty, said: clean, heard: clean === first ? null : first };
     draft = body.canDraw
       ? { ...base, scene: body.scene, ...checkScene(first, body.scene), note: madeAndMissing(body) || null, fromCache: body.fromCache }
-      : { ...base, note: body.skip ? "Left out: the AI took this for classroom talk, not for the lesson. Enter shows it as text." : body.missing ? `Shown as text. No picture yet for: ${body.missing}` : null };
+      : { ...base, note: body.skip ? "Left out: the AI took this for classroom talk, not for the lesson." : body.missing ? `Shown as text. No picture yet for: ${body.missing}` : null };
     asText = !body.canDraw && !body.skip; // lesson content with nothing to draw: the sentence itself is the step
   } catch (e) {
     draft = { ...empty, note: `The AI did not draw this (${e instanceof Error ? e.message : e}). Try again, or use a prepared step.` };
@@ -276,7 +279,7 @@ export async function submit(text: string, spoken = false) {
   // Straight to the board: a drawing, or the sentence alone when it has nothing to draw. Classroom talk, a failed
   // call and a drawing the checks rejected are not shown: the teacher sees why, and the lesson goes on.
   // The warnings from the checks stay under the drawing, as they would have been shown before an approval.
-  if (asText || (draft.scene && !draft.errors.length)) { approve(draft, false); set({ notice: toNotice(state.lesson.steps.at(-1)!.id, [...draft.warnings.map(w => `Check: ${w}`), draft.note]) }); }
+  if (asText || (draft.scene && !draft.errors.length)) { approve(draft, false); set({ notice: addNotice(state.lesson.steps.at(-1)!.id, [...draft.warnings.map(w => `Check: ${w}`), draft.note]) }); }
   advance();
 }
 
@@ -323,7 +326,7 @@ export async function fixWords(f: Fixing, text: string, redraw: boolean): Promis
   const to = state.askFirst ? steps.slice(0, i).findLast(x => state.seen.includes(x.id))?.id : id;
   const elsewhere = (who: string) => (state.at[who] ?? state.onBoard) !== target;
   set({
-    fixing: null, notice: toNotice(id, notice), cursor: state.askFirst ? i : state.cursor,
+    fixing: null, notice: addNotice(id, notice), cursor: state.askFirst ? i : state.cursor,
     lesson: put({ id, said, scene, approved: true, madeBy: scene ? "ai" : "hand", savedFixes: {} }),
     onBoard: state.onBoard === target ? to ?? null : state.onBoard,
     seen: state.seen.flatMap(x => (x !== target ? [x] : state.askFirst ? [] : [id])),

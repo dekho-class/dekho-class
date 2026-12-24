@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 vi.stubGlobal("location", { search: "" });
 vi.mock("../store/db", () => ({ openLesson: vi.fn(), saveLesson: vi.fn(), saveResult: vi.fn() }));
-const { fixWords, getState, loadClean, set } = await import("./controller");
+const { fixWords, getState, loadClean, set, submit } = await import("./controller");
 
 const scene = (pic: string) => ({ items: [{ id: pic, pic, slot: "A1", label: "سورج", move: "none" }], arrows: [] });
 let answer: () => unknown;
@@ -69,5 +69,18 @@ test("a corrected sentence with nothing to draw becomes text in the same place",
   answer = () => ({ canDraw: false });
   await fixWords(fixStep2(), said, true);
   expect(getState().lesson.steps[1]).toMatchObject({ said, scene: null });
-  expect(getState().notice?.text).toContain("Shown as text");
+  expect(getState().notice[getState().lesson.steps[1].id]).toContain("Shown as text");
+});
+
+test("a passage: a failed call and classroom talk stay in a list for the teacher, and the lesson goes on", async () => {
+  loadClean("live");
+  set({ askFirst: false });
+  const answers = [() => { throw new Error("too slow"); }, () => ({ canDraw: false, skip: true }), () => ({ canDraw: true, scene: scene("sun"), missing: "heat" }), () => ({ canDraw: true, scene: scene("sun") })];
+  answer = () => answers.shift()!();
+  await submit("پہلا جملہ ہے۔ دوسرا جملہ ہے۔ تیسرا جملہ ہے۔ چوتھا جملہ ہے۔");
+  await vi.waitFor(() => expect(getState().lesson.steps).toHaveLength(2));
+  const s = getState();
+  expect(s.missed.map(m => m.why)).toEqual([expect.stringContaining("too slow"), expect.stringContaining("classroom talk")]);
+  expect(s.missed[0].said).toContain("پہلا");
+  expect(s.notice[s.lesson.steps[0].id]).toContain("heat"); // still there after the next drawing
 });

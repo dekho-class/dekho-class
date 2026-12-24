@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Moment } from "../shared/contract";
+import { chosen, type Moment } from "../shared/contract";
 import { allResults } from "../store/db";
 import { Log } from "../teacher/Teacher";
 
@@ -40,7 +40,7 @@ export function Impact() {
       {real.map(m => (
         <details key={m.id}>
           <summary>
-            <b>{OUTCOMES.find(([o]) => o === m.outcome)![1]}</b> · {m.tag} · step {m.stepId}, part {m.itemId} · {new Date(m.at).toLocaleString()}
+            <b>{OUTCOMES.find(([o]) => o === m.outcome)![1]}</b> · {m.tag} · step {m.stepId}, part {chosen(m.itemId).join(", ")} · {new Date(m.at).toLocaleString()}
             <br />{m.reason}
           </summary>
           <Log lines={m.log} />
