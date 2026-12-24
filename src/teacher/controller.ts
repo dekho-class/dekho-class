@@ -229,7 +229,7 @@ export async function submit(text: string, spoken = false) {
   const empty: Draft = { said, heard: null, busy: false, scene: null, image: null, errors: [], warnings: [], note: null, fromCache: false };
   const previous = state.lesson.steps.findLast(x => x.scene)?.scene ?? null;
   set({ draft: { ...empty, busy: true }, queue });
-  let draft: Draft, rest: string[] = [];
+  let draft: Draft, rest: string[] = [], asText = false;
   try {
     const r = await fetch("/api/draw", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sentence: said, previous, useCache: state.useCache }) });
     const body = await r.json();
@@ -241,7 +241,8 @@ export async function submit(text: string, spoken = false) {
     const made = body.made?.length ? `The AI made a new picture: ${body.made.join(", ")}. It is kept for next time. ` : "";
     draft = body.canDraw
       ? { ...base, scene: body.scene, ...checkScene(first, body.scene), note: made + (body.missing ? `Left out of the drawing, no picture yet: ${body.missing}` : "") || null, fromCache: body.fromCache }
-      : { ...base, note: `No picture yet. Missing: ${body.missing}` };
+      : { ...base, note: body.skip ? "Left out: the AI took this for classroom talk, not for the lesson. Enter shows it as text." : body.missing ? `Shown as text. No picture yet for: ${body.missing}` : null };
+    asText = !body.canDraw && !body.skip; // lesson content with nothing to draw: the sentence itself is the step
   } catch (e) {
     draft = { ...empty, note: `The AI did not draw this (${e instanceof Error ? e.message : e}). Try again, or use a prepared step.` };
   }
@@ -249,10 +250,10 @@ export async function submit(text: string, spoken = false) {
   if (mine !== newest || !state.draft) return; // replaced or rejected while it was being drawn
   set({ draft, queue: [...rest, ...state.queue] });
   if (state.askFirst) return;                  // it waits for Enter or Backspace
-  // Straight to the board. A sentence with nothing to draw, or a drawing the checks rejected, is not shown:
-  // the teacher sees why, and the lesson goes on.
+  // Straight to the board: a drawing, or the sentence alone when it has nothing to draw. Classroom talk, a failed
+  // call and a drawing the checks rejected are not shown: the teacher sees why, and the lesson goes on.
   // The warnings from the checks stay under the drawing, as they would have been shown before an approval.
-  if (draft.scene && !draft.errors.length) { approve(draft, false); set({ notice: [...draft.warnings.map(w => `Check: ${w}`), draft.note].filter(Boolean).join(" ") || null }); }
+  if (asText || (draft.scene && !draft.errors.length)) { approve(draft, false); set({ notice: [...draft.warnings.map(w => `Check: ${w}`), draft.note].filter(Boolean).join(" ") || null }); }
   advance();
 }
 

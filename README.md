@@ -99,7 +99,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 7. A thing the library has no picture of gets a new picture, made by the AI: one more call, to the heavier model, which may take up to 45 seconds the first time. The teacher's side says "The AI made a new picture". The picture is kept in `server/.data/pictures.json`, so the next sentence about the same thing uses it with no new call and no internet.
 8. A made picture passes a check first: plain shapes only, with no text, script, link or image inside. One that fails is left out and named. "Make again" under the drawing asks for another try and replaces the picture everywhere in the lesson. There is a limit of 30 new pictures a day.
 9. A made picture is inside the lesson: it is in the picture questions, in the notes and in the lesson file, and it works on another laptop with Wi-Fi off.
-10. A sentence with nothing to draw is not shown. The teacher sees "No picture yet", and `Enter` shows the sentence alone, in large words.
+10. The AI sorts each sentence. One with something to see is drawn. One that is part of the lesson but has nothing to draw goes on the board as the sentence alone, in large words, and into the notes. Classroom talk such as "open your books" is left out: the teacher sees that, and `Enter` shows it as text anyway.
 11. A whole passage can be typed or pasted at once, of any length. Each sentence becomes its own step, one after the other.
 12. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both go into the notes and the lesson file.
 13. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
@@ -129,7 +129,7 @@ With one laptop: download in a normal Chrome window, then open the file in an In
 npm run real
 ```
 
-This makes real AI calls with the key in `.env`, so it costs money. It draws 10 sentences, two of them about a thing the library has no picture of, and runs 5 confused moments with a student and a teacher who follow a plan. It prints every decision of the agent, the time of each call, the tokens and the rough cost, and saves the report in `server/.cache/real-check.txt`. It stops before 1.50 US dollars for each model.
+This makes real AI calls with the key in `.env`, so it costs money. It draws 12 sentences: two are about a thing the library has no picture of, one has nothing to draw and one is classroom talk. Then it runs 5 confused moments with a student and a teacher who follow a plan. It prints every decision of the agent, the time of each call, the tokens and the rough cost, and saves the report in `server/.cache/real-check.txt`. It stops before 1.50 US dollars for each model.
 
 Each new picture is also saved beside the report, as `server/.cache/real-<name>.svg`: open it in Chrome and look at it. The check keeps its pictures apart from the class's, and makes them again on every run.
 

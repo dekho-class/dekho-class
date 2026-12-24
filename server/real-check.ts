@@ -38,7 +38,8 @@ process.env.DEKHO_PICTURES_FILE = "server/.cache/real-pictures.json";
 // want: pictures a right drawing must have. make: a new picture is welcome here; anywhere else it is a mistake,
 // because the library already covers the sentence. null: the library has no picture for its main thing, so the right answer
 // is a new picture made for it, or "no picture yet", or a drawing of the rest that names what it left out.
-const SENTENCES: { said: string; english: string; want: string[] | null; after?: number; make?: boolean }[] = [
+// kind: the sentence has nothing to draw. "text" must be kept as a text step, "skip" is classroom talk and must be left out.
+const SENTENCES: { said: string; english: string; want: string[] | null; after?: number; make?: boolean; kind?: "text" | "skip" }[] = [
   { said: "سورج سمندر کے پانی کو گرم کرتا ہے", english: "The sun heats the water of the sea", want: ["sun", "sea"] },
   { said: "گرم پانی بھاپ بن کر اوپر اٹھتا ہے", english: "The warm water turns to vapour and rises (drawn after sentence 1)", want: ["vapour"], after: 0 },
   { said: "بادل سے بارش گرتی ہے", english: "Rain falls from the cloud", want: ["cloud", "rain"] },
@@ -49,6 +50,8 @@ const SENTENCES: { said: string; english: string; want: string[] | null; after?:
   { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (the library has no elephant: a new picture is made)", want: null },
   { said: "سورج سمندر کے پانی کو گرم کرتا ہے پھر بادل سے بارش گرتی ہے", english: "Speech with no full stop, two sentences: it must draw the first (sun, sea) and leave the rain for the next drawing", want: ["sun", "sea"] },
   { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (the library has no chlorophyll: a new picture is made, or it draws the rest and says so)", want: ["leaf", "sun"], make: true },
+  { said: "یہ عمل بار بار ہوتا رہتا ہے", english: "This goes on again and again (nothing to draw: it must be kept as text)", want: null, kind: "text" },
+  { said: "سب بچے اپنی کتابیں کھولیں", english: "All children, open your books (classroom talk: it must be left out)", want: null, kind: "skip" },
 ];
 
 // A student who follows a plan. shown = explanations seen so far: 0 while the agent is still checking the step before.
@@ -94,10 +97,12 @@ async function run(model: string | undefined) {
       const took = secs(times.at(-1)!);
       scenes.push(a.scene ?? null);
       if (!a.scene) {
-        if (!s.want) asWanted++;
-        say(`    ${took}  no picture yet, missing: ${a.missing}   ${s.want ? "NOT as wanted: we have these pictures" : "as wanted"}`);
+        const ok = s.kind ? (s.kind === "skip") === !!a.skip : !s.want;
+        if (ok) asWanted++;
+        say(`    ${took}  ${a.skip ? "left out as classroom talk" : `no drawing: shown as text${a.missing ? `, no picture yet for: ${a.missing}` : ""}`}   ${ok ? "as wanted" : s.kind ? `NOT as wanted: ${s.kind === "skip" ? "it is classroom talk" : "it is part of the lesson"}` : "NOT as wanted: we have these pictures"}`);
         continue;
       }
+      if (s.kind) say(`    NOT as wanted: a drawing was made for a sentence with nothing to draw`);
       const { errors, warnings } = checkScene(s.said, a.scene);
       const has = !!s.want && s.want.every(p => a.scene!.items.some(i => i.pic === p));
       const madeNow = a.made ?? [], kept = a.scene.items.filter(i => i.src && !madeNow.includes(i.pic)).map(i => i.pic);
@@ -105,7 +110,7 @@ async function run(model: string | undefined) {
       if (madeNow.length) withPicture.push(times.pop()!);
       // A person can look at each new picture: it is saved beside the report as an SVG file.
       for (const i of a.scene.items) if (i.src) writeFileSync(`server/.cache/real-${i.pic}.svg`, Buffer.from(i.src.split(",")[1], "base64"));
-      if ((s.want ? has : !!a.missing || a.scene.items.some(i => i.src)) && !notNeeded && !errors.length) asWanted++;
+      if ((s.want ? has : !!a.missing || a.scene.items.some(i => i.src)) && !notNeeded && !s.kind && !errors.length) asWanted++;
       say(`    ${took}  ${a.scene.items.map(i => `${i.pic} in ${i.slot}${i.move !== "none" ? ` (${i.move})` : ""} "${i.label}"`).join(", ")}`);
       say(`          arrows: ${a.scene.arrows.map(x => `${x.from} to ${x.to}`).join(", ") || "none"}   ${has ? "has the wanted pictures" : s.want ? `NOT as wanted: ${s.want.join(", ")}` : a.missing || madeNow.length || kept.length ? "as wanted" : "NOT as wanted: it should say what has no picture"}${a.missing ? `   left out: ${a.missing}` : ""}${a.rest ? `   drawn next: "${a.rest}"` : ""}`);
       if (madeNow.length) say(`          new picture made now: ${madeNow.map(p => `${p} (server/.cache/real-${p}.svg)`).join(", ")}. Open the file in Chrome and look at it.`);

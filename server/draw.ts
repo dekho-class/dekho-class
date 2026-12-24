@@ -12,6 +12,12 @@ Return JSON only, matching the schema.
 - The text can hold more than one sentence, and spoken text has no full stops. Draw only the first
   sentence. first is that sentence, copied word for word from the start of the text. When the text is
   one sentence, first is the whole text.
+- kind says what the first sentence is. "draw": lesson content with something to see. Choose it
+  whenever one thing in the sentence has a picture or can get one. "text": lesson content with
+  nothing to see, such as a definition, a rule, a number, or a sentence that only joins two ideas.
+  "skip": talk that is not lesson content, such as a greeting, an instruction to the class (open
+  your books, look here, be quiet) or a remark to one pupil. With "text" and "skip", return
+  canDraw=false and no scene.
 - Use a picture from the list whenever its meaning covers the thing, also when the word is not the
   same: the iron bolt for iron, the sea or a drop for water. A thing with a describing word is still
   that thing: hot water is water. A thing that is in the previous scene keeps its picture.
@@ -40,6 +46,7 @@ Return JSON only, matching the schema.
 const Part = Item.omit({ src: true }); // the picture itself is never the drawing model's to give
 const NewPicture = z.object({ name: z.string(), urdu: z.string(), meaning: z.string() });
 const Asked = z.object({
+  kind: z.enum(["draw", "text", "skip"]),
   canDraw: z.boolean(),
   first: z.string(),
   caption: z.string(),
@@ -49,6 +56,7 @@ const Asked = z.object({
 });
 // What we accept is looser, so that src/drawing/rules.ts can tell the teacher exactly what is wrong.
 const Got = z.object({
+  kind: z.string().nullish(),
   canDraw: z.boolean(),
   first: z.string().nullish(),
   caption: z.string().nullish(),
@@ -60,7 +68,8 @@ const pictures = Object.entries(PICTURES).map(([name, p]) => ({ name, urdu: p.ur
 
 // first and rest: set when the text held more than one sentence. The drawing is for first; rest is drawn next.
 // made: the new pictures that were drawn for this scene just now.
-type Answer = { canDraw: boolean; first?: string; rest?: string; caption?: string; missing?: string; made?: string[]; scene?: Scene };
+// No scene: the sentence is shown as text. skip: it is classroom talk, and is not shown at all.
+type Answer = { canDraw: boolean; first?: string; rest?: string; caption?: string; missing?: string; made?: string[]; scene?: Scene; skip?: boolean };
 
 // Answers are kept on disk by sentence, so repeated tests cost no AI calls.
 // The file is named after the prompt, so answers kept under an older prompt are not used again.
@@ -106,7 +115,7 @@ export async function draw(sentence: string, previous: Scene | null, useCache: b
   // Cleaning only takes words out. A caption longer than the sentence is not used.
   const caption = got.caption?.trim() && got.caption.trim().length <= (split.first ?? sentence).length + 5 ? got.caption.trim() : undefined;
   const missing = [got.missing?.trim(), ...gone].filter(Boolean).join(", ") || undefined; // with a scene: the things that were left out of it
-  const answer: Answer = scene ? { ...split, canDraw: true, caption, missing, made, scene } : { ...split, canDraw: false, caption, missing: missing ?? "not said" };
+  const answer: Answer = scene ? { ...split, canDraw: true, caption, missing, made, scene } : { ...split, canDraw: false, caption, missing, skip: got.kind === "skip" || undefined };
 
   mkdirSync("server/.cache", { recursive: true });
   writeFileSync(FILE, JSON.stringify({ ...cache, [key]: answer }, null, 1));
