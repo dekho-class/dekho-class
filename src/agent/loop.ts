@@ -18,7 +18,7 @@ export type Deps = {
   showFix: (fix: Fix) => Promise<void>;                                            // plays it on the board
   askStudent: (q: Question) => Promise<string>;                                    // the option they picked
   onLog?: (line: LogLine) => void;
-  signal?: AbortSignal;                                                            // the T key
+  signal?: AbortSignal;                                                            // the T key, or "I have a question"
   limits?: Partial<Limits>;
 };
 
@@ -201,8 +201,10 @@ export async function runMoment(d: Deps): Promise<{ moment: Moment; lesson: Less
     [outcome, reason] = await run();
   } catch (e) {
     if (!(e instanceof Stop)) throw e;
-    say("teacher", "T key", "stopped the agent");
-    [outcome, reason] = ["teacher", "The teacher took over."];
+    // T on the teacher's side, or "I have a question" on the board: both stop the agent at once.
+    const asked = signal.reason === "question";
+    say(asked ? "student" : "teacher", asked ? "question button" : "T key", "stopped the agent");
+    [outcome, reason] = ["teacher", asked ? "The student has a question." : "The teacher took over."];
   }
   say("code", outcome, worked ? "saved for this part" : reason);
 

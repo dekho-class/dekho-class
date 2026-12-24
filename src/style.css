@@ -40,13 +40,21 @@ kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 4px; padd
 .big { font-size: 40px; margin: 0; }
 .boardScene { flex: 1; min-height: 0; padding: 8px; }
 .bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 2px solid #111; }
-.ack { flex: 1; font-size: 22px; color: #2b8a3e; text-align: center; }
+.board.good { background: #d3f9d8; }
+.ack { flex: 1; margin: 0; font-size: 22px; text-align: center; display: flex; flex-direction: column; }
+.ack small { font-size: 14px; color: #555; }
+.ack.nudge { color: #d9480f; font-weight: 700; animation: nudge .35s 3; }
+.ack.nudge small { color: #d9480f; }
+@keyframes nudge { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
 .dots { animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .2; } }
 .help { display: flex; flex-direction: column; align-items: center; padding: 4px 22px; font-size: 22px; background: #fff; border: 3px solid #111; border-radius: 14px; cursor: pointer; }
 .help:disabled { opacity: .35; cursor: default; }
 .help small, .ask small { font-size: 13px; color: #555; }
+.question { position: relative; }
 .question .boardScene { flex: 3; }
+.corner { position: absolute; top: 8px; right: 8px; }
+.corner .help { font-size: 15px; padding: 0 12px; border-width: 2px; }
 .ask { margin: 0; text-align: center; font-size: 24px; display: flex; flex-direction: column; border-top: 2px solid #111; }
 .options { flex: 2; min-height: 0; display: flex; gap: 14px; padding: 10px 14px 14px; }
 .options button { flex: 1; min-width: 0; background: #fff; border: 3px solid #111; border-radius: 14px; padding: 6px; cursor: pointer; }
@@ -67,6 +75,9 @@ kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 4px; padd
 .teacher footer { margin-top: auto; font-size: 13px; color: #444; }
 .need { background: #fff3bf; border: 2px solid #f08c00; border-radius: 8px; padding: 10px 12px; font-size: 19px; font-weight: 600; }
 .need small { display: block; font-weight: 400; font-size: 13px; }
+.need .now { font-size: 16px; }
+.turn { font-size: 17px; font-weight: 700; background: #1971c2; color: #fff; padding: 6px 10px; border-radius: 6px; margin-bottom: 4px; }
+.turn kbd { color: #111; }
 .proposal { border: 2px solid #1971c2; background: #f1f8ff; }
 .proposal p { margin: 4px 0; }
 .frames { display: flex; gap: 6px; }

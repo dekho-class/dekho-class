@@ -2,14 +2,15 @@ import type { Msg } from "../shared/messages";
 
 const KEYS = ["Enter", "Backspace", "t", "n", "p", "m"];
 
-// The teacher key for this press, or null. Keys are ignored while a text box has focus.
+// The teacher key for this press, "other" for any other key, or null. Keys are ignored while a text box has focus.
+// "other" is only good for "press any key when you have seen this".
 // A list (select) that gets a key is closed: an open list takes the keys itself. So the teacher keys work there too,
 // and a letter such as T cannot jump the list to another lesson.
 export function teacherKey(e: KeyboardEvent): string | null {
   const el = e.target as HTMLElement | null;
-  if (e.ctrlKey || e.metaKey || e.altKey || (el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && (el as HTMLInputElement).type !== "checkbox")) return null;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.key === "Shift" || (el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && (el as HTMLInputElement).type !== "checkbox")) return null;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (!KEYS.includes(k)) return null;
+  if (!KEYS.includes(k)) return "other";
   e.preventDefault();
   return k;
 }

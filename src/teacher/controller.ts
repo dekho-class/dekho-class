@@ -30,6 +30,7 @@ export type TeacherState = {
   // one confused moment
   running: boolean;
   need: string | null;        // "Step 2, part 3 needs another go"
+  now: string | null;         // what is happening in the moment right now, in plain words
   proposal: { fix: Fix; why: string; mixUp?: string; saved?: boolean } | null; // waiting for Enter or Backspace
   log: LogLine[];
   outcome: string | null;
@@ -37,7 +38,7 @@ export type TeacherState = {
 
 let state: TeacherState = {
   lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, tapped: null, alert: null, override: null, showLabels: true,
-  tag: "rehearsal", health: null, fake: true, draft: null, useCache: true, mic: false, micNote: null, running: false, need: null, proposal: null, log: [], outcome: null,
+  tag: "rehearsal", health: null, fake: true, draft: null, useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
 const onStage = new URLSearchParams(location.search).has("stage");
@@ -193,11 +194,12 @@ function play(name: "dont-understand" | "question" | "teacher") {
 }
 
 function ask(meaning: "dont_understand" | "question", input: Moment["input"]) {
-  if (!state.onBoard || state.override) return;
-  if (meaning === "question") { // straight to the teacher, no AI
+  if (!state.onBoard || state.alert) return;
+  if (meaning === "question") { // straight to the teacher, no AI. It works at any time.
     play("question");
+    if (state.running) return stop?.abort("question"); // in a moment: the agent stops, and the moment ends with the teacher screen
     set({ alert: "A student has a question.", override: { view: "teacher_coming" } });
-  } else if (state.tapped) confusedMoment(input);
+  } else if (state.tapped && !state.override) confusedMoment(input);
 }
 
 async function confusedMoment(input: Moment["input"]) {
@@ -218,33 +220,36 @@ async function confusedMoment(input: Moment["input"]) {
   const { moment, lesson } = await runMoment({
     lesson: before.lesson, stepId: step.id, itemId, allPics: Object.keys(PICTURES), input, tag: before.tag,
     modelName: fake ? "fake model (a fixed script, no AI)" : before.health!.model,
-    model: (req, signal) => { set({ override: waiting }); return model(req, signal); },
+    model: (req, signal) => { set({ override: waiting, now: "The AI is deciding what to do." }); return model(req, signal); },
     limits: onStage ? { totalAiMs: LIMITS.totalAiMsStage } : undefined,
     signal: key.signal,
     onLog: line => set({ log: [...state.log, line] }),
-    askTeacher: (fix, note) => new Promise(done => { answerTeacher = done; set({ proposal: { fix, ...note }, override: waiting }); }),
+    askTeacher: (fix, note) => new Promise(done => { answerTeacher = done; set({ proposal: { fix, ...note }, override: waiting, now: "Waiting for you." }); }),
     showFix: async fix => {
       for (const scene of fix.frames) {
         if (key.signal.aborted) return;
-        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow } });
+        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, explain: true }, now: "The class is watching the explanation." });
         await sleep(fix.slow ? 7500 : 4500);
       }
     },
-    askStudent: q => new Promise(done => { answerStudent = { id: q.id, done }; set({ override: { view: "question", question: q, stepScenes } }); }),
+    askStudent: q => new Promise(done => { answerStudent = { id: q.id, done }; set({ override: { view: "question", question: q, stepScenes }, now: "The student is answering a picture question." }); }),
   });
 
   answerTeacher = answerStudent = undefined;
   saveResult(moment);
   checkHealth();
-  const handed = moment.outcome === "teacher" && !key.signal.aborted; // after T the teacher is already there
-  if (handed) play("teacher");
+  const asked = key.signal.reason === "question";                                // "I have a question" in the middle of the moment
+  const handed = moment.outcome === "teacher" && (asked || !key.signal.aborted); // after T the teacher is already there
+  const fixed = moment.outcome !== "teacher";
+  if (handed && !asked) play("teacher");
   set({
-    lesson, running: false, need: null, proposal: null, tapped: null,
-    override: handed ? { view: "teacher_coming" } : null,
-    alert: handed ? `The teacher is needed. ${moment.reason}` : null,
+    lesson, running: false, need: null, now: null, proposal: null, tapped: null,
+    override: handed ? { view: "teacher_coming" } : fixed ? { view: "done" } : null,
+    alert: asked ? "A student has a question." : handed ? `The teacher is needed. ${moment.reason}` : null,
     outcome: moment.outcome === "teacher" ? `Handed to the teacher. ${moment.reason}`
       : `Fixed on the ${moment.outcome === "fixed_first" ? "first" : "second"} try: picked the right pictures. Saved for this part.`,
   });
+  if (fixed) setTimeout(() => { if (state.override?.view === "done") set({ override: null }); }, 2500); // then the lesson is back
 }
 
 export function key(k: string) {
@@ -260,6 +265,7 @@ export function key(k: string) {
     return;
   }
   if (s.alert) return set({ alert: null, override: null, tapped: null }); // the teacher has seen it: the board is given back
+  if (k === "other") return; // any key is enough for an alert, and for nothing else
   if (k === "m") return toggleMic();
   const steps = s.lesson.steps, step = steps[s.cursor];
   if (s.draft) { // an AI drawing waits for the teacher

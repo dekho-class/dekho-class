@@ -51,12 +51,14 @@ Keys are ignored while the typed box has focus.
 **2. A confused moment, with the fake model**
 
 1. Tick "Fake model" (it is always ticked when `.env` has no key).
-2. Show step 2. On the board, click part 2, then "I don't understand".
-3. Answer the picture question on the board.
-4. The teacher sees what is proposed. Press `Enter`.
-5. The board plays the explanation, then asks two picture questions.
-6. Both right: the fix is saved on that part. Wrong twice: the board says the teacher is coming.
-7. Start again and press `T` at any time. The agent stops.
+2. Show step 2. The line beside the two buttons on the board always says what to do next, in Urdu and English.
+3. Press "I don't understand" before choosing a part. Nothing starts: the line shakes and asks for a part.
+4. Click part 2, then "I don't understand". Answer the picture question on the board.
+5. The teacher's side says "Your turn" and shows what is proposed. The board says "Please wait". Press `Enter`.
+6. The board plays the explanation, then asks two picture questions.
+7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
+8. Start again and press `T` at any time. The agent stops.
+9. "I have a question" works at any time, also in the middle of a moment and on a picture question (top right). It stops the agent and calls the teacher, with no AI. Any key gives the board back.
 
 **3. The agent with a real model**
 

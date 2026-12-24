@@ -94,6 +94,16 @@ test("6. T pressed while the model is thinking: stops, and the late answer is ig
   expect(seen.shown).toEqual([]);
 });
 
+test("6b. \"I have a question\" pressed during a moment: stops the agent, and the reason says so", async () => {
+  const key = new AbortController();
+  const { run } = moment(never, { signal: key.signal });
+  setTimeout(() => key.abort("question"), 10);
+  const m = (await run).moment;
+  expect(m.outcome).toBe("teacher");
+  expect(m.reason).toBe("The student has a question.");
+  expect(m.log.at(-2)).toMatchObject({ who: "student", action: "question button" });
+});
+
 test("7. timeout with a saved fix: the saved fix is shown. Without one: teacher (limit: 8 s for one call)", async () => {
   const withFix = (await moment([fix("replay_slower")]).run).lesson;
 

@@ -7,13 +7,13 @@ import { forwardKeys } from "../teacher/keys";
 // The board owns nothing. It draws the state the teacher window sends, and reports taps, buttons and answers.
 export function Board() {
   const [s, setS] = useState<BoardState>({ view: "blank", showLabels: true });
-  const [hint, setHint] = useState(false);
+  const [hint, setHint] = useState(0); // presses of "I don't understand" with no part chosen
   const ch = useRef<BroadcastChannel | null>(null);
   const send = (m: Msg) => ch.current?.postMessage(m);
 
   useEffect(() => {
     const c = (ch.current = new BroadcastChannel("dekho"));
-    c.onmessage = (e: MessageEvent<Msg>) => { if (e.data.t === "state") { setS(e.data.state); setHint(false); } };
+    c.onmessage = (e: MessageEvent<Msg>) => { if (e.data.t === "state") { setS(e.data.state); setHint(0); } };
     c.postMessage({ t: "hello" } satisfies Msg);
     const stopKeys = forwardKeys();
     return () => { stopKeys(); c.close(); };
@@ -22,26 +22,38 @@ export function Board() {
   if (s.view === "teacher_coming") return (
     <div className="board center"><div className="huge">✋</div><p className="ur big">استاد آ رہے ہیں</p><p>The teacher is coming</p></div>
   );
+  if (s.view === "done") return (
+    <div className="board center good"><div className="huge">✓</div><p className="ur big">ٹھیک جواب</p><p>Right answers. Back to the lesson.</p></div>
+  );
+  // "I have a question" works on every screen that has a lesson on it: it calls the teacher, with no AI.
+  const callTeacher = <button className="help" disabled={s.view === "blank"} onClick={() => send({ t: "ask", meaning: "question", input: "button" })}><span className="ur">میرا سوال ہے</span><small>I have a question</small></button>;
   if (s.view === "question" && s.question) return (
-    <QuestionView key={s.question.id} s={s} answer={choice => send({ t: "answer", questionId: s.question!.id, choice })} />
+    <QuestionView key={s.question.id} s={s} callTeacher={callTeacher} answer={choice => send({ t: "answer", questionId: s.question!.id, choice })} />
   );
 
-  const live = s.view === "scene";
-  const ask = (meaning: "dont_understand" | "question") => {
-    if (meaning === "dont_understand" && !s.scene?.highlight) return setHint(true); // tap a part first
-    send({ t: "ask", meaning, input: "button" });
+  const live = s.view === "scene" && !s.explain;
+  const part = s.scene?.highlight ? s.scene.items.findIndex(x => x.id === s.scene!.highlight) + 1 : 0;
+  const dontUnderstand = () => {
+    if (!part) return setHint(h => h + 1); // a part must be chosen first: the line beside the buttons shakes
+    send({ t: "ask", meaning: "dont_understand", input: "button" });
   };
+  // One line that always tells the student what to do now.
+  const [ur, en] = s.view === "blank" ? ["", ""]
+    : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
+    : s.explain ? ["دوبارہ غور سے دیکھیں", "Watch again carefully"]
+    : part ? [`✓ حصہ ${part} چن لیا۔ اب بٹن دبائیں`, `Part ${part} chosen. Now press a button`]
+    : ["جو حصہ سمجھ نہ آئے، اسے چھوئیں", "Tap the part you did not understand"];
   return (
     <div className="board">
       <div className="boardScene">
         {s.scene && <SceneView scene={s.scene} slow={s.slow} showLabels={s.showLabels} onTap={live ? itemId => send({ t: "tap", itemId }) : undefined} />}
       </div>
       <div className="bar">
-        <span className="ack ur">
-          {s.view === "thinking" ? <>✓ دیکھ لیا <i className="dots">…</i></> : hint ? "پہلے تصویر کا کوئی حصہ چھوئیں" : s.ack === "seen" ? "✓ دیکھ لیا" : ""}
-        </span>
-        <button className="help" disabled={!live} onClick={() => ask("dont_understand")}><span className="ur">سمجھ نہیں آیا</span><small>I don't understand</small></button>
-        <button className="help" disabled={!live} onClick={() => ask("question")}><span className="ur">میرا سوال ہے</span><small>I have a question</small></button>
+        <p key={hint} className={hint ? "ack nudge" : "ack"}>
+          <span className="ur">{ur}{s.view === "thinking" && <i className="dots"> …</i>}</span><small>{en}</small>
+        </p>
+        <button className="help" disabled={!live} onClick={dontUnderstand}><span className="ur">سمجھ نہیں آیا</span><small>I don't understand</small></button>
+        {callTeacher}
       </div>
     </div>
   );
@@ -53,11 +65,12 @@ const ASK = {
   before: ["اس سے پہلے کیا ہوا؟", "What happened before this?"],
 };
 
-function QuestionView({ s, answer }: { s: BoardState; answer: (choice: string) => void }) {
+function QuestionView({ s, answer, callTeacher }: { s: BoardState; answer: (choice: string) => void; callTeacher: React.ReactNode }) {
   const q = s.question!;
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="board question">
+      <div className="corner">{callTeacher}</div>
       <div className="boardScene"><SceneView scene={q.scene} hide={q.hide} showLabels={s.showLabels} numbers={false} /></div>
       <p className="ask"><span className="ur">{ASK[q.kind][0]}</span><small>{ASK[q.kind][1]}</small></p>
       <div className="options">

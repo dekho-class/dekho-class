@@ -7,6 +7,14 @@ import { teacherKey } from "./keys";
 
 const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
+// The ways to explain, in plain words for the teacher.
+const WAYS: Record<string, string> = {
+  replay_slower: "the same picture again, slowly",
+  go_back_one_step: "the step before, then this step",
+  smaller_steps: "the picture built up in small steps",
+  everyday_example: "an example from daily life",
+};
+
 // One line per decision, readable aloud.
 export function Log({ lines }: { lines: LogLine[] }) {
   return (
@@ -67,16 +75,16 @@ export function Teacher() {
       </header>
 
       {s.alert && <div className="alert">{s.alert}<small>Press any key when you have seen this.</small></div>}
-      {s.need && <div className="need">{s.need}<small><kbd>T</kbd> take over and stop the AI</small></div>}
+      {s.need && <div className="need">{s.need}{s.now && <div className="now">Now: {s.now}</div>}<small><kbd>T</kbd> take over and stop the AI</small></div>}
 
       {s.proposal ? (
         <section className="preview proposal">
-          <div className="status">{s.proposal.saved ? "A fix saved on this part:" : "The AI proposes"} <b>{s.proposal.fix.way}</b>. The class sees it only if you approve.</div>
+          <div className="turn">Your turn: press <kbd>Enter</kbd> to show this to the class, or <kbd>Backspace</kbd> to reject it.</div>
+          <div className="status">{s.proposal.saved ? "A fix saved on this part" : "The AI proposes"}: <b>{WAYS[s.proposal.fix.way]}</b> ({s.proposal.fix.way}). The class sees it only if you approve.</div>
           <p><q>{s.proposal.why}</q>{s.proposal.mixUp && <> Likely mix-up: {s.proposal.mixUp}</>}</p>
           <div className="frames">
             {s.proposal.fix.frames.map((f, n) => <div key={n} className="mini"><SceneView scene={f} /></div>)}
           </div>
-          <div className="status"><kbd>Enter</kbd> approve · <kbd>Backspace</kbd> reject</div>
         </section>
       ) : d ? (
         <section className="preview">
