@@ -47,7 +47,7 @@ export function Teacher() {
           <option>rehearsal</option><option>demo</option><option>hearing_adult</option>
         </select>
         <label><input type="checkbox" checked={s.showLabels} onChange={e => set({ showLabels: e.target.checked })} /> Labels</label>
-        <label title="A fixed script instead of Gemini. No key, no internet, no AI.">
+        <label title="A fixed script instead of the real model. No key, no internet, no AI.">
           <input type="checkbox" checked={s.fake || !s.health?.hasKey} disabled={!s.health?.hasKey} onChange={e => set({ fake: e.target.checked })} /> Fake model
         </label>
         <a href="/impact" target="_blank">Impact</a>

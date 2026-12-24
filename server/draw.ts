@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { PICTURES } from "../src/drawing/pictures.ts";
 import { Arrow, Item, Move, type Scene } from "../src/shared/contract.ts";
-import { callModel } from "./model.ts";
+import { askJson } from "./model.ts";
 
 export const DRAW_PROMPT = `Turn one Urdu sentence from a primary science lesson into one simple scene.
 Return JSON only, matching the schema.
@@ -43,12 +43,8 @@ export async function draw(sentence: string, previous: Scene | null, useCache: b
   const cache = readCache();
   if (useCache && cache[key]) return { ...cache[key], fromCache: true };
 
-  const out = await callModel(JSON.stringify({ sentence, previousScene: previous, pictures }), {
-    systemInstruction: DRAW_PROMPT,
-    responseMimeType: "application/json",
-    responseJsonSchema: z.toJSONSchema(Asked),
-  });
-  const got = Got.parse(JSON.parse(out.text ?? ""));
+  const text = await askJson(DRAW_PROMPT, JSON.stringify({ sentence, previousScene: previous, pictures }), Asked);
+  const got = Got.parse(JSON.parse(text));
   const answer: Answer = got.canDraw && got.scene ? { canDraw: true, scene: got.scene } : { canDraw: false, missing: got.missing ?? "not said" };
 
   mkdirSync("server/.cache", { recursive: true });

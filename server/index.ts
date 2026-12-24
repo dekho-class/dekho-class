@@ -1,12 +1,10 @@
-import { FunctionCallingConfigMode, type Content } from "@google/genai";
+import type { Content } from "@google/genai";
 import express from "express";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { AGENT_PROMPT } from "../src/agent/prompt.ts";
-import { declarations } from "../src/agent/tools.ts";
 import { Scene, Way } from "../src/shared/contract.ts";
 import { draw } from "./draw.ts";
-import { callModel, callsToday, hasKey, modelName } from "./model.ts";
+import { agentTurn, callsToday, hasKey, modelName } from "./model.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with the fake model */ }
 
@@ -35,13 +33,7 @@ const AgentRequest = z.object({
 app.post("/api/agent", async (req, res) => {
   try {
     const { history, allowed, ways } = AgentRequest.parse(req.body);
-    const out = await callModel(history as Content[], {
-      systemInstruction: AGENT_PROMPT,
-      tools: [{ functionDeclarations: declarations(ways) }],
-      toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.ANY, allowedFunctionNames: allowed } },
-    });
-    // The whole content object goes back: it can hold a thoughtSignature that the next call needs.
-    res.json({ content: out.candidates?.[0]?.content ?? {} });
+    res.json({ content: await agentTurn(history as Content[], allowed, ways) });
   } catch (e) { fail(res, e); }
 });
 

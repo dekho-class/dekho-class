@@ -16,7 +16,7 @@ npm install
 cp .env.example .env
 ```
 
-Put your Gemini key in `.env`. Without a key the app still runs: the agent uses the fake model (a fixed script, no AI) and new sentences cannot be drawn.
+Put one key in `.env`: a Gemini key (`GEMINI_API_KEY`), or a Claude key (`ANTHROPIC_API_KEY`) if you have no Gemini key. Gemini is used when both are there. Without a key the app still runs: the agent uses the fake model (a fixed script, no AI) and new sentences cannot be drawn.
 
 ```bash
 npm start
@@ -58,7 +58,7 @@ Keys are ignored while the typed box has focus.
 6. Both right: the fix is saved on that part. Wrong twice: the board says the teacher is coming.
 7. Start again and press `T` at any time. The agent stops.
 
-**3. The agent with real Gemini**
+**3. The agent with a real model**
 
 1. Put the key in `.env` and restart. The header shows the model name and the calls made today.
 2. Untick "Fake model" and repeat test 2. The log now shows the model's own reasons.
@@ -87,7 +87,8 @@ Keys are ignored while the typed box has focus.
 
 ## Not checked yet
 
-- The agent and the drawing call have only been run against a stand-in for the Gemini endpoint, not with a real key.
+- The agent and the drawing call have only been run against stand-ins for the Gemini and Claude endpoints, not with a real key.
+- With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit. If they do not, set `ANTHROPIC_MODEL=claude-haiku-5-5` in `.env`.
 - The microphone has not been tried with a real voice.
 - The Urdu on the board buttons and question screens needs a check by an Urdu reader.
 
@@ -101,7 +102,7 @@ Keys are ignored while the typed box has focus.
 ## Where things are
 
 ```
-server/         Express server, the one Gemini function, the drawing call
+server/         Express server, the two AI calls (Gemini or Claude), the drawing call
 src/shared/     data formats, picture questions, window messages, limits
 src/drawing/    pictures, scene drawing, checks on AI scenes
 src/agent/      the loop, the three tools, the prompt, the fake model, tests

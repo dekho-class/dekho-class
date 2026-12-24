@@ -1,10 +1,19 @@
-import { GoogleGenAI, type GenerateContentParameters } from "@google/genai";
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { FunctionCallingConfigMode, GoogleGenAI, type Content, type Part } from "@google/genai";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { z } from "zod";
+import { AGENT_PROMPT } from "../src/agent/prompt.ts";
+import { declarations, type ToolName, type WayName } from "../src/agent/tools.ts";
 import { LIMITS } from "../src/shared/limits.ts";
 
 // Read .env late: this file is loaded before index.ts has read it.
-export const modelName = () => process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
-export const hasKey = () => !!process.env.GEMINI_API_KEY;
+// Gemini is the plan. Claude is used only when there is a Claude key and no Gemini key.
+const useClaude = () => !process.env.GEMINI_API_KEY && !!process.env.ANTHROPIC_API_KEY;
+export const hasKey = () => !!process.env.GEMINI_API_KEY || useClaude();
+export const modelName = () => useClaude()
+  ? process.env.ANTHROPIC_MODEL || "claude-opus-5-6"
+  : process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
 
 // Real calls are limited each day, so every call is counted. The count survives a restart.
 const FILE = "server/.cache/calls.json";
@@ -22,12 +31,103 @@ export function callsToday(add = 0): number {
   return n + add;
 }
 
-let ai: GoogleGenAI | undefined;
-
-// The one way to Gemini, for both AI calls. Every call is cut off after 8 seconds.
-export async function callModel(contents: GenerateContentParameters["contents"], config: GenerateContentParameters["config"]) {
-  if (!hasKey()) throw new Error("GEMINI_API_KEY is not set in .env");
-  ai ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// Both AI calls start here. Every call is counted and is cut off after 8 seconds, with no second try.
+let gemini: GoogleGenAI | undefined;
+let claude: Anthropic | undefined;
+function begin() {
+  if (!hasKey()) throw new Error("No AI key is set in .env");
   callsToday(1);
-  return ai.models.generateContent({ model: modelName(), contents, config: { ...config, abortSignal: AbortSignal.timeout(LIMITS.callMs) } });
+  return useClaude()
+    ? { claude: claude ??= new Anthropic({ timeout: LIMITS.callMs, maxRetries: 0 }) } // reads ANTHROPIC_API_KEY
+    : { gemini: gemini ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) };
+}
+// Claude: the 8 second limit matters more than long thought. Thinking counts in max_tokens.
+const CLAUDE = { max_tokens: 16000, effort: "low" } as const;
+
+// One turn of the agent: the model answers with one tool call. The answer is in Gemini's format for both models.
+export async function agentTurn(history: Content[], allowed: ToolName[], ways: WayName[]): Promise<Content> {
+  const ai = begin();
+  if (ai.gemini) {
+    const out = await ai.gemini.models.generateContent({
+      model: modelName(),
+      contents: history,
+      config: {
+        systemInstruction: AGENT_PROMPT,
+        tools: [{ functionDeclarations: declarations(ways) }],
+        toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.ANY, allowedFunctionNames: allowed } },
+        abortSignal: AbortSignal.timeout(LIMITS.callMs),
+      },
+    });
+    // The whole content object goes back: it can hold a thoughtSignature that the next call needs.
+    return out.candidates?.[0]?.content ?? {};
+  }
+  const out = await ai.claude.messages.create({
+    model: modelName(),
+    max_tokens: CLAUDE.max_tokens,
+    output_config: { effort: CLAUDE.effort },
+    // Claude cannot be forced to call a tool. It is told to, and it is sent only the tools allowed now.
+    // The loop in the browser checks every answer anyway.
+    system: `${AGENT_PROMPT}\n\nAnswer only by calling one of these tools: ${allowed.join(", ")}. Never answer in plain text.`,
+    tools: declarations(ways).filter(d => (allowed as string[]).includes(d.name))
+      .map(d => ({ name: d.name, description: d.description, input_schema: { ...d.parametersJsonSchema, type: "object" } })),
+    tool_choice: { type: "auto", disable_parallel_tool_use: true },
+    messages: toClaude(history),
+  });
+  if (out.stop_reason === "refusal") throw new Error("The model refused to answer");
+  return {
+    role: "model",
+    parts: out.content.flatMap((b): Part[] =>
+      b.type === "tool_use" && out.stop_reason === "tool_use" ? [{ functionCall: { id: b.id, name: b.name, args: b.input as Record<string, unknown> } }]
+      : b.type === "text" ? [{ text: b.text }]
+      : []),
+  };
+}
+
+// The history, which is kept in Gemini's format, in Claude's format. A tool result belongs to the call at the same place.
+// ponytail: Claude's thinking is not sent back. The tool list changes every turn, and Claude rejects old thinking
+// after such a change. So it thinks afresh each turn, which is fine for 6 short turns. Keep the tool list fixed
+// and return the thinking blocks if the turns ever get long.
+export function toClaude(history: Content[]): Anthropic.MessageParam[] {
+  let ids: string[] = [];
+  return history.flatMap((c, turn): Anthropic.MessageParam[] => {
+    const parts = c.parts ?? [];
+    if (c.role !== "model") {
+      return [{
+        role: "user",
+        content: parts.flatMap((p, n): Anthropic.ContentBlockParam[] =>
+          p.functionResponse ? [{ type: "tool_result", tool_use_id: ids[n], content: JSON.stringify(p.functionResponse.response) }]
+          : p.text ? [{ type: "text", text: p.text }]
+          : []),
+      }];
+    }
+    const content = parts.flatMap((p, n): Anthropic.ContentBlockParam[] =>
+      p.functionCall ? [{ type: "tool_use", id: p.functionCall.id ?? `call_${turn}_${n}`, name: p.functionCall.name ?? "", input: p.functionCall.args ?? {} }]
+      : p.text ? [{ type: "text", text: p.text }]
+      : []);
+    ids = content.flatMap(b => b.type === "tool_use" ? [b.id] : []);
+    return content.length ? [{ role: "assistant", content }] : []; // Claude does not accept an empty turn
+  });
+}
+
+// One question, one answer as JSON text that follows the schema.
+export async function askJson(system: string, user: string, schema: z.ZodType): Promise<string> {
+  const ai = begin();
+  if (ai.gemini) {
+    const out = await ai.gemini.models.generateContent({
+      model: modelName(),
+      contents: user,
+      config: { systemInstruction: system, responseMimeType: "application/json", responseJsonSchema: z.toJSONSchema(schema), abortSignal: AbortSignal.timeout(LIMITS.callMs) },
+    });
+    return out.text ?? "";
+  }
+  const out = await ai.claude.messages.create({
+    model: modelName(),
+    max_tokens: CLAUDE.max_tokens,
+    // The SDK takes out the limits that Claude's schemas cannot hold (such as "at most 5"). The caller checks the answer.
+    output_config: { effort: CLAUDE.effort, format: zodOutputFormat(schema) },
+    system,
+    messages: [{ role: "user", content: user }],
+  });
+  if (out.stop_reason !== "end_turn") throw new Error(`The model stopped early: ${out.stop_reason}`);
+  return out.content.findLast(b => b.type === "text")?.text ?? "";
 }
