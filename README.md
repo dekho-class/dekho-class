@@ -179,10 +179,6 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 
 These are seven common gestures that Google's recogniser knows, with sentences we chose. They are not Pakistan Sign Language, and this is not sign language translation.
 
-## Not built yet
-
-- The three Urdu clips for the teacher. Until they are recorded, the teacher hears a beep. Put them in `public/audio/` as `dont-understand.mp3`, `question.mp3` and `teacher.mp3`.
-
 ## Checked with a real key
 
 All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for new pictures. No student and no real teacher took part.
@@ -241,6 +237,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - The board with its three buttons on a phone has only been looked at in Chrome at a phone's screen size.
 - The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
+- The three clips the teacher hears (`public/audio/`) are an AI voice: a Hindi female voice that says the Urdu lines. No Urdu speaker has said yet if they sound right. If a clip cannot play, the teacher hears a beep.
 - The hand shapes have only been run with Google's sample photos of hands, played as the webcam. No real hand has been in front of a real camera. The shape 🤟 has not been tried at all: there was no photo of it.
 - The microphone has not been tried with a real voice, and nobody has judged how well Chrome hears Urdu.
 - The 5 seconds that a drawing stays, and the 20 seconds that a board waits for a student, were chosen by the coder. No class has tried them.

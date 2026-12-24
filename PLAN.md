@@ -38,7 +38,7 @@ The status column says what has been reported to this plan. If one of us has alr
 | 8 | Download and open a lesson file | **Works on one laptop**: a fresh copy from GitHub, with no key, opened the file and played its saved explanation | Try it on a second laptop, with its Wi-Fi off |
 | 9 | A question with the hands: the camera turns seven ready-made hand shapes into sentences. It took the place of the two recorded signs, by decision of the team on Friday | **Works with photos of hands**: six of the seven shapes tried | Try all seven with a real hand, in the light of the demo room (section 6). Take out a shape that fails |
 | 10 | `everyday_example` way of explaining | **Works**. The real model chose it first for the vapour and the sun | A person looks at it on the board |
-| 11 | Three Urdu clips for the teacher | **Still to record** | The app beeps for now. File names are in section 7 |
+| 11 | Three Urdu clips for the teacher | **Built, not proven**. Made with an AI voice: a Hindi female voice that says the Urdu lines | One of us listens to all three and says if the Urdu sounds right. File names are in section 7 |
 | 12 | Urdu on buttons, questions and lessons | **Read once by the coder (an AI)**, two mistakes corrected | A person who reads Urdu well reads it all once |
 | 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Works with a real Claude key** and two student pages on one laptop. The QR code held a wrong address: corrected | Try it with two real phones on a hotspot. `/stage` on one laptop stays as the backup |
 | 14 | Teaching with no approval stops, and "Ask me first". A drawing stays at least 5 seconds, and the board waits for a student who tapped | **Works with a real Claude key**, typed and with a stand-in for the microphone | Teach a passage with a real voice |
@@ -64,7 +64,7 @@ Nothing is left to build. What a script on one laptop could check is checked, an
 4. Try the seven hand shapes with a real hand, in the light of the demo room (section 6). Take out a shape that fails.
 5. Try a class with two real phones on a hotspot. Write a question on one of them.
 6. Download a lesson and open it on a second laptop.
-7. Record the three clips. One of us reads all the Urdu once.
+7. Listen to the three clips, and record any that sounds wrong. One of us reads all the Urdu once.
 8. Run the people test if it has not been run (section 8).
 9. Take the open decisions (below).
 10. A first version of the slides exists: 9 slides, made only from sections 9 and 10. Read them, correct them, add the names of the team, and rehearse with a timer.
@@ -242,7 +242,7 @@ Repo: https://github.com/dekho-class/dekho-class. The code is the truth for form
 | `src/shared/` | Lesson format, picture questions, limits |
 | `lessons/` | The two lessons |
 | `src/hands/`, `public/mediapipe/` | The camera in the question box |
-| `public/audio/` | Put the clips here: `dont-understand.mp3`, `question.mp3`, `teacher.mp3` |
+| `public/audio/` | The three clips the teacher hears: `dont-understand.mp3`, `question.mp3`, `teacher.mp3`. To change a clip, put a new file with the same name here |
 
 **Rules:** build only what section 1 lists. `main` must always run. Everything except the AI calls and speech must work with Wi-Fi off. Never show an invented result. Credit OpenMoji (CC BY-SA 4.0) in the README and on the last slide.
 

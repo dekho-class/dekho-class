@@ -411,7 +411,8 @@ export function toggleMic() {
   r.onresult = (e: any) => {
     hears();
     const last = e.results[e.results.length - 1];
-    if (last.isFinal) submit(last[0].transcript, true);
+    const said = withoutClip(last[0].transcript);
+    if (last.isFinal && said) submit(said, true);
   };
   r.onerror = (e: any) => {
     if (e.error === "no-speech") return hears(); // it listened, and nobody spoke
@@ -432,8 +433,14 @@ export function toggleMic() {
   set({ mic: true, micNote: null });
 }
 
-// The Lead records three short Urdu clips into public/audio. Until a clip is there, the teacher hears a beep.
-function play(name: "dont-understand" | "question" | "teacher") {
+// Three short Urdu clips in public/audio, in a computer voice. When a clip cannot play, the teacher hears a beep.
+const CLIPS = { "dont-understand": "سمجھ نہیں آیا", question: "میرا سوال ہے", teacher: "استاد کی ضرورت ہے" };
+const CLIP_MS = 8_000;                // the microphone may report a clip this long after it was played
+let played = { words: "", at: -CLIP_MS };
+// The open microphone hears the clip from the laptop's own speaker. Those words are not part of the lesson.
+const withoutClip = (heard: string) => Date.now() - played.at < CLIP_MS ? heard.replace(played.words, " ").trim() : heard;
+function play(name: keyof typeof CLIPS) {
+  played = { words: CLIPS[name], at: Date.now() };
   new Audio(`/audio/${name}.mp3`).play().catch(() => {
     try {
       const a = new AudioContext(), o = a.createOscillator(), g = a.createGain();
