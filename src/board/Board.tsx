@@ -63,7 +63,7 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
       <aside className="side">{side}<div className="press">{buttons}</div></aside>
     </div>
   );
-  const title = <span className="ur title">{s.lesson?.title}</span>;
+  const title = s.showLabels && <span className="ur title">{s.lesson?.title}</span>; // the name can give the topic away
   if (s.view === "question" && s.question) {
     const q = s.question;
     return screen(<header className="top"><Steps nav={s.nav} />{title}</header>,
