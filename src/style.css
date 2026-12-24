@@ -387,6 +387,6 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
 
 /* Pictures still move when less motion is asked for: rising and falling is part of the lesson. Buttons do not. */
 @media (prefers-reduced-motion: reduce) {
-  .ack.nudge, .dots, .key.ready, .notice .icon, .speech.hears .icon { animation: none !important; }
+  .ack.nudge, .dots, .key.ready, .notice .icon, .speech.on .icon { animation: none !important; }
   .key, .call, .quiet, .notes, .card, .teacher button { transition: none !important; }
 }
