@@ -20,7 +20,7 @@ const WHY = { type: "string", description: "One plain English sentence, 12 words
 const WAYS: Record<WayName, string> = {
   replay_slower: "replay_slower: the same scene again, slowly, with the tapped part highlighted.",
   go_back_one_step: "go_back_one_step: the step before, then this step, with the shared part highlighted.",
-  smaller_steps: "smaller_steps: this scene built up in 2 or 3 frames. You choose which part ids of this step are in each frame.",
+  smaller_steps: "smaller_steps: this scene built up in 2 or 3 frames. You choose which part ids of this step are in each frame. The last frame is always the whole step.",
   everyday_example: "everyday_example: one of the examples from daily life you were given, then this scene. Give its id in example.",
 };
 
@@ -88,7 +88,9 @@ export function buildFix(a: ProposeArgs, scene: Scene, before: Scene | undefined
     if (unknown) return `unknown part id "${unknown}"`;
     return {
       way: a.way, slow: false,
-      frames: frames.map(f => ({
+      // The last frame is the whole step again, with what the pupil chose lit, as in every other way. A real model lit
+      // up a part that the pupil had not chosen.
+      frames: frames.map((f, n) => n === frames.length - 1 ? { ...scene, highlight: itemId } : ({
         items: scene.items.filter(x => f.show.includes(x.id)),
         arrows: scene.arrows.filter(r => f.show.includes(r.from) && f.show.includes(r.to)),
         highlight: f.highlight ?? undefined,

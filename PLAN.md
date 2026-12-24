@@ -27,28 +27,28 @@ The status column says what has been reported to this plan. If one of us has alr
 | # | What | Status | What is left |
 | --- | --- | --- | --- |
 | 1 | Board and the teacher's key | **Works** | Nothing |
-| 2 | Confused moment with the agent | **Works with a real Claude key**: 6 of 6 planned moments ended as planned | Real moments with people. Never run with a Gemini key |
-| 2b | Choosing several parts, the whole drawing, or a word of the sentence | **Built after that run**, tried with the fake model only | Run `npm run real` again: its sixth moment is a whole drawing. Then try it by hand on the board |
+| 2 | Confused moment with the agent | **Works with a real Claude key**: 6 of 6 planned moments ended as planned, and 8 kinds of moment were played on `/stage` by a test script | Real moments with people. Never run with a Gemini key |
+| 2b | Choosing several parts, the whole drawing, or a word of the sentence | **Works with a real Claude key**: two parts, the whole drawing and a word were each fixed on the first try | One of us tries it by hand on the board |
 | 3 | Limits that stop the agent | **Works**, each has a test | Nothing |
 | 4 | Sentence to drawing | **Works with a real Claude key**: 12 of 12 sentences as the script wanted, 5.3 seconds at most | Someone who did not write the prompt judges the drawings on the board |
 | 4b | The AI sorts each sentence: a drawing, text only, or classroom talk that is left out | **Works with a real Claude key**, in the script and in two typed passages. What is left out or fails stays in a list for the teacher | Teach a real passage by voice and see what it leaves out |
 | 5 | Urdu speech | **Built, not proven** | Try a real voice in Chrome |
-| 6 | Offline replay and saved fixes | **Built, not proven** | Turn Wi-Fi off, restart Chrome, replay |
+| 6 | Offline replay and saved fixes | **Works with the way to the AI cut** and the page closed and opened again | Do it once with Wi-Fi really off and Chrome restarted, before the demo |
 | 7 | Impact screen | **Works** | Needs real runs. Fake-model runs are not counted |
 | 8 | Download and open a lesson file | **Built, not proven** | Tried with two Chrome profiles on one machine. Try two laptops, with Wi-Fi off on the second |
 | 9 | Two signs | **Built, not passed** | Record the class's signs on `/signs` and get 8 of 10 in daylight (section 6). Only test photos of hands have been in front of it |
-| 10 | `everyday_example` way of explaining | **Built**. The real model chose it first in all 3 moments about the vapour | A person looks at it on the board |
+| 10 | `everyday_example` way of explaining | **Works**. The real model chose it first for the vapour and the sun | A person looks at it on the board |
 | 11 | Three Urdu clips for the teacher | **Still to record** | The app beeps for now. File names are in section 7 |
 | 12 | Urdu on buttons, questions and lessons | **Still to check** | One of us reads it all once |
 | 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Built, not proven** | Try it with two real devices on a hotspot. `/stage` on one laptop stays as the backup |
-| 14 | Teaching with no approval stops, and "Ask me first" | **Built**, run against a stand-in for the AI | Teach a real passage with a real key and a real voice |
+| 14 | Teaching with no approval stops, and "Ask me first" | **Works with a real Claude key**, typed | Teach a passage with a real voice |
 | 15 | A picture made by the AI | **Works with a real Claude key**: an elephant, a forest and a giraffe were made and are easy to recognise. "Make again" works | Look at each new one while teaching |
-| 16 | Notes as a Word file, with the explanation that worked under its step | **Built, not proven** | Open one in Word itself, after one fixed moment |
-| 17 | The teacher's own pictures and text | **Built** | Try it once by hand |
+| 16 | Notes as a Word file, with the explanation that worked under its step | **Works**: opened in Microsoft Word, with fixed moments in it | Nothing |
+| 17 | The teacher's own pictures and text | **Works**: tried on the board and in the notes | Nothing |
 | 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Works with a real Claude key**, on typed sentences | Say a sentence, fix one word, and press "Draw again" |
-| 19 | "I have a question" with the student's own words | **Built** on Thursday night, tried in Chrome on the board and at a phone's screen size | Try it by hand, and on a real phone with an Urdu keyboard |
+| 19 | "I have a question" with the student's own words | **Works** on the board, also in the middle of a real AI moment, and at a phone's screen size | Try it on a real phone with an Urdu keyboard |
 
-All 52 automatic tests pass. That does not prove the demo works with real AI.
+All 53 automatic tests pass. That does not prove the demo works with real AI.
 
 **Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. Until signs pass their test, the two buttons are the input, and they stay on the board either way.
 
@@ -180,7 +180,7 @@ The model decides. Code runs the tools, asks the questions, applies the limits, 
 | --- | --- |
 | `replay_slower`: the same scene, slower, with the part highlighted | Built |
 | `go_back_one_step`: the step before, then this one | Built |
-| `smaller_steps`: the scene built up in 2 or 3 frames | Built |
+| `smaller_steps`: the scene built up in 2 or 3 frames. The last one is the whole scene, with what the student chose lit | Built |
 | `everyday_example`: an example from daily life, taken from the lesson file, then this scene. Offered only when an example in the lesson file lists this part in `helpsWith` | Built |
 
 | Limit | Value |

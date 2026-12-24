@@ -170,7 +170,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 **`npm run real` on 25 December 2026, two runs.** The student and the teacher in it follow a plan.
 
 - First run: 10 of 12 sentences and 6 of 6 moments as planned. The first two sentences failed at the 8 second limit, and every later one was faster. The cause was measured apart from the app: Claude needs some seconds to prepare an answer format it has not seen for a day (4.0 seconds for the first call, 1.4 and 1.1 for the same call after it). The app now makes one tiny call when it starts, so that no sentence has to wait for this.
-- Second run, with that change: 12 of 12 sentences and 6 of 6 moments as planned, and no failed call. A drawing with no new picture took 1.6 to 5.3 seconds, a decision of the agent 3.4 seconds at most. The sentence with nothing to draw was kept as text, and the classroom talk was left out. For the whole drawing, the agent chose to build the step up in smaller steps.
+- Second run, with that change: 12 of 12 sentences and 6 of 6 moments as planned, and no failed call. A drawing with no new picture took 2.7 to 5.3 seconds, a decision of the agent 3.4 seconds at most. The sentence with nothing to draw was kept as text, and the classroom talk was left out. For the whole drawing, the agent chose to build the step up in smaller steps.
 - New pictures: an elephant and a forest, 10.8 seconds for both with their drawing. Looked at: both are easy to recognise.
 - Each run cost about $0.05.
 
@@ -181,6 +181,15 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - A sentence that was left out, or whose call failed, used to disappear from the teacher's side when the next one came. It now stays in a list, with the reason and a button that puts it back in the box.
 - "Fix words" with "Draw again" took 5.7 seconds and the step kept its place. "Make again" gave a new giraffe in 6.9 seconds.
 
+**Confused moments on the board on 25 December 2026.** The buttons were pressed by a test script on `/stage`, with the real model. No student took part.
+
+- One part, two parts, the whole drawing and a word of the sentence, each answered right: all four fixed on the first try. A moment took 14 to 20 seconds, with 2 to 4 seconds of it waiting for the AI.
+- Every answer wrong: two different explanations, then the teacher was called.
+- `T` and a written question both stopped the agent in the middle of an explanation. With "Ask me first", the first explanation was rejected, the AI offered a different one, and that one fixed it.
+- One thing was wrong: "Bit by bit" could end with a part lit that the student had not chosen, because the AI picked it. The last picture is now always the whole step with the student's own choice lit.
+- With the way to the AI cut and the page closed and opened again: the saved explanation came first, with no AI call, and the page asked for nothing outside this laptop. With no saved explanation the teacher was called within two seconds. This was not done with the Wi-Fi itself turned off.
+- The notes were opened in Microsoft Word 16: the Urdu runs right to left in Urdu Typesetting, and the explanations that worked and the teacher's own picture are in their places. Making the file takes about 5 seconds.
+
 **`npm run real` on 24 December 2026**, before several changes: 9 of 10 sentences and 5 of 5 moments, about $0.06.
 
 ## Not checked yet
@@ -188,7 +197,6 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - No teacher and nobody who did not write the prompt has judged the drawings.
 - "Fix words" has been run with typed sentences and the real model, not after real speech.
 - The question box has been tried in Chrome on the board and at a phone's screen size, not on a real phone with its own Urdu keyboard.
-- The notes with an explanation under a step have been read as a file and their pictures looked at, not opened in Word.
 - The board with its three buttons on a phone has only been looked at in Chrome at a phone's screen size.
 - The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
@@ -199,7 +207,8 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - The Urdu on the board buttons, the strip at the top and the question screens needs a check by an Urdu reader.
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
 - Speech going into the line has been run with a fake microphone, not with a real one.
-- The notes file passes a check against the Word file format and opens in LibreOffice. Nobody has opened it in Word itself yet. It asks for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font.
+- The notes ask for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font. That has not been looked at.
+- Offline replay has not been tried with the Wi-Fi itself turned off.
 
 ## Limits
 
