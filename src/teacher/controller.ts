@@ -5,14 +5,21 @@ import { PICTURES } from "../drawing/pictures";
 import { checkScene, sentences } from "../drawing/rules";
 import type { Fix, Lesson, LogLine, Moment, Scene } from "../shared/contract";
 import { LIMITS } from "../shared/limits";
+import type { FromStudent } from "../shared/classroom";
 import type { BoardState, Msg } from "../shared/messages";
 import { openLesson, saveLesson, saveResult } from "../store/db";
 import { cleanLesson, readLessonFile } from "../store/lessons";
+import { openRoom, roomState, sendBoard } from "./room";
 
 // A sentence the teacher said or typed, with the scene the AI drew for it. Only the teacher sees it.
 // `heard` is what was said, kept when the AI cleaned it into `said` for the subtitle.
 // `image` is the teacher's own picture: a draft with it, or with a sentence alone, used no AI.
 export type Draft = { said: string; heard: string | null; busy: boolean; scene: Scene | null; image: string | null; errors: string[]; warnings: string[]; note: string | null; fromCache: boolean };
+
+// Who asked: "board" is the student at this laptop, anything else is the id of a student's device.
+type Ask = { who: string; meaning: "dont_understand" | "question"; input: Moment["input"]; stepId: string; itemId: string };
+const HERE = "board";
+export const nameOf = (who: string) => roomState().info?.students.find(x => x.id === who)?.name ?? null;
 
 // The teacher window owns all state. The board only draws what it is sent.
 export type TeacherState = {
@@ -20,9 +27,12 @@ export type TeacherState = {
   cursor: number;             // the step in the teacher's preview
   onBoard: string | null;     // id of the step the class can see
   seen: string[];             // ids of the steps the class has been shown: the student may go back to these
-  tapped: string | null;      // the part the student chose
+  at: Record<string, string>;   // who -> an earlier step they are looking back at. Showing a step brings everyone back
+  taps: Record<string, string>; // who -> the part they chose
+  line: Ask[];                // students waiting for help, first come first served
   alert: string | null;       // a line the teacher must notice, cleared with a key
-  override: Omit<BoardState, "showLabels"> | null; // shown on the board instead of the lesson step
+  override: Omit<BoardState, "showLabels"> | null; // shown instead of the lesson step, only to the student in overrideFor
+  overrideFor: string;
   showLabels: boolean;
   tag: Moment["tag"];
   health: { hasKey: boolean; model: string; callsToday: number } | null; // from the server
@@ -42,7 +52,7 @@ export type TeacherState = {
 };
 
 let state: TeacherState = {
-  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], tapped: null, alert: null, override: null, showLabels: true,
+  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true,
   tag: "rehearsal", health: null, fake: true, draft: null, queue: [], useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
@@ -57,22 +67,30 @@ let answerStudent: { id: string; done: (choice: string) => void } | undefined;
 export const getState = () => state;
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
-function boardState(): BoardState {
-  const { override, lesson, onBoard, seen, tapped, showLabels } = state;
+// What one screen shows. Help is private: only the student who asked sees it. Everyone else stays on the lesson step.
+function boardState(who: string): BoardState {
+  const { override, overrideFor, lesson, onBoard, seen, at, taps, line, showLabels } = state;
+  const waiting = line.findIndex(x => x.who === who);
+  const stepId = line[waiting]?.stepId ?? at[who] ?? onBoard;
   const shown = lesson.steps.filter(x => seen.includes(x.id));
-  const nav = { n: shown.findIndex(x => x.id === onBoard) + 1, of: shown.length };
-  if (override) return { ...override, nav, showLabels };
-  const step = lesson.steps.find(x => x.id === onBoard);
+  const nav = { n: shown.findIndex(x => x.id === stepId) + 1, of: shown.length };
+  if (override && overrideFor === who) return { ...override, nav, showLabels };
+  const step = lesson.steps.find(x => x.id === stepId);
   if (!step) return { view: "blank", showLabels };
-  const scene = step.scene ? { ...step.scene, highlight: tapped ?? undefined } : undefined; // no drawing: the teacher's own picture, or the sentence alone
-  return { view: "scene", stepId: step.id, scene, image: step.image, said: step.said, nav, showLabels, ack: tapped ? "seen" : undefined };
+  // No drawing: the teacher's own picture, or the sentence alone.
+  const common = { stepId: step.id, image: step.image, said: step.said, nav, showLabels };
+  const scene = (highlight?: string) => (step.scene ? { ...step.scene, highlight } : undefined);
+  if (waiting >= 0) return { ...common, view: "thinking", scene: scene(line[waiting].itemId || undefined), place: waiting + 1 };
+  return { ...common, view: "scene", scene: scene(taps[who]), ack: taps[who] ? "seen" : undefined };
 }
+const without = (all: Record<string, string>, who: string) => { const { [who]: _, ...rest } = all; return rest; };
 
 export function set(patch: Partial<TeacherState>) {
   if (patch.lesson) saveLesson(patch.lesson); // every change to a lesson is kept on this laptop at once
   state = { ...state, ...patch };
   subs.forEach(f => f());
-  channel?.postMessage({ t: "state", state: boardState() } satisfies Msg);
+  channel?.postMessage({ t: "state", state: boardState(HERE) } satisfies Msg);
+  for (const x of roomState().info?.students ?? []) if (x.status === "in") sendBoard(x.id, boardState(x.id));
 }
 
 export function start() {
@@ -80,16 +98,33 @@ export function start() {
   channel = new BroadcastChannel("dekho");
   channel.onmessage = (e: MessageEvent<Msg>) => {
     const m = e.data;
-    if (m.t === "hello") set({});
     if (m.t === "key") key(m.key);
-    if (m.t === "tap" && state.onBoard && !state.override) set({ tapped: m.itemId });
-    if (m.t === "go") go(m.dir);
-    if (m.t === "ask") ask(m.meaning, m.input);
-    if (m.t === "answer" && answerStudent?.id === m.questionId) { const { done } = answerStudent; answerStudent = undefined; done(m.choice); }
+    else if (m.t !== "state") fromStudent(HERE, m);
   };
+  openRoom(fromStudent, roomChanged);
   set({});
   checkHealth();
   openSaved(localStorage.getItem("lesson") ?? "water-cycle"); // after a restart: the same lesson, with its saved fixes
+}
+
+function fromStudent(who: string, m: FromStudent) {
+  if (m.t === "hello") set({});
+  if (m.t === "go") go(who, m.dir);
+  if (m.t === "ask") ask(who, m.meaning, m.input);
+  if (m.t === "tap") { const b = boardState(who); if (b.view === "scene" && !b.explain && b.scene?.items.some(x => x.id === m.itemId)) set({ taps: { ...state.taps, [who]: m.itemId } }); }
+  // Only the student who is being helped can answer, and only the question that is open now.
+  if (m.t === "answer" && who === state.overrideFor && answerStudent?.id === m.questionId) { const { done } = answerStudent; answerStudent = undefined; done(m.choice); }
+}
+
+// A student was let in, removed or lost, or the class ended. Whoever is gone leaves the line, and their help stops.
+function roomChanged() {
+  const { info, link } = roomState();
+  if (link !== "on") return set({}); // a lost connection comes back by itself: nobody loses their place
+  const here = (who: string) => who === HERE || !!info?.students.some(x => x.id === who);
+  const mine = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).filter(([who]) => here(who)));
+  const gone = !here(state.overrideFor);
+  if (gone && state.running) stop?.abort();
+  set({ line: state.line.filter(x => here(x.who)), taps: mine(state.taps), at: mine(state.at), ...(gone && !state.running ? { override: null, overrideFor: HERE, alert: null } : {}) });
 }
 
 // Is there a key, and how many AI calls were made today?
@@ -107,7 +142,7 @@ const gemini: ModelFn = async (req, signal) => {
   return body.content;
 };
 
-const fresh = { cursor: 0, onBoard: null, seen: [], tapped: null, alert: null, override: null, need: null, log: [], outcome: null, draft: null, queue: [] };
+const fresh = { cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, need: null, log: [], outcome: null, draft: null, queue: [] };
 
 // The lesson as it was left on this laptop: new steps, saved fixes and memory included.
 export async function openSaved(id: string) {
@@ -236,29 +271,53 @@ function play(name: "dont-understand" | "question" | "teacher") {
 }
 
 // The student looks back at a step the class was already shown, or forward again. Never a step the teacher has not shown.
-function go(dir: -1 | 1) {
+function go(who: string, dir: -1 | 1) {
   const s = state;
-  if (s.running || s.override || s.alert || !s.onBoard) return;
+  if (boardState(who).view !== "scene") return; // waiting in the line, or being helped
   const shown = s.lesson.steps.filter(x => s.seen.includes(x.id));
-  const to = shown[shown.findIndex(x => x.id === s.onBoard) + dir];
+  const to = shown[shown.findIndex(x => x.id === (s.at[who] ?? s.onBoard)) + dir];
   if (!to) return;
-  const at = s.lesson.steps.indexOf(to);
-  set({ onBoard: to.id, tapped: null, cursor: at, outcome: `The student moved the board to step ${at + 1}.` });
+  const n = s.lesson.steps.indexOf(to);
+  const taps = without(s.taps, who);
+  // A student's own device moves alone. The class board moves for the class, unless someone is being helped just now.
+  if (who !== HERE || s.running || s.override || s.alert) return set({ at: { ...s.at, [who]: to.id }, taps });
+  set({ onBoard: to.id, at: without(s.at, HERE), taps, cursor: n, outcome: `The student moved the board to step ${n + 1}.` });
 }
 
-function ask(meaning: "dont_understand" | "question", input: Moment["input"]) {
-  if (!state.onBoard || state.alert) return;
+const busy = () => state.running || !!state.alert || (!!state.override && state.override.view !== "done");
+
+function ask(who: string, meaning: Ask["meaning"], input: Moment["input"]) {
+  const b = boardState(who);
+  const helped = state.overrideFor === who && !!state.override;
   if (meaning === "question") { // straight to the teacher, no AI. It works at any time.
-    play("question");
-    if (state.running) return stop?.abort("question"); // in a moment: the agent stops, and the moment ends with the teacher screen
-    set({ alert: "A student has a question.", override: { view: "teacher_coming" } });
-  } else if (state.tapped && !state.override) confusedMoment(input);
+    if (b.view === "blank" || b.view === "teacher_coming") return;
+    if (helped && state.running) { play("question"); return stop?.abort("question"); } // the agent stops, and the moment ends with the teacher screen
+  } else if (b.view !== "scene" || b.explain || !state.taps[who]) return;
+  const stepId = b.stepId ?? state.onBoard!;
+  const item: Ask = { who, meaning, input, stepId, itemId: meaning === "question" ? "" : state.taps[who] };
+  if (!busy() && !state.line.length) return help(item);
+  play(meaning === "question" ? "question" : "dont-understand");
+  // Someone already in the line keeps their place when they change to a question.
+  set({ line: state.line.some(x => x.who === who) ? state.line.map(x => x.who === who ? item : x) : [...state.line, item] });
 }
 
-async function confusedMoment(input: Moment["input"]) {
+// One student at a time. The teacher decides when the next one in the line gets help.
+function help(item: Ask) {
+  if (item.meaning === "dont_understand") return confusedMoment(item);
+  play("question");
+  set({ alert: `${nameOf(item.who) ?? "A student"} has a question.`, override: { view: "teacher_coming" }, overrideFor: item.who });
+}
+export function helpNext() {
+  if (busy() || !state.line.length) return;
+  const [next, ...line] = state.line;
+  set({ line, override: null });
+  if (next.meaning === "question" || state.lesson.steps.find(x => x.id === next.stepId)?.scene) help(next); // the step may have been taken out of the lesson
+}
+
+async function confusedMoment({ who, input, stepId, itemId }: Ask) {
   const before = state;
-  const stepIndex = before.lesson.steps.findIndex(x => x.id === before.onBoard);
-  const step = before.lesson.steps[stepIndex], itemId = before.tapped!;
+  const stepIndex = before.lesson.steps.findIndex(x => x.id === stepId);
+  const step = before.lesson.steps[stepIndex];
   const part = step.scene!.items.findIndex(x => x.id === itemId) + 1;
   const waiting = { view: "thinking" as const, stepId: step.id, scene: { ...step.scene!, highlight: itemId }, said: step.said }; // "seen", with the scene still there
   const stepScenes = Object.fromEntries(before.lesson.steps.filter(x => x.scene).map(x => [x.id, x.scene!]));
@@ -268,7 +327,7 @@ async function confusedMoment(input: Moment["input"]) {
 
   play("dont-understand");
   // It names the step and the part, never a child.
-  set({ running: true, need: `Step ${stepIndex + 1}, part ${part} needs another go`, override: waiting, proposal: null, log: [], outcome: null });
+  set({ running: true, need: `Step ${stepIndex + 1}, part ${part} needs another go`, override: waiting, overrideFor: who, proposal: null, log: [], outcome: null });
 
   const { moment, lesson } = await runMoment({
     lesson: before.lesson, stepId: step.id, itemId, allPics: Object.keys(PICTURES), input, tag: before.tag,
@@ -284,7 +343,7 @@ async function confusedMoment(input: Moment["input"]) {
         // The subtitle is always a sentence the teacher approved: this step's on the last picture, the step before on its own picture.
         const last = i === fix.frames.length - 1;
         const said = last ? step.said : fix.way === "go_back_one_step" ? before.lesson.steps.slice(0, stepIndex).findLast(x => x.approved && x.scene)?.said : undefined;
-        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, said, explain: { way: fix.way, n: i + 1, of: fix.frames.length } }, now: "The class is watching the explanation." });
+        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, said, explain: { way: fix.way, n: i + 1, of: fix.frames.length } }, now: `${who === HERE ? "The class" : "The student"} is watching the explanation.` });
         await sleep(fix.slow ? 7500 : 4500);
       }
     },
@@ -298,14 +357,15 @@ async function confusedMoment(input: Moment["input"]) {
   const handed = moment.outcome === "teacher" && (asked || !key.signal.aborted); // after T the teacher is already there
   const fixed = moment.outcome !== "teacher";
   if (handed && !asked) play("teacher");
+  const done = { view: "done" as const };
   set({
-    lesson, running: false, need: null, now: null, proposal: null, tapped: null,
-    override: handed ? { view: "teacher_coming" } : fixed ? { view: "done" } : null,
-    alert: asked ? "A student has a question." : handed ? `The teacher is needed. ${moment.reason}` : null,
+    lesson, running: false, need: null, now: null, proposal: null, taps: without(state.taps, who),
+    override: handed ? { view: "teacher_coming" } : fixed ? done : null,
+    alert: asked ? `${nameOf(who) ?? "A student"} has a question.` : handed ? `The teacher is needed. ${moment.reason}` : null,
     outcome: moment.outcome === "teacher" ? `Handed to the teacher. ${moment.reason}`
       : `Fixed on the ${moment.outcome === "fixed_first" ? "first" : "second"} try: picked the right pictures. Saved for this part.`,
   });
-  if (fixed) setTimeout(() => { if (state.override?.view === "done") set({ override: null }); }, 2500); // then the lesson is back
+  if (fixed) setTimeout(() => { if (state.override === done) set({ override: null }); }, 2500); // then the lesson is back
 }
 
 export function key(k: string) {
@@ -320,11 +380,12 @@ export function key(k: string) {
     }
     return;
   }
-  if (s.alert) return set({ alert: null, override: null, tapped: null }); // the teacher has seen it: the board is given back
+  if (s.alert) return set({ alert: null, override: null, taps: without(s.taps, s.overrideFor) }); // the teacher has seen it: the board is given back
   if (k === "other") return; // any key is enough for an alert, and for nothing else
   if (k === "m") return toggleMic();
+  if (k === "h") return helpNext();
   const steps = s.lesson.steps, step = steps[s.cursor];
-  const show = (id: string) => ({ onBoard: id, tapped: null, seen: [...new Set([...s.seen, id])] });
+  const show = (id: string) => ({ onBoard: id, at: {}, taps: {}, seen: [...new Set([...s.seen, id])] });
   if (s.draft) { // an AI drawing, or the teacher's own picture or text, waits for the teacher
     if (k === "Enter" && !s.draft.busy && !s.draft.errors.length) {
       const id = crypto.randomUUID().slice(0, 8), { said, scene, image } = s.draft;
@@ -339,6 +400,6 @@ export function key(k: string) {
   if (k === "Backspace" && step && s.onBoard === step.id) {
     // Off the board. A wrong AI drawing also leaves the lesson, so it never comes back in a replay. So does a picture or text added by mistake.
     const kept = step.madeBy === "ai" || !step.scene ? steps.filter(x => x !== step) : steps;
-    set({ onBoard: null, tapped: null, seen: s.seen.filter(x => x !== step.id), lesson: { ...s.lesson, steps: kept }, cursor: Math.min(s.cursor, Math.max(0, kept.length - 1)) });
+    set({ onBoard: null, at: {}, taps: {}, seen: s.seen.filter(x => x !== step.id), lesson: { ...s.lesson, steps: kept }, cursor: Math.min(s.cursor, Math.max(0, kept.length - 1)) });
   }
 }

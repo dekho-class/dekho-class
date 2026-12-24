@@ -14,6 +14,7 @@ export type BoardState = {
   question?: Question;
   stepScenes?: Record<string, Scene>; // thumbnails for next/before questions
   showLabels: boolean;                // names under the pictures and the subtitle. Off during the impact test
+  place?: number;                     // this student's place in the line for help
   ack?: "seen" | "not_sure";          // the board always answers a tap or sign
 };
 export type Msg =

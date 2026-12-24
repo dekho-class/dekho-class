@@ -35,6 +35,7 @@ Checked on a fresh copy of the repo on Thursday at 11:30 a.m. The last commit wa
 | 10 | `everyday_example` way of explaining | **Still to build** | The agent can offer a teapot or a wet shirt to explain vapour. Both are already in the lesson file |
 | 11 | Three Urdu clips for the teacher | **Still to record** | The app beeps for now. File names are in section 7 |
 | 12 | Urdu on buttons, questions and lessons | **Still to check** | One of us reads it all once |
+| 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Built, not proven** | Try it with two real devices on a hotspot. `/stage` on one laptop stays as the backup |
 
 All 28 automatic tests pass. That does not prove the demo works with real AI.
 
@@ -87,7 +88,8 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | --- | --- |
 | App | One web app in Chrome on one laptop: Vite, React, TypeScript and a small Express server |
 | Screens | `/stage` shows the board and the teacher side by side, for the demo. `/board` and `/teacher` also open as separate windows |
-| Who taps | The student sits at the laptop. The projector copies it, because a projector cannot be tapped |
+| Class devices | Optional. The teacher signs in and starts a class on her laptop, and students join with a code. No cloud, no database, no student accounts. Names are not saved |
+| Who taps | The student sits at the laptop, or uses their own device in a class. The projector copies it, because a projector cannot be tapped |
 | Input | Two buttons always work: "I don't understand" and "I have a question". Two signs do the same job once they pass their test |
 | Speech | Chrome speech recognition in Urdu. A typed box does the same job |
 | AI | Gemini, called only by our server. The model name is in `.env`. Default: `gemini-3.1-flash-lite` |
@@ -96,7 +98,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Lessons | One real lesson (water cycle) and one invented test lesson. The `live` lesson is for new sentences |
 | Who codes | One Claude Code session builds, on one laptop. All commits so far are by Unnus Usmani. No seats |
 
-**Not building (unchanged from the first plan):** PDF or Word notes, a third topic such as plant growth, logins, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
+**Not building (unchanged from the first plan):** PDF or Word notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
 
 ---
 

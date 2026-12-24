@@ -1,0 +1,127 @@
+import { randomBytes, randomInt } from "node:crypto";
+import type { IncomingMessage, Server } from "node:http";
+import { networkInterfaces } from "node:os";
+import QR from "qrcode";
+import { WebSocketServer, type WebSocket } from "ws";
+import { FromStudent, FromTeacher, Join, STUDENT_PORT, type ClassInfo, type Student, type ToStudent, type ToTeacher } from "../src/shared/classroom.ts";
+
+// One class at a time, kept in memory only. Names are never written to disk and never sent to the AI.
+type Member = Student & { token: string; ws: WebSocket | null };
+type Room = { code: string; members: Map<string, Member> };
+const MAX_STUDENTS = 40;
+const WRONG_PER_MINUTE = 30;
+
+// Home and school networks first. A laptop can have several addresses, so all of them are shown.
+const addresses = () => Object.values(networkInterfaces()).flat()
+  .filter(a => a && a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254.")).map(a => a!.address)
+  .sort((a, b) => Number(b.startsWith("192.168.")) - Number(a.startsWith("192.168.")));
+
+export function createClassroom(isTeacher: (cookie?: string) => boolean) {
+  let room: Room | null = null;
+  let teacher: WebSocket | null = null;
+  let wrong: number[] = [];
+  const send = (ws: WebSocket | null, m: ToStudent | ToTeacher) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
+  const status = (m: Member) => send(m.ws, { t: "status", status: m.status, token: m.token, teacherHere: !!teacher });
+
+  async function tellTeacher() {
+    if (!room) return send(teacher, { t: "class", info: null });
+    const { code, members } = room;
+    const links = addresses().map(a => `http://${a}:${STUDENT_PORT}/join`);
+    const qr = links[0] ? await QR.toString(`${links[0]}?code=${code}`, { type: "svg", margin: 1 }) : "";
+    if (room?.code !== code) return; // the class changed while the QR code was drawn
+    const students = [...members.values()].map(({ id, name, status, online }) => ({ id, name, status, online }));
+    send(teacher, { t: "class", info: { code, links, qr, students } satisfies ClassInfo });
+  }
+  function out(m: Member) {
+    room?.members.delete(m.id);
+    send(m.ws, { t: "status", status: "out", teacherHere: !!teacher });
+    m.ws?.close();
+    m.ws = null;
+  }
+  function end() {
+    if (room) for (const m of [...room.members.values()]) out(m);
+    room = null;
+    tellTeacher();
+  }
+
+  function onTeacher(ws: WebSocket) {
+    teacher?.close(4000, "opened in another window"); // the newest teacher window runs the class
+    teacher = ws;
+    tellTeacher();
+    room?.members.forEach(status);
+    ws.on("message", raw => {
+      if (ws !== teacher) return;
+      const got = FromTeacher.safeParse(json(raw));
+      if (!got.success) return;
+      const m = got.data;
+      if (m.t === "start" && !room) room = { code: String(randomInt(1000, 10000)), members: new Map() };
+      if (m.t === "end") return end();
+      const who = "id" in m ? room?.members.get(m.id) : undefined;
+      if (m.t === "board") { if (who?.status === "in") send(who.ws, { t: "state", state: m.state }); return; } // never before the teacher lets them in
+      if (m.t === "admit" && who) { who.status = "in"; status(who); }
+      if (m.t === "remove" && who) out(who);
+      tellTeacher();
+    });
+    ws.on("close", () => { if (ws === teacher) { teacher = null; room?.members.forEach(status); } });
+  }
+
+  function onStudent(ws: WebSocket) {
+    let me: Member | null = null;
+    const refuse = (s: "wrong_code" | "too_many" | "out") => send(ws, { t: "status", status: s, teacherHere: !!teacher });
+    ws.on("message", raw => {
+      const data = json(raw);
+      if (!me) {
+        const got = Join.safeParse(data);
+        if (!got.success) return;
+        if (got.data.t === "rejoin") {
+          const { token } = got.data;
+          me = [...(room?.members.values() ?? [])].find(m => m.token === token) ?? null;
+          if (!me) return refuse("out");
+          const old = me.ws;
+          me.ws = null;
+          old?.close(4000);
+        } else {
+          const now = Date.now();
+          wrong = wrong.filter(t => now - t < 60_000);
+          if (wrong.length >= WRONG_PER_MINUTE || (room && room.members.size >= MAX_STUDENTS)) return refuse("too_many");
+          if (!room || got.data.code !== room.code) { wrong.push(now); return refuse("wrong_code"); }
+          me = { id: randomBytes(6).toString("hex"), name: got.data.name || `Student ${room.members.size + 1}`, status: "waiting", online: true, token: randomBytes(24).toString("base64url"), ws: null };
+          room.members.set(me.id, me);
+        }
+        me.ws = ws;
+        me.online = true;
+        status(me);
+        tellTeacher();
+        return;
+      }
+      if (me.ws !== ws || me.status !== "in" || !room?.members.has(me.id)) return;
+      const got = FromStudent.safeParse(data);
+      if (got.success) send(teacher, { t: "from", id: me.id, msg: got.data });
+    });
+    ws.on("close", () => { if (me?.ws === ws) { me.ws = null; me.online = false; tellTeacher(); } });
+  }
+
+  // Two doors: /ws/teacher on the teacher's own server, /ws on the students' server. Neither accepts the other's messages.
+  function open(server: Server, path: string, allowed: (req: IncomingMessage) => boolean, use: (ws: WebSocket) => void, maxPayload: number) {
+    const wss = new WebSocketServer({ noServer: true, maxPayload });
+    server.on("upgrade", (req, socket, head) => {
+      if ((req.url ?? "").split("?")[0] !== path) { socket.destroy(); return; }
+      if (!allowed(req)) { socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
+      wss.handleUpgrade(req, socket, head, ws => {
+        ws.on("error", () => ws.terminate());
+        let alive = true; // a phone that sleeps or leaves the Wi-Fi does not say goodbye
+        ws.on("pong", () => { alive = true; });
+        const beat = setInterval(() => { if (!alive) return ws.terminate(); alive = false; ws.ping(); }, 8000);
+        ws.on("close", () => clearInterval(beat));
+        use(ws);
+      });
+    });
+  }
+  const sameSite = (req: IncomingMessage) => { try { return new URL(req.headers.origin ?? "").host === req.headers.host; } catch { return false; } };
+  return {
+    end,
+    attachTeacher: (s: Server) => open(s, "/ws/teacher", req => sameSite(req) && isTeacher(req.headers.cookie), onTeacher, 8_000_000),
+    attachStudents: (s: Server) => open(s, "/ws", () => true, onStudent, 4000),
+  };
+}
+const json = (raw: unknown): unknown => { try { return JSON.parse(String(raw)); } catch { return null; } };
