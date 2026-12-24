@@ -133,6 +133,16 @@ This makes real AI calls with the key in `.env`, so it costs money. It draws 10 
 
 To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-6`. To change the cap: `npm run real -- cap=3`. A person must still look at the drawings on the board (test 4).
 
+**9. The class's own signs**
+
+1. Open `http://localhost:3000/signs` on the teacher's laptop and allow the camera. Orange dots follow the hand. It works with Wi-Fi off.
+2. Choose two hand shapes with the class: one for "I don't understand", one for "I have a question". Hold a shape still and press "Record one", 5 times for each. Then record "No sign" 5 times: a resting hand, or a hand reaching out to tap.
+3. The line under the picture says what the page sees now, and how far the hand is from its closest recording. If nothing is close enough it says "Not sure", and nothing would be sent. The slider sets how close is close enough.
+4. Press "Start 10 tries", in daylight, with the person who recorded the signs. The page asks for a sign 10 times and listens for 4 seconds each time. **Pass: 8 of 10 right.** The page shows every try and the count.
+5. The camera picture is never saved and never sent. Only the dots of the 15 recordings and the last score are kept, in this browser on this laptop.
+
+These are the class's own signs. They are not Pakistan Sign Language.
+
 **8. Notes as a Word file**
 
 1. Choose a lesson and click "Download notes". Chrome saves a file such as `water-cycle-notes.docx`. It works with Wi-Fi off.
@@ -142,7 +152,6 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 
 ## Not built yet
 
-- Signs. The two buttons are the only input.
 - The three Urdu clips for the teacher. Until they are recorded, the teacher hears a beep. Put them in `public/audio/` as `dont-understand.mp3`, `question.mp3` and `teacher.mp3`.
 
 ## Not checked yet
@@ -151,6 +160,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 - With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit.
 - No picture has been made by a real model yet: making, checking, keeping and "Make again" have only been run against the stand-in. Nobody has seen what such a picture looks like, how long it takes or what it costs. `npm run real` makes two and reports the time and the tokens.
 - No real model has chosen the everyday example yet. It has been run with the fake model and in the tests.
+- The signs page has only been run with test photos of hands played as the webcam: recording, matching, "not sure" and the count of the 10 tries work there. No real hand has been in front of it, and nobody has done the 8 of 10 in daylight.
 - The microphone has not been tried with a real voice.
 - A class has been tried with several browser windows on one machine and the fake model, not with real phones or laptops on a Wi-Fi.
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
@@ -180,8 +190,10 @@ src/board/      board: scene, buttons, question screen
 src/student/    the page on a student's own device
 src/store/      lessons on this laptop (IndexedDB)
 src/impact/     impact screen
+src/signs/      the class's own signs: camera to dots, matching, the page with the 10 tries
 lessons/        water-cycle.json, test-lesson.json
 public/pictures SVG pictures
+public/mediapipe MediaPipe's hand model and engine, served from this laptop
 ```
 
 `PLAN.md` has the full plan. `CLAUDE.md` has the working rules.
@@ -192,3 +204,4 @@ public/pictures SVG pictures
 - A picture made by the AI while teaching is not part of this repository. It stays on the teacher's laptop and inside the lessons that use it.
 - `vapour`, `rain`, `river`, `seed`, `roots`, `soil`, `carbon_dioxide`, `oxygen`, `sugar`, `solid`, `liquid` and `gas` are our own, drawn in the same style.
 - The Urdu font is Noto Nastaliq Urdu, licensed under the SIL Open Font License.
+- Hands become dots with [MediaPipe HandLandmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) by Google, licensed Apache 2.0. Its files in `public/mediapipe/` are copies from `@mediapipe/tasks-vision` 1.5.0 and its hand model.

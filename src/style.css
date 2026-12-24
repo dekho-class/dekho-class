@@ -137,3 +137,19 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
 .home a { border: 3px solid #111; border-radius: 14px; padding: 10px 18px; color: #555; text-decoration: none; display: flex; flex-direction: column; }
 .home b { font-size: 24px; color: #111; }
 @media (max-width: 600px) { .help { padding: 2px 10px; font-size: 17px; } .bar { gap: 6px; padding: 6px; } .ack { font-size: 15px; } }
+
+/* /signs: the class's own signs */
+.signs { max-width: 720px; margin: 0 auto; padding: 16px; font: 16px/1.5 system-ui, sans-serif; }
+.signs h1 small { font-size: 16px; font-weight: normal; color: #555; }
+.signs .cam { position: relative; width: 480px; max-width: 100%; aspect-ratio: 4 / 3; background: #111; border-radius: 10px; overflow: hidden; }
+.signs .cam video, .signs .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); } /* like a mirror */
+.signs .asked { position: absolute; inset: auto 0 0 0; padding: 8px; text-align: center; background: #fff3bf; display: grid; }
+.signs .asked.now { background: #b2f2bb; }
+.signs .asked .ur { font-size: 26px; }
+.signs .row { display: flex; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid #eee; }
+.signs .row > :first-child { flex: 1; }
+.signs .status { color: #555; }
+.signs .tries .right { color: #2b8a3e; }
+.signs .tries .wrong { color: #c92a2a; }
+.signs .result { font-size: 20px; font-weight: bold; color: #c92a2a; }
+.signs .result.pass { color: #2b8a3e; }

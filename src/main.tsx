@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/noto-nastaliq-urdu";
 import "./style.css";
@@ -21,10 +21,13 @@ function Home() {
       <a href="/teacher"><b>Teacher</b>Teach, approve drawings, start a class</a>
       <a href="/join"><b><span className="ur">طالب علم</span> Student</b>Join a class with a code</a>
       <a href="/stage"><b>One laptop</b>Board and teacher side by side. No sign in</a>
+      <a href="/signs"><b>Signs</b>Record the class's own two signs and test them</a>
     </div>
   );
 }
 
-const pages: Record<string, () => React.ReactNode> = { "/board": () => <Board />, "/teacher": Teacher, "/join": Student, "/": Home, "/impact": Impact };
+// The signs page brings MediaPipe with it, so it is loaded only when that page is opened.
+const Signs = lazy(() => import("./signs/Signs"));
+const pages: Record<string, () => React.ReactNode> = { "/signs": () => <Suspense><Signs /></Suspense>, "/board": () => <Board />, "/teacher": Teacher, "/join": Student, "/": Home, "/impact": Impact };
 const Page = pages[location.pathname] ?? Stage;
 createRoot(document.getElementById("root")!).render(<Page />);
