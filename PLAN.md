@@ -1,6 +1,6 @@
 # Dekho Class: the plan
 
-Updated Thursday 24 December 2026, noon. This is the only plan. If another document disagrees, this one wins.
+Updated Thursday 24 December 2026, evening. This is the only plan. If another document disagrees, this one wins.
 
 **The product:** A teacher speaks Urdu and the lesson draws itself. When a deaf student points at a part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that fails.
 
@@ -8,8 +8,7 @@ Updated Thursday 24 December 2026, noon. This is the only plan. If another docum
 
 | Deadline | When |
 | --- | --- |
-| Aim to have every feature built | Thu 24 Dec, midnight |
-| Spare time to finish, fix and rehearse | Fri 25 Dec, morning |
+| Time to test, fix and rehearse | Until Fri 25 Dec, 1 p.m. |
 | Our last commit | Fri 25 Dec, 1 p.m. |
 | Code lock: later commits are not accepted | Fri 25 Dec, 2 p.m. |
 | Presentation and demo to university mentors. Top 10 go through | Fri 25 Dec, evening |
@@ -19,46 +18,54 @@ Updated Thursday 24 December 2026, noon. This is the only plan. If another docum
 
 ## 1. Where we are
 
-Checked on a fresh copy of the repo on Thursday at 11:30 a.m. The last commit was Wednesday at about 7 p.m.
+Every feature in this plan is built and on `main`. What is left is checking by people: with a real key, a real voice, a real hand and real devices.
+
+One run with a real Claude key was made on Thursday evening (`npm run real`). The student and the teacher in it followed a plan: no person took part. Its numbers are in the README.
+
+The status column says what has been reported to this plan. If one of us has already tried something by hand, change the row.
 
 | # | What | Status | What is left |
 | --- | --- | --- | --- |
 | 1 | Board and the teacher's key | **Works** | Nothing |
-| 2 | Confused moment with the agent | **Works with the fake model** | Never run with a real Gemini key, as far as we know. Then finish 5 real runs |
+| 2 | Confused moment with the agent | **Works with a real Claude key**: 5 of 5 planned moments ended as planned | Real moments with people. Never run with a Gemini key |
 | 3 | Limits that stop the agent | **Works**, each has a test | Nothing |
-| 4 | Sentence to drawing | **Built, not proven** | Try 8 real sentences. 6 must be correct, judged by someone who did not write the prompt |
+| 4 | Sentence to drawing | **Built, one real run**: 9 of 10 sentences as the script wanted | Run again, because the prompt changed after that run. Someone who did not write the prompt judges the drawings on the board |
 | 5 | Urdu speech | **Built, not proven** | Try a real voice in Chrome |
 | 6 | Offline replay and saved fixes | **Built, not proven** | Turn Wi-Fi off, restart Chrome, replay |
 | 7 | Impact screen | **Works** | Needs real runs. Fake-model runs are not counted |
-| 8 | Download and open a lesson file | **Still to build** | Saved on laptop A, opened on laptop B with Wi-Fi off, saved fixes included. The "scalable" claim depends on it |
-| 9 | Two signs | **Still to build** | 8 of 10 correct in daylight, for the person who recorded them (section 6) |
-| 10 | `everyday_example` way of explaining | **Still to build** | The agent can offer a teapot or a wet shirt to explain vapour. Both are already in the lesson file |
+| 8 | Download and open a lesson file | **Built, not proven** | Tried with two Chrome profiles on one machine. Try two laptops, with Wi-Fi off on the second |
+| 9 | Two signs | **Built, not passed** | Record the class's signs on `/signs` and get 8 of 10 in daylight (section 6). Only test photos of hands have been in front of it |
+| 10 | `everyday_example` way of explaining | **Built**. The real model chose it first in all 3 moments about the vapour | A person looks at it on the board |
 | 11 | Three Urdu clips for the teacher | **Still to record** | The app beeps for now. File names are in section 7 |
 | 12 | Urdu on buttons, questions and lessons | **Still to check** | One of us reads it all once |
 | 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Built, not proven** | Try it with two real devices on a hotspot. `/stage` on one laptop stays as the backup |
+| 14 | Teaching with no approval stops, and "Ask me first" | **Built**, run against a stand-in for the AI | Teach a real passage with a real key and a real voice |
+| 15 | A picture made by the AI | **Built, one real run**: 3 pictures were made | Nobody has reported what they look like. Look at each one and try "Make again" |
+| 16 | Notes as a Word file | **Built, not proven** | Open one in Word itself |
+| 17 | The teacher's own pictures and text | **Built** | Try it once by hand |
 
-All 28 automatic tests pass. That does not prove the demo works with real AI.
+All 45 automatic tests pass. That does not prove the demo works with real AI.
 
-**Nothing is dropped.** We have all of Thursday and Friday morning. If something is not working later, the team decides then whether to skip it. Until signs pass their test, the two buttons are the input, and they stay on the board either way.
+**Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. Until signs pass their test, the two buttons are the input, and they stay on the board either way.
 
 ---
 
 ## 2. What to do next, in order
 
-**Thursday**
+Nothing is left to build. This is the list of checks, the most important first. The README has the steps for each one, under "Try it by hand".
 
-1. Put the Gemini key in `.env` and finish one real confused moment.
-2. People test at 1 p.m. (section 8). **Use separate windows, not `/stage`.**
-3. Fix the three biggest problems the test shows.
-4. Try 8 real sentences and a real voice.
-5. Build "Download lesson" and "Open lesson".
-6. Build signs on their own page, then test them.
-7. Build `everyday_example`.
-8. Record the three clips. Check all the Urdu.
-9. Check offline: Wi-Fi off, Chrome restarted.
+1. Get the newest code on the laptop that has the key: `git pull`, then `npm install`.
+2. Run `npm run real` again and read the report. It tries the changed drawing prompt. Open each `server/.cache/real-*.svg` in Chrome and look at the picture.
+3. Teach a real passage on the `live` lesson, typed and by voice. Someone who did not write the prompt says which drawings are right.
+4. Run one confused moment by hand with the real model. Then run it again with Wi-Fi off and Chrome restarted.
+5. Record the signs on `/signs` and do the 10 tries in daylight.
+6. Download the notes and open them in Word. Download a lesson and open it on a second laptop.
+7. Try a class with two real devices on a hotspot.
+8. Record the three clips. One of us reads all the Urdu once.
+9. Run the people test if it has not been run (section 8).
 10. Write the slides and rehearse once with a timer.
 
-One person can record clips, check the Urdu and write slides while Claude Code builds.
+One person can record clips, check the Urdu and write slides while another tests.
 
 The mentors also review us today. We do not know the time yet.
 
@@ -75,9 +82,9 @@ The mentors also review us today. We do not know the time yet.
 
 Nothing is cut automatically. At these times we look at what works and decide together.
 
-- **Thu 6 p.m.:** is the agent reliable with real Gemini?
-- **Thu midnight:** what is still unfinished, and is it worth Friday morning?
+- **After the checks above:** what did not work, and is it worth Friday morning?
 - **Fri 11 a.m.:** if something still does not work, do we hide it so the demo is safe?
+- **Before the demo:** do we teach with "Ask me first" ticked or not? (section 9)
 - **Always keep:** the model's decision, the log, the limits, the teacher's key, the impact screen.
 
 ---
@@ -92,13 +99,16 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Who taps | The student sits at the laptop, or uses their own device in a class. The projector copies it, because a projector cannot be tapped |
 | Input | Two buttons always work: "I don't understand" and "I have a question". Two signs do the same job once they pass their test |
 | Speech | Chrome speech recognition in Urdu. A typed box does the same job |
-| AI | Gemini, called only by our server. The model name is in `.env`. Default: `gemini-3.1-flash-lite` |
-| Drawing | The AI picks a picture name and a grid square. It never chooses coordinates |
-| Agent content | The agent may only reuse pictures the teacher already approved. It cannot add facts |
+| AI | Gemini, or Claude when there is no Gemini key. Called only by our server. The model names are in `.env`. Gemini default: `gemini-3.1-flash-lite`. Claude: `claude-haiku-5-5` for everything live, and `claude-opus-5-6` only to draw a new picture |
+| Drawing | The AI picks a picture name and a grid square. It never chooses coordinates. For a thing the library has no picture of, the heavier model draws one small picture. Code lets through plain shapes only. The picture is kept on the laptop and inside the lesson |
+| Approval | Off by default. A drawing or an explanation that passes the code checks goes straight to the class. `Backspace` takes a drawing off, and `T` stops the agent. The switch "Ask me first" makes both wait for `Enter` |
+| Agent content | The agent may only reuse pictures that are already in the lesson, and the examples in the lesson file. It cannot add facts |
 | Lessons | One real lesson (water cycle) and one invented test lesson. The `live` lesson is for new sentences |
 | Who codes | One Claude Code session builds, on one laptop. All commits so far are by Unnus Usmani. No seats |
 
-**Not building (unchanged from the first plan):** PDF or Word notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
+**Not building:** PDF notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
+
+**Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, and the teacher's own pictures and text.
 
 ---
 
@@ -106,25 +116,27 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 ### Teaching
 
-1. The teacher speaks or types one sentence. AI returns a scene, or "no picture yet".
-2. Code checks the scene. The teacher sees it first, beside her own sentence.
-3. Her key sends it to the board or rejects it.
+1. The teacher speaks or types. Each sentence is one AI call. It returns a scene and names anything it left out. Sentences wait in a line, so speech is never dropped.
+2. Code checks the scene. One that passes goes straight to the board as a new step. One that fails is never shown, and the teacher sees why.
+3. `Backspace` takes the drawing off again. With "Ask me first" ticked, the teacher sees each drawing first, and `Enter` sends it to the board.
 4. Every part on the board has a number, and the two buttons are always visible.
+5. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file.
 
 | Key | What it does |
 | --- | --- |
-| `Enter` | Show the step to the class, or approve what the AI proposes |
-| `Backspace` | Take the step off the board, or reject |
+| `Enter` | Show the step to the class. With "Ask me first": approve a new drawing or an explanation |
+| `Backspace` | Take the step off the board. A drawing made from a sentence also leaves the lesson. While a sentence is being drawn: skip it. With "Ask me first": reject |
 | `N` / `P` | Next or previous step, in the teacher's preview only |
 | `T` | The teacher takes over. The agent stops at once |
 | `M` | Microphone on or off |
+| `H` | Help the next student in the line |
 
 ### A confused moment
 
 1. The student taps a part, then presses "I don't understand" or signs it. "I have a question" goes straight to the teacher, with no AI.
 2. If this part has a saved fix, that is offered first. It counts as try 1.
 3. Otherwise the agent starts. It asks one question about the step before, or explains now.
-4. The teacher approves each explanation before the student sees it.
+4. The explanation plays for the student without asking the teacher, and the log says so. With "Ask me first" ticked, the teacher approves each one first.
 5. Code then asks **two new picture questions. Both must be right to count as fixed.**
 6. Fixed: the explanation is saved on that part. Not fixed after two tries: the teacher is called, with a reason.
 
@@ -132,21 +144,22 @@ With three pictures each and two tries, guessing alone would succeed about 21% o
 
 ### Checks on every AI drawing
 
-- **Rejected:** unknown picture, a grid square used twice, more than 5 parts, an arrow to a missing part, a label longer than 3 words.
-- **Teacher is warned:** the sentence says up but a part falls, says down but a part rises, or contains a word for "not".
+- **Rejected:** unknown picture, a grid square used twice, more than 5 parts, more than 4 arrows, an arrow to a missing part, a label longer than 3 words.
+- **Teacher is warned:** the sentence says up but a part falls, says down but a part rises, or contains a word for "not". The warning stays under the drawing on the teacher's side.
+- **A picture made by the AI:** plain shapes only, at most 40. No text, script, link or image inside. One that fails is left out and named. At most 2 new pictures in one drawing and 30 in a day, and 45 seconds for one picture. Code checks that it is safe, not that it is right: the teacher must look at it, and "Make again" asks for another.
 
 ---
 
 ## 5. The agent
 
-**Goal:** get this student to pick the right pictures for the part they tapped, using at most two teacher-approved explanations. If that is unlikely, hand over early and say why.
+**Goal:** get this student to pick the right pictures for the part they tapped, using at most two explanations. If that is unlikely, hand over early and say why.
 
 The model decides. Code runs the tools, asks the questions, applies the limits, saves the fix and writes the log.
 
 | Tool | What it does |
 | --- | --- |
 | `probe_student` | Asks one picture question about the step before |
-| `propose_fix` | Chooses a way to explain. The teacher approves it, the student sees it, then answers two questions. The model is told the exact wrong picture |
+| `propose_fix` | Chooses a way to explain. The student sees it, then answers two questions. With "Ask me first", the teacher approves it first. The model is told the exact wrong picture |
 | `call_teacher` | Hands over with a reason |
 
 | Way to explain | Status |
@@ -154,14 +167,14 @@ The model decides. Code runs the tools, asks the questions, applies the limits, 
 | `replay_slower`: the same scene, slower, with the part highlighted | Built |
 | `go_back_one_step`: the step before, then this one | Built |
 | `smaller_steps`: the scene built up in 2 or 3 frames | Built |
-| `everyday_example`: an approved example from daily life, then this scene. Offered only when an example in the lesson file lists this part in `helpsWith` | Still to build |
+| `everyday_example`: an example from daily life, taken from the lesson file, then this scene. Offered only when an example in the lesson file lists this part in `helpsWith` | Built |
 
 | Limit | Value |
 | --- | --- |
 | Explanations shown to the student | 2 |
 | AI calls in one moment | 6 |
 | Failed checks in a row | 2 |
-| Teacher rejections | 2 |
+| Teacher rejections, with "Ask me first" | 2 |
 | One AI call | 8 seconds |
 | Total time waiting for AI | 90 seconds, or 40 on `/stage` |
 | `T` key | Stops at once |
@@ -172,7 +185,7 @@ Every decision needs a reason of 15 words or fewer. Those reasons are the log we
 
 **What it may do when:** at the start, all three tools (on step 1 it cannot check the step before, because there is none). After that, only `propose_fix` with a way not used yet, or `call_teacher`.
 
-**Honest line:** turning a sentence into a drawing is one AI call. Only the confused moment is an agent.
+**Honest line:** turning a sentence into a drawing is one AI call, or two when a new picture is made. Only the confused moment is an agent.
 
 ---
 
@@ -191,6 +204,8 @@ Two signs, meaning the same as the two buttons: "I don't understand" and "I have
 
 Say "the class's own signs". Never call them Pakistan Sign Language.
 
+**Status:** built, not passed. `/signs` has only been run with test photos of hands played as the webcam. No real hand has tried the 10 tries, so the board does not listen for signs yet.
+
 ---
 
 ## 7. The code
@@ -199,32 +214,35 @@ Repo: https://github.com/dekho-class/dekho-class. The code is the truth for form
 
 1. Install Node 22 or newer, Git and Chrome.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env` and put the Gemini key in it. Never commit or share `.env`.
+3. Copy `.env.example` to `.env` and put one key in it: Gemini, or Claude. Never commit or share `.env`.
 4. Run `npm start` and open `http://localhost:3000/stage`.
 5. Run `npm run check` before every commit.
+6. `npm run real` runs the real AI once and saves a report. It costs money: the one run so far cost about 6 US cents.
 
 | Where | What |
 | --- | --- |
-| `server/` | The server, the Gemini call, the drawing prompt |
+| `server/` | The server, the AI calls (Gemini or Claude), the drawing prompt, the picture prompt and its check |
 | `src/agent/` | The agent loop, tools, prompt and tests |
 | `src/teacher/`, `src/board/`, `src/impact/` | The three screens |
 | `src/drawing/`, `public/pictures/` | Pictures and drawing checks |
 | `src/shared/` | Lesson format, picture questions, limits |
 | `lessons/` | The two lessons |
-| `src/signs/`, `public/mediapipe/` | Signs, still to build |
+| `src/signs/`, `public/mediapipe/` | Signs |
 | `public/audio/` | Put the clips here: `dont-understand.mp3`, `question.mp3`, `teacher.mp3` |
 
-**Rules:** build only what section 1 lists. `main` must always run. Everything except the two AI calls must work with Wi-Fi off. Never show an invented result. Credit OpenMoji (CC BY-SA 4.0) in the README and on the last slide.
+**Rules:** build only what section 1 lists. `main` must always run. Everything except the AI calls and speech must work with Wi-Fi off. Never show an invented result. Credit OpenMoji (CC BY-SA 4.0) in the README and on the last slide.
 
 ---
 
-## 8. The people test, Thursday 1 p.m.
+## 8. The people test
+
+It was planned for Thursday 1 p.m. This plan has no record of a run. If it has not been run, it is still to do.
 
 Eight hearing adults who have not seen the lesson, six at least. About 12 minutes each.
 
 **Set up**
 
-1. Real Gemini key in, "Fake model" unticked. Fake runs are not counted.
+1. A real AI key in, "Fake model" unticked. Fake runs are not counted.
 2. **Open `/board` and `/teacher` in two separate windows. Testers see only `/board`.** On `/stage` the teacher panel shows the sentence and labels beside the board, so they could read the answers.
 3. Choose `test-lesson`, untick "Labels", and set the tag to `hearing_adult`.
 4. Press **"Load clean lesson" before each person**, or they get the last person's saved fixes.
@@ -259,7 +277,7 @@ We do not know the slot length. Before going on stage: press "Load clean lesson"
 | Time | What happens | If it breaks |
 | --- | --- | --- |
 | 0:00 | Ten silent seconds: the presenter teaches with no sound. Then the Karachi finding | |
-| 0:15 | Two Urdu sentences in the `live` lesson. The drawing reaches the teacher first. "Nothing reaches the class until I press this key." Then switch to the water cycle | Use the typed box, or a prepared step |
+| 0:15 | Two Urdu sentences in the `live` lesson. Each drawing goes straight to the board. "Code checks every drawing, and this key takes it off." Then switch to the water cycle. With "Ask me first" ticked the drawing reaches the teacher first, and the old line is true again: "Nothing reaches the class until I press this key." | Use the typed box, or a prepared step |
 | 0:45 | **A judge picks one of four rehearsed parts, and says whether the student answers right or wrong.** Read the log aloud | After 40 seconds of AI waiting it calls the teacher: "That is the stop rule" |
 | 1:45 | Wi-Fi off. Same part: the saved fix appears | Use the part fixed in rehearsal, and say so |
 | 2:10 | Impact screen, with one moment the agent could not fix | Say the test was not run |
@@ -278,8 +296,8 @@ If the slot is 90 seconds: silence (10), the confused moment (60), impact (20).
 | 21,746 hearing-impaired students were in Punjab's special education institutes in October 2024 | [Punjab assessment, 2025](https://sed.punjab.gov.pk/system/files/Final%20Report%20Institutional%20and%20Capacity%20Assessment%20of%20Special%20Education%20Institutions%20in%20Punjab-Formated%20Version%204-4-25.pdf) |
 | Trido inspired us | [Google, 2026](https://blog.google/innovation-and-ai/technology/developers-tools/winning-entries-gemma-4-good-challenge/) |
 
-**Never say:** that a deaf person tested it, that a student "understood" (say "picked the right pictures"), that deaf children are visual learners, that our signs are Pakistan Sign Language, that signing back is new, or that the 21,746 students are in 46 schools (they are spread across all the institutes).
+**Never say:** that the teacher approves everything the class sees (that is true only with "Ask me first" ticked), that a deaf person tested it, that a student "understood" (say "picked the right pictures"), that deaf children are visual learners, that our signs are Pakistan Sign Language, that signing back is new, or that the 21,746 students are in 46 schools (they are spread across all the institutes).
 
-**Say it ourselves:** it does not replace sign language or trained teachers. New topics need new pictures. Speech is Urdu only and needs internet. It is a prototype, and we would confirm the AI provider and privacy before any pilot with children.
+**Say it ourselves:** it does not replace sign language or trained teachers. By default no person approves a drawing or an explanation before the class sees it: code checks it, the teacher can take it off, and "Ask me first" brings the approval back. A picture made by the AI is checked for safety by code, not for whether it is right, so a person must look at it. Speech is Urdu only and needs internet. It is a prototype, and we would confirm the AI provider and privacy before any pilot with children.
 
 **Path to use (a proposal, nobody has agreed):** deaf adults and teachers of the deaf review it first, then one class for 6 to 8 weeks with our kit, then about five classes sharing lesson files.
