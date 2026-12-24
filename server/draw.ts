@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { PICTURES } from "../src/drawing/pictures.ts";
@@ -62,7 +63,8 @@ const pictures = Object.entries(PICTURES).map(([name, p]) => ({ name, urdu: p.ur
 type Answer = { canDraw: boolean; first?: string; rest?: string; caption?: string; missing?: string; made?: string[]; scene?: Scene };
 
 // Answers are kept on disk by sentence, so repeated tests cost no AI calls.
-const FILE = "server/.cache/draw.json";
+// The file is named after the prompt, so answers kept under an older prompt are not used again.
+const FILE = `server/.cache/draw-${createHash("sha1").update(DRAW_PROMPT).digest("hex").slice(0, 8)}.json`;
 const readCache = (): Record<string, Answer> => { try { return JSON.parse(readFileSync(FILE, "utf8")); } catch { return {}; } };
 
 export async function draw(sentence: string, previous: Scene | null, useCache: boolean): Promise<Answer & { fromCache: boolean }> {
