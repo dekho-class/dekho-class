@@ -63,6 +63,7 @@ const MOMENTS: { name: string; stepId: string; itemId: string; expect: string; s
   { name: "The student is wrong every time, on the step before too", stepId: "s3", itemId: "cloud", expect: "teacher", student: () => wrong, approve: true },
   { name: "The teacher rejects every explanation", stepId: "s2", itemId: "vapour", expect: "teacher", student: () => right, approve: false },
   { name: "The first step: there is no step before to check", stepId: "s1", itemId: "sea", expect: "fixed_first", student: () => right, approve: true },
+  { name: "The student chose the whole drawing, not one part", stepId: "s2", itemId: "sun+vapour+sea", expect: "fixed_first", student: () => right, approve: true },
 ];
 
 async function run(model: string | undefined) {
@@ -129,7 +130,7 @@ async function run(model: string | undefined) {
   let asExpected = 0;
   for (const [n, m] of MOMENTS.entries()) {
     guard();
-    say(` ${n + 1}. ${m.name} (step ${m.stepId}, part ${m.itemId})`);
+    say(` ${n + 1}. ${m.name} (step ${m.stepId}, ${m.itemId.includes("+") ? "parts" : "part"} ${m.itemId.replaceAll("+", ", ")})`);
     const first = times.length;
     let shown = 0;
     const { moment } = await runMoment({

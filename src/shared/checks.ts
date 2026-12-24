@@ -1,4 +1,4 @@
-import type { Fix, Lesson, Scene } from "./contract";
+import { chosen, type Fix, type Lesson, type Scene } from "./contract";
 
 export type Question = {
   id: string;
@@ -11,7 +11,8 @@ export type Question = {
 };
 const shuffle = <T,>(a: T[]) => a.map(v => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 
-// Every fair question we can ask about one part, best first. Built by code from approved steps only.
+// Every fair question we can ask about what the student chose, best first. Built by code from approved steps only.
+// itemId is one part or a choice of several: each chosen part gets its own question before any other.
 export function questionsFor(lesson: Lesson, stepId: string, itemId: string, allPics: string[]): Question[] {
   const steps = lesson.steps.filter(s => s.approved && s.scene);
   const i = steps.findIndex(s => s.id === stepId);
@@ -35,9 +36,10 @@ export function questionsFor(lesson: Lesson, stepId: string, itemId: string, all
     return wrong.length < 2 ? null :
       { id: `${kind}:${stepId}`, kind, scene: steps[i].scene!, options: shuffle([right.id, ...wrong.map(s => s.id)]), answer: right.id };
   };
-  const others = steps[i].scene!.items.filter(x => x.id !== itemId).map(x => gap(i, x.id));
+  const mine = chosen(itemId);
+  const others = steps[i].scene!.items.filter(x => !mine.includes(x.id)).map(x => gap(i, x.id));
   const nearby = [i + 1, i - 1].flatMap(n => (steps[n]?.scene?.items ?? []).map(x => gap(n, x.id)));
-  return [gap(i, itemId), order("next"), order("before"), ...others, ...nearby].filter((q): q is Question => !!q);
+  return [...mine.map(id => gap(i, id)), order("next"), order("before"), ...others, ...nearby].filter((q): q is Question => !!q);
 }
 
 // The sentence under picture i of an explanation, on the board and in the notes. It is always one the teacher gave:

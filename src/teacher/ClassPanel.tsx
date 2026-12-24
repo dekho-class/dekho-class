@@ -1,4 +1,5 @@
 import { useRef, useSyncExternalStore } from "react";
+import { nameParts } from "../shared/contract";
 import { getState, helpNext, nameOf, subscribe } from "./controller";
 import { account, connect, tellRoom, useRoom } from "./room";
 
@@ -12,8 +13,7 @@ export function ClassPanel() {
     <div className="need">
       {s.line.length} waiting for help: {s.line.map(x => {
         const step = s.lesson.steps.findIndex(y => y.id === x.stepId);
-        const part = (s.lesson.steps[step]?.scene?.items.findIndex(y => y.id === x.itemId) ?? -1) + 1;
-        return `${nameOf(x.who) ?? "this laptop"} (${x.meaning === "question" ? "question" : `step ${step + 1}, part ${part}`})`;
+        return `${nameOf(x.who) ?? "this laptop"} (${x.meaning === "question" ? "question" : `step ${step + 1}, ${nameParts(s.lesson.steps[step]?.scene, x.itemId)}`})`;
       }).join(", ")}
       <small><button disabled={s.running || !!s.alert} onClick={helpNext}>Help the next student (H)</button></small>
     </div>

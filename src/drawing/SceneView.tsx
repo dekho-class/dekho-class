@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Scene } from "../shared/contract";
+import { chosen, type Scene } from "../shared/contract";
 import { PICTURES } from "./pictures";
 
 // Columns A-D and rows 1-3 on a 400 x 300 board: every square is 100 x 100.
@@ -16,6 +16,7 @@ type Props = {
 
 export function SceneView({ scene, slow, showLabels = true, numbers = true, hide, onTap }: Props) {
   const pos = Object.fromEntries(scene.items.map(i => [i.id, at(i.slot)]));
+  const lit = chosen(scene.highlight);
   return (
     <svg viewBox="0 0 400 300" className="scene" style={{ "--dur": slow ? "7s" : "2.6s" } as CSSProperties}>
       <defs>
@@ -25,7 +26,7 @@ export function SceneView({ scene, slow, showLabels = true, numbers = true, hide
       </defs>
       {scene.items.map(it => (
         <rect key={it.id} x={pos[it.id].x + 4} y={pos[it.id].y + 3} width="92" height="94" rx="10"
-          className={it.id === scene.highlight ? "cell hl" : "cell"} />
+          className={lit.includes(it.id) ? "cell hl" : "cell"} />
       ))}
       {scene.arrows.map((a, n) => {
         const f = pos[a.from], t = pos[a.to];

@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { frameSaid } from "../shared/checks";
-import type { Lesson, Scene } from "../shared/contract";
+import { chosen, type Lesson, type Scene } from "../shared/contract";
 import { HOW } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
@@ -130,13 +130,14 @@ export async function notesFile(lesson: Lesson): Promise<Blob> {
   for (const s of lesson.steps) {
     const [png, shape] = s.scene ? await toPng(await drawing(s.scene)) : s.image ? await toPng(s.image) : [null];
     const again: NonNullable<NoteStep["again"]> = [];
-    for (const [itemId, saved] of Object.entries(s.savedFixes)) {
-      const n = s.scene?.items.findIndex(it => it.id === itemId) ?? -1;
-      if (n < 0 || saved.worked < 1) continue;
+    for (const [choice, saved] of Object.entries(s.savedFixes)) {
+      const items = s.scene?.items ?? [], ns = chosen(choice).map(id => items.findIndex(it => it.id === id)).filter(n => n >= 0);
+      if (!ns.length || saved.worked < 1) continue;
+      const what = ns.length > 1 && ns.length === items.length ? "پوری تصویر" : `حصہ ${ns.map(n => n + 1).join("، ")} (${ns.map(n => items[n].label).join("، ")})`;
       const frames = [];
       // The last picture of an explanation is this step's own drawing, which is already above.
       for (const [i, f] of saved.fix.frames.slice(0, -1).entries()) frames.push({ said: frameSaid(lesson, s.id, saved.fix, i), png: (await toPng(await drawing(f, true)))[0] });
-      again.push({ title: `دوبارہ سمجھایا گیا · حصہ ${n + 1} (${s.scene!.items[n].label}) · ${HOW[saved.fix.way][0]}`, frames });
+      again.push({ title: `دوبارہ سمجھایا گیا · ${what} · ${HOW[saved.fix.way][0]}`, frames });
     }
     steps.push({ said: s.said, labels: s.scene?.items.map(it => it.label) ?? [], png, shape, again });
   }

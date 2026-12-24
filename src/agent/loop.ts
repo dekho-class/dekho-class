@@ -1,4 +1,4 @@
-import type { Fix, Lesson, LogLine, Moment } from "../shared/contract";
+import { chosen, type Fix, type Lesson, type LogLine, type Moment } from "../shared/contract";
 import { pickTwo, questionsFor, type Question } from "../shared/checks";
 import { LIMITS, type Limits } from "../shared/limits";
 import { firstMessage } from "./prompt";
@@ -11,7 +11,7 @@ export type ModelRequest = { history: unknown[]; allowed: ToolName[]; ways: WayN
 export type ModelFn = (req: ModelRequest, signal: AbortSignal) => Promise<ModelContent>;
 
 export type Deps = {
-  lesson: Lesson; stepId: string; itemId: string; allPics: string[];
+  lesson: Lesson; stepId: string; itemId: string; allPics: string[]; // itemId: one part, or a choice of several (see `chosen`)
   input: Moment["input"]; tag: Moment["tag"];
   model: ModelFn; modelName: string;
   // Enter or Backspace. Left out when the teacher chose not to be asked: the explanation is then shown at once.
@@ -59,8 +59,9 @@ export async function runMoment(d: Deps): Promise<{ moment: Moment; lesson: Less
   const questions = questionsFor(d.lesson, d.stepId, d.itemId, d.allPics);
   const used: string[] = [];                 // question ids asked in this moment, the probe included
   const tries: Moment["tries"] = [];
-  // An example from daily life is offered only when the lesson file has one for this part.
-  const examples = d.lesson.examples.filter(e => e.helpsWith.includes(d.itemId));
+  // An example from daily life is offered only when the lesson file has one for a part that was chosen.
+  const mine = chosen(d.itemId);
+  const examples = d.lesson.examples.filter(e => e.helpsWith.some(id => mine.includes(id)));
   let ways = (["everyday_example", "replay_slower", "go_back_one_step", "smaller_steps"] as WayName[])
     .filter(w => (before || w !== "go_back_one_step") && (examples.length || w !== "everyday_example"));
   let shown = 0, calls = 0, failed = 0, rejected = 0, aiMs = 0;
@@ -215,7 +216,7 @@ export async function runMoment(d: Deps): Promise<{ moment: Moment; lesson: Less
     say(asked ? "student" : "teacher", asked ? "question button" : "T key", "stopped the agent");
     [outcome, reason] = ["teacher", asked ? "The student has a question." : "The teacher took over."];
   }
-  say("code", outcome, worked ? "saved for this part" : reason);
+  say("code", outcome, worked ? (mine.length > 1 ? "saved for these parts" : "saved for this part") : reason);
 
   // Save what worked on this part, and keep count of how the saved fix did.
   const savedFixes = { ...step.savedFixes };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FromStudent } from "../shared/classroom";
+import { ALL, chosen } from "../shared/contract";
 import { HOW, type BoardState, type Msg } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
@@ -67,11 +68,22 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
 
   const live = s.view === "scene" && !s.explain;
   const parts = !!s.scene; // the teacher's own picture or text has no parts to choose: only "I have a question" works there
-  const part = s.scene?.highlight ? s.scene.items.findIndex(x => x.id === s.scene!.highlight) + 1 : 0;
+  // What is chosen: one part, several, or the whole drawing. A tap on a part adds it, a second tap takes it out again.
+  const lit = chosen(s.scene?.highlight);
+  const ns = lit.map(id => s.scene!.items.findIndex(x => x.id === id) + 1).filter(Boolean);
+  const whole = ns.length > 1 && ns.length === s.scene!.items.length;
+  const [got, gotEn] = whole ? ["پوری تصویر چن لی", "The whole drawing chosen"]
+    : ns.length > 1 ? [`حصے ${ns.join("، ")} چن لیے`, `Parts ${ns.join(", ")} chosen`]
+    : [`حصہ ${ns[0]} چن لیا`, `Part ${ns[0]} chosen`];
+  const tap = (itemId: string) => send({ t: "tap", itemId });
   const dontUnderstand = () => {
-    if (!part) return setHint(h => h + 1); // a part must be chosen first: the line beside the buttons shakes
+    if (!ns.length) return setHint(h => h + 1); // a part must be chosen first: the line beside the buttons shakes
     send({ t: "ask", meaning: "dont_understand", input: "button" });
   };
+  // The sentence under the drawing can be tapped too. A word that is the name of a part chooses that part, and lights
+  // up with it. Anywhere else on the sentence chooses the whole drawing.
+  const named = [...(s.scene?.items ?? [])].filter(x => x.label.trim()).sort((a, b) => b.label.length - a.label.length);
+  const pieces = named.length && s.said ? s.said.split(new RegExp(`(${named.map(x => x.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`)) : [s.said || "\u00a0"];
   const go = (dir: -1 | 1) => send({ t: "go", dir });
   // One line that always tells the student what to do now.
   const [ur, en] = s.view === "blank" ? ["", ""]
@@ -79,8 +91,8 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
     : !parts ? ["", ""]
     : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
     : s.explain ? ["دوبارہ غور سے دیکھیں", "Watch again carefully"]
-    : part && signing ? [`✓ حصہ ${part} چن لیا۔ اشارہ کریں یا بٹن دبائیں`, `Part ${part} chosen. Show a sign, or press a button`]
-    : part ? [`✓ حصہ ${part} چن لیا۔ اب بٹن دبائیں`, `Part ${part} chosen. Now press a button`]
+    : ns.length && signing ? [`✓ ${got}۔ اشارہ کریں یا بٹن دبائیں`, `${gotEn}. Show a sign, or press a button`]
+    : ns.length ? [`✓ ${got}۔ اب بٹن دبائیں`, `${gotEn}. Now press a button`]
     : ["جو حصہ سمجھ نہ آئے، اسے چھوئیں", "Tap the part you did not understand"];
   return (
     <div className="board">
@@ -94,15 +106,23 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
         </div>
       ) : null}
       <div className="boardScene">
-        {s.scene ? <SceneView scene={s.scene} slow={s.slow} showLabels={s.showLabels} onTap={live ? itemId => send({ t: "tap", itemId }) : undefined} />
+        {s.scene ? <SceneView scene={s.scene} slow={s.slow} showLabels={s.showLabels} onTap={live ? tap : undefined} />
           : s.image ? <img className="own" src={s.image} alt="" />
           : s.showLabels && <p className="ur words">{s.said}</p>}
       </div>
-      {s.showLabels && (s.scene || s.image) && <p className="sub ur">{s.said || "\u00a0"}</p>}
+      {s.showLabels && (s.scene || s.image) && (
+        <p className={live && parts ? "sub ur tap" : "sub ur"} onClick={live && parts ? () => tap(ALL) : undefined}>
+          {pieces.map((w, i) => {
+            const it = named.find(x => x.label === w);
+            return it ? <span key={i} className={lit.includes(it.id) ? "word hl" : "word"} onClick={live ? e => { e.stopPropagation(); tap(it.id); } : undefined}>{w}</span> : w;
+          })}
+        </p>
+      )}
       <div className="bar">
         <p key={hint} className={hint ? "ack nudge" : "ack"}>
           <span className="ur">{ur}{s.view === "thinking" && !s.place && <i className="dots"> …</i>}</span><small>{en}</small>
         </p>
+        {parts && s.scene!.items.length > 1 && <button className="help all" aria-pressed={whole} disabled={!live} onClick={() => tap(ALL)}><span className="ur">پوری تصویر</span><small>Whole drawing</small></button>}
         <button className="help" disabled={!live || !parts} onClick={dontUnderstand}><span className="ur">سمجھ نہیں آیا</span><small>I don't understand</small></button>
         {callTeacher}
       </div>

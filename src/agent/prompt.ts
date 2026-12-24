@@ -1,15 +1,19 @@
-import type { Lesson, Step } from "../shared/contract";
+import { chosen, type Lesson, type Step } from "../shared/contract";
 import type { WayName } from "./tools";
 
 export const AGENT_PROMPT = `You help one deaf pupil in a class whose teacher does not know sign language.
-The pupil tapped one part of a drawing and said they did not understand it.
+The pupil tapped one part of a drawing, or several parts, or the whole drawing, and said they did
+not understand.
 
-GOAL: get the pupil to pick the right pictures for that part, using at most two explanations.
+GOAL: get the pupil to pick the right pictures for what they tapped, using at most two explanations.
 You decide what to do next. You never speak to the pupil. The teacher can stop you at any time.
 
 RULES
 - Use only the part ids, steps and examples you are given. Never invent a fact, part or picture.
-- First decide: is the problem this part, or the step before it? If you cannot tell, probe.
+- tappedPart is one part. tappedParts is several: the pupil does not see how they belong together,
+  so choose a way that shows that. With wholeDrawing the pupil did not follow the step at all:
+  build it up in smaller steps, or start from the step before.
+- First decide: is the problem here, or in the step before? If you cannot tell, probe.
 - When the pupil picks a wrong picture, that picture is your best clue. Say in mixUp what they
   probably confused, and choose the way that fixes that exact mix-up.
 - Never repeat a way that failed in this moment. Prefer ways that have not failed here before.
@@ -26,9 +30,10 @@ const brief = (s?: Step) => s?.scene
 export function firstMessage(lesson: Lesson, stepId: string, itemId: string, ways: WayName[], thisMoment: string | null) {
   const steps = lesson.steps.filter(s => s.approved && s.scene);
   const i = steps.findIndex(s => s.id === stepId);
-  const { id, pic, label } = steps[i].scene!.items.find(x => x.id === itemId)!;
+  const mine = chosen(itemId), all = steps[i].scene!.items;
+  const parts = all.filter(x => mine.includes(x.id)).map(({ id, pic, label }) => ({ id, pic, label }));
   return {
-    tappedPart: { id, pic, label },
+    ...(parts.length === 1 ? { tappedPart: parts[0] } : { tappedParts: parts, wholeDrawing: parts.length === all.length }),
     step: brief(steps[i]),
     stepBefore: brief(steps[i - 1]),
     stepAfter: brief(steps[i + 1]),
@@ -40,8 +45,8 @@ export function firstMessage(lesson: Lesson, stepId: string, itemId: string, way
         wrongPictures: m.log.map(l => l.result).filter(r => r.includes("wanted")),
       })),
     },
-    // Only examples the lesson file lists for this part. With none, everyday_example is not offered.
-    examples: lesson.examples.filter(e => e.helpsWith.includes(itemId)).map(e => ({ id: e.id, said: e.said, parts: brief({ scene: e.scene } as Step)!.parts })),
+    // Only examples the lesson file lists for a chosen part. With none, everyday_example is not offered.
+    examples: lesson.examples.filter(e => e.helpsWith.some(id => mine.includes(id))).map(e => ({ id: e.id, said: e.said, parts: brief({ scene: e.scene } as Step)!.parts })),
     waysAvailable: ways,
   };
 }

@@ -4,7 +4,7 @@ import { runMoment, type ModelFn } from "../agent/loop";
 import { PICTURES } from "../drawing/pictures";
 import { checkScene, sentences } from "../drawing/rules";
 import { frameSaid } from "../shared/checks";
-import type { Fix, Lesson, LogLine, Moment, Scene } from "../shared/contract";
+import { ALL, chosen, nameParts, type Fix, type Lesson, type LogLine, type Moment, type Scene } from "../shared/contract";
 import { LIMITS } from "../shared/limits";
 import type { FromStudent } from "../shared/classroom";
 import type { BoardState, Msg } from "../shared/messages";
@@ -29,7 +29,7 @@ export type TeacherState = {
   onBoard: string | null;     // id of the step the class can see
   seen: string[];             // ids of the steps the class has been shown: the student may go back to these
   at: Record<string, string>;   // who -> an earlier step they are looking back at. Showing a step brings everyone back
-  taps: Record<string, string>; // who -> the part they chose
+  taps: Record<string, string>; // who -> what they chose: one part, several, or the whole drawing (see `chosen`)
   line: Ask[];                // students waiting for help, first come first served
   alert: string | null;       // a line the teacher must notice, cleared with a key
   override: Omit<BoardState, "showLabels"> | null; // shown instead of the lesson step, only to the student in overrideFor
@@ -115,7 +115,13 @@ function fromStudent(who: string, m: FromStudent) {
   if (m.t === "hello") set({});
   if (m.t === "go") go(who, m.dir);
   if (m.t === "ask") ask(who, m.meaning, m.input);
-  if (m.t === "tap") { const b = boardState(who); if (b.view === "scene" && !b.explain && b.scene?.items.some(x => x.id === m.itemId)) set({ taps: { ...state.taps, [who]: m.itemId } }); }
+  if (m.t === "tap") {
+    const b = boardState(who), ids = b.scene?.items.map(x => x.id) ?? [], had = chosen(state.taps[who]);
+    if (b.view !== "scene" || b.explain || !(m.itemId === ALL ? ids.length : ids.includes(m.itemId))) return;
+    // A tap on a part adds it to the choice, or takes it out again. "Whole drawing" chooses every part, or none when all were chosen.
+    const now = m.itemId === ALL ? (had.length === ids.length ? [] : ids) : ids.filter(id => (id === m.itemId) !== had.includes(id));
+    set({ taps: now.length ? { ...state.taps, [who]: now.join("+") } : without(state.taps, who) });
+  }
   // Only the student who is being helped can answer, and only the question that is open now.
   if (m.t === "answer" && who === state.overrideFor && answerStudent?.id === m.questionId) { const { done } = answerStudent; answerStudent = undefined; done(m.choice); }
 }
@@ -378,7 +384,7 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
   const before = state;
   const stepIndex = before.lesson.steps.findIndex(x => x.id === stepId);
   const step = before.lesson.steps[stepIndex];
-  const part = step.scene!.items.findIndex(x => x.id === itemId) + 1;
+  const what = nameParts(step.scene, itemId);
   const waiting = { view: "thinking" as const, stepId: step.id, scene: { ...step.scene!, highlight: itemId }, said: step.said }; // "seen", with the scene still there
   const stepScenes = Object.fromEntries(before.lesson.steps.filter(x => x.scene).map(x => [x.id, x.scene!]));
   const key = (stop = new AbortController());
@@ -387,7 +393,7 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
 
   play("dont-understand");
   // It names the step and the part, never a child.
-  set({ running: true, need: `Step ${stepIndex + 1}, part ${part} needs another go`, override: waiting, overrideFor: who, proposal: null, log: [], outcome: null });
+  set({ running: true, need: `Step ${stepIndex + 1}, ${what} ${what.startsWith("parts") ? "need" : "needs"} another go`, override: waiting, overrideFor: who, proposal: null, log: [], outcome: null });
 
   const { moment, lesson } = await runMoment({
     lesson: before.lesson, stepId: step.id, itemId, allPics: Object.keys(PICTURES), input, tag: before.tag,

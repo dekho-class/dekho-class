@@ -76,6 +76,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 2. Show step 2. The line beside the two buttons on the board always says what to do next, in Urdu and English.
 3. Press "I don't understand" before choosing a part. Nothing starts: the line shakes and asks for a part.
 4. Click part 2, then "I don't understand". Answer the picture question on the board.
+   A student can also choose more than one part. A click on another part adds it, and a second click on a part takes it out again. "Whole drawing" chooses every part. A click on the sentence under the drawing does the same, and a word of the sentence with dots under it is the name of a part: a click on it chooses that part, and the word lights up with it. The line beside the buttons says what is chosen. The explanation then lights up everything that was chosen, each chosen part gets its own picture question before any other, and the fix is saved for that choice.
 5. The explanation plays at once, with no key from the teacher. The log says "not_asked". Tick "Ask me first" to change that: the teacher's side then says "Your turn" and shows what is proposed, the board says "Please wait", and `Enter` approves.
 6. The board plays the explanation, then asks two picture questions. A yellow strip at the top names the kind of explanation and counts its pictures.
    For part 2 of step 2 (the vapour) the first explanation is an everyday example: a teapot with vapour rising, with its own sentence, then the step itself. The lesson file has two examples for the vapour and one of them also for the sun. A part with no example in the lesson file is never offered this way.
@@ -129,7 +130,7 @@ With one laptop: download in a normal Chrome window, then open the file in an In
 npm run real
 ```
 
-This makes real AI calls with the key in `.env`, so it costs money. It draws 12 sentences: two are about a thing the library has no picture of, one has nothing to draw and one is classroom talk. Then it runs 5 confused moments with a student and a teacher who follow a plan. It prints every decision of the agent, the time of each call, the tokens and the rough cost, and saves the report in `server/.cache/real-check.txt`. It stops before 1.50 US dollars for each model.
+This makes real AI calls with the key in `.env`, so it costs money. It draws 12 sentences: two are about a thing the library has no picture of, one has nothing to draw and one is classroom talk. Then it runs 6 confused moments with a student and a teacher who follow a plan. In the last one the student chose the whole drawing. It prints every decision of the agent, the time of each call, the tokens and the rough cost, and saves the report in `server/.cache/real-check.txt`. It stops before 1.50 US dollars for each model.
 
 Each new picture is also saved beside the report, as `server/.cache/real-<name>.svg`: open it in Chrome and look at it. The check keeps its pictures apart from the class's, and makes them again on every run.
 

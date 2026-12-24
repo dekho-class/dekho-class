@@ -14,7 +14,7 @@ export const fakeModel = (script?: Call[]): ModelFn => async req => {
 function plan({ history, allowed, ways }: ModelRequest): Call {
   if (allowed.includes("probe_student")) return { name: "probe_student", args: { why: "Fake model: check the step before first." } };
   const first = JSON.parse((history[0] as { parts: { text: string }[] }).parts[0].text);
-  const tapped: string = first.tappedPart.id;
+  const tapped: string = (first.tappedPart ?? first.tappedParts[0]).id;
   const all: string[] = first.step.parts.map((p: { id: string }) => p.id);
   return {
     name: "propose_fix",

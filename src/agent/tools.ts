@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Way, type Example, type Fix, type Scene } from "../shared/contract";
+import { chosen, Way, type Example, type Fix, type Scene } from "../shared/contract";
 
 export type WayName = z.infer<typeof Way>;
 
@@ -64,14 +64,16 @@ export const declarations = (ways: WayName[]) => [
 ];
 
 // Code builds every explanation from scenes the teacher already approved. Returns the reason when a check fails.
-// examples: the examples of the lesson file that list this part in helpsWith.
+// itemId: the part the pupil chose, or a choice of several, which all light up. examples: the examples of the lesson
+// file that list a chosen part in helpsWith.
 export function buildFix(a: ProposeArgs, scene: Scene, before: Scene | undefined, itemId: string, ways: WayName[], examples: Example[] = []): Fix | string {
   if (!ways.includes(a.way)) return `way "${a.way}" is not offered now`;
   if (a.way === "everyday_example") {
     const ex = a.example ? examples.find(e => e.id === a.example) : examples[0];
     if (!ex) return `unknown example "${a.example}"`;
     // The part has the same id in the example, so the pupil sees the same thing light up at home and in the lesson.
-    return { way: a.way, slow: false, example: ex.id, frames: [{ ...ex.scene, highlight: ex.scene.items.find(x => x.id === itemId)?.id }, { ...scene, highlight: itemId }] };
+    const mine = chosen(itemId);
+    return { way: a.way, slow: false, example: ex.id, frames: [{ ...ex.scene, highlight: ex.scene.items.filter(x => mine.includes(x.id)).map(x => x.id).join("+") || undefined }, { ...scene, highlight: itemId }] };
   }
   if (a.way === "replay_slower") return { way: a.way, slow: true, frames: [{ ...scene, highlight: itemId }] };
   if (a.way === "go_back_one_step" && before) {

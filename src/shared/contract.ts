@@ -18,7 +18,7 @@ export const Arrow = z.object({ from: z.string(), to: z.string() }); // item ids
 export const Scene = z.object({
   items: z.array(Item).min(1).max(5),
   arrows: z.array(Arrow).max(4).default([]),
-  highlight: z.string().optional(), // item id to emphasise
+  highlight: z.string().optional(), // the parts to emphasise: one item id, or a choice of several (see `chosen`)
 });
 
 export const Fix = z.object({
@@ -36,7 +36,7 @@ export const Step = z.object({
   image: z.string().startsWith("data:image/").optional(), // the teacher's own picture, kept inside the lesson. Never a link.
   approved: z.boolean(),
   madeBy: z.enum(["hand","ai"]),
-  savedFixes: z.record(z.string(), SavedFix).default({}), // key = item id
+  savedFixes: z.record(z.string(), SavedFix).default({}), // key = the choice of parts it worked for: one item id, or several
 });
 export const Example = z.object({ id: z.string(), helpsWith: z.array(z.string()), said: z.string(), scene: Scene });
 
@@ -67,3 +67,15 @@ export type Step = z.infer<typeof Step>;   export type Fix = z.infer<typeof Fix>
 export type Lesson = z.infer<typeof Lesson>; export type Moment = z.infer<typeof Moment>;
 export type Example = z.infer<typeof Example>;
 export type LogLine = z.infer<typeof LogLine>;
+
+// A student may choose one part, several, or the whole drawing. A choice is one string: one part id, or several joined
+// with "+" in the order of the scene. A fix is saved under it and a moment is counted under it. One part is its plain
+// id, as it always was, so lessons saved before still open.
+// ponytail: a part id with "+" in it would be read as two. The AI's ids are plain words; escape them if that changes.
+export const chosen = (choice?: string | null) => (choice ? choice.split("+") : []);
+export const ALL = "*"; // what a tap on "Whole drawing" or on the sentence sends, where a tap on a part sends its id
+// How a choice is named to the teacher: "part 2", "parts 1 and 3" or "the whole drawing". Never a child's name.
+export function nameParts(scene: Scene | null | undefined, choice: string): string {
+  const ns = chosen(choice).map(id => (scene?.items.findIndex(x => x.id === id) ?? -1) + 1).filter(Boolean);
+  return ns.length > 1 && ns.length === scene!.items.length ? "the whole drawing" : ns.length > 1 ? `parts ${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}` : `part ${ns[0] ?? "?"}`;
+}

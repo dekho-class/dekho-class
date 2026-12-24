@@ -1,6 +1,6 @@
 # Dekho Class: the plan
 
-Updated Thursday 24 December 2026, evening. This is the only plan. If another document disagrees, this one wins.
+Updated Thursday 24 December 2026, night. This is the only plan. If another document disagrees, this one wins.
 
 **The product:** A teacher speaks Urdu and the lesson draws itself. When a deaf student points at a part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that fails.
 
@@ -28,8 +28,10 @@ The status column says what has been reported to this plan. If one of us has alr
 | --- | --- | --- | --- |
 | 1 | Board and the teacher's key | **Works** | Nothing |
 | 2 | Confused moment with the agent | **Works with a real Claude key**: 5 of 5 planned moments ended as planned | Real moments with people. Never run with a Gemini key |
+| 2b | Choosing several parts, the whole drawing, or a word of the sentence | **Built after that run**, tried with the fake model only | Run `npm run real` again: its sixth moment is a whole drawing. Then try it by hand on the board |
 | 3 | Limits that stop the agent | **Works**, each has a test | Nothing |
 | 4 | Sentence to drawing | **Built, one real run**: 9 of 10 sentences as the script wanted | Run again, because the prompt changed after that run. Someone who did not write the prompt judges the drawings on the board |
+| 4b | The AI sorts each sentence: a drawing, text only, or classroom talk that is left out | **Built after that run**, run against a stand-in for the AI | The same run: its last two sentences are one of each. Then teach a real passage and see what it leaves out |
 | 5 | Urdu speech | **Built, not proven** | Try a real voice in Chrome |
 | 6 | Offline replay and saved fixes | **Built, not proven** | Turn Wi-Fi off, restart Chrome, replay |
 | 7 | Impact screen | **Works** | Needs real runs. Fake-model runs are not counted |
@@ -41,10 +43,10 @@ The status column says what has been reported to this plan. If one of us has alr
 | 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Built, not proven** | Try it with two real devices on a hotspot. `/stage` on one laptop stays as the backup |
 | 14 | Teaching with no approval stops, and "Ask me first" | **Built**, run against a stand-in for the AI | Teach a real passage with a real key and a real voice |
 | 15 | A picture made by the AI | **Built, one real run**: 3 pictures were made | Nobody has reported what they look like. Look at each one and try "Make again" |
-| 16 | Notes as a Word file | **Built, not proven** | Open one in Word itself |
+| 16 | Notes as a Word file, with the explanation that worked under its step | **Built, not proven** | Open one in Word itself, after one fixed moment |
 | 17 | The teacher's own pictures and text | **Built** | Try it once by hand |
 
-All 45 automatic tests pass. That does not prove the demo works with real AI.
+All 46 automatic tests pass. That does not prove the demo works with real AI.
 
 **Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. Until signs pass their test, the two buttons are the input, and they stay on the board either way.
 
@@ -55,11 +57,11 @@ All 45 automatic tests pass. That does not prove the demo works with real AI.
 Nothing is left to build. This is the list of checks, the most important first. The README has the steps for each one, under "Try it by hand".
 
 1. Get the newest code on the laptop that has the key: `git pull`, then `npm install`.
-2. Run `npm run real` again and read the report. It tries the changed drawing prompt. Open each `server/.cache/real-*.svg` in Chrome and look at the picture.
+2. Run `npm run real` again and read the report. It tries the changed drawing prompt, the sorting of sentences and a moment where the student chose the whole drawing: none of these has run with a real key. Open each `server/.cache/real-*.svg` in Chrome and look at the picture.
 3. Teach a real passage on the `live` lesson, typed and by voice. Someone who did not write the prompt says which drawings are right.
-4. Run one confused moment by hand with the real model. Then run it again with Wi-Fi off and Chrome restarted.
+4. Run one confused moment by hand with the real model, on one part. Run another on two parts, and one on the whole drawing. Then run the first again with Wi-Fi off and Chrome restarted.
 5. Record the signs on `/signs` and do the 10 tries in daylight.
-6. Download the notes and open them in Word. Download a lesson and open it on a second laptop.
+6. Download the notes after a fixed moment and open them in Word: the explanation that worked is under its step. Download a lesson and open it on a second laptop.
 7. Try a class with two real devices on a hotspot.
 8. Record the three clips. One of us reads all the Urdu once.
 9. Run the people test if it has not been run (section 8).
@@ -117,10 +119,11 @@ Nothing is cut automatically. At these times we look at what works and decide to
 ### Teaching
 
 1. The teacher speaks or types. Each sentence is one AI call. It returns a scene and names anything it left out. Sentences wait in a line, so speech is never dropped.
+   The same call sorts the sentence. One with something to see is drawn. One with nothing to see, such as a rule or a number, goes on the board as text. Classroom talk, such as "open your books", is left out, and the teacher sees that it was: `Enter` shows it as text after all.
 2. Code checks the scene. One that passes goes straight to the board as a new step. One that fails is never shown, and the teacher sees why.
 3. `Backspace` takes the drawing off again. With "Ask me first" ticked, the teacher sees each drawing first, and `Enter` sends it to the board.
 4. Every part on the board has a number, and the two buttons are always visible.
-5. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file.
+5. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file: each step is the teacher's sentence and its drawing, and where a student was confused and then got it right, the explanation that worked is under that step.
 
 | Key | What it does |
 | --- | --- |
@@ -134,11 +137,12 @@ Nothing is cut automatically. At these times we look at what works and decide to
 ### A confused moment
 
 1. The student taps a part, then presses "I don't understand" or signs it. "I have a question" goes straight to the teacher, with no AI.
-2. If this part has a saved fix, that is offered first. It counts as try 1.
+   The student may tap several parts, or choose the whole drawing with its button or with a tap on the sentence. A word of the sentence that names a part chooses that part. The agent is told everything that was chosen and the explanation lights up all of it.
+2. If this choice has a saved fix, that is offered first. It counts as try 1.
 3. Otherwise the agent starts. It asks one question about the step before, or explains now.
 4. The explanation plays for the student without asking the teacher, and the log says so. With "Ask me first" ticked, the teacher approves each one first.
-5. Code then asks **two new picture questions. Both must be right to count as fixed.**
-6. Fixed: the explanation is saved on that part. Not fixed after two tries: the teacher is called, with a reason.
+5. Code then asks **two new picture questions. Both must be right to count as fixed.** Each chosen part gets its own question before any other.
+6. Fixed: the explanation is saved for that choice of parts. Not fixed after two tries: the teacher is called, with a reason.
 
 With three pictures each and two tries, guessing alone would succeed about 21% of the time. The impact screen says so.
 

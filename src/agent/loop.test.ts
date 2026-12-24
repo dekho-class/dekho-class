@@ -232,3 +232,26 @@ test("17. an everyday example: offered only for a part the lesson file has one f
   expect(none.seen.requests[0].ways).not.toContain("everyday_example");
   expect(m2.log.find(l => l.action === "failed_check")?.result).toMatch(/not offered/);
 });
+
+test("18. several parts chosen: the AI is told all of them, all light up, each gets its own question, and the fix is saved for that choice", async () => {
+  const shown: Fix[] = [];
+  const { run, seen } = moment([fix("replay_slower")], { itemId: "sun+vapour", showFix: async f => { shown.push(f); } });
+  const { moment: m, lesson } = await run;
+  const told = JSON.parse((seen.requests[0].history[0] as { parts: { text: string }[] }).parts[0].text);
+  expect(told.tappedPart).toBeUndefined();
+  expect(told.tappedParts.map((p: { id: string }) => p.id)).toEqual(["sun", "vapour"]);
+  expect(told.wholeDrawing).toBe(false);
+  expect(told.examples.map((e: { id: string }) => e.id)).toEqual(["teapot", "wet_shirt"]); // an example for either part counts
+  expect(shown[0].frames.at(-1)!.highlight).toBe("sun+vapour");
+  expect(seen.questions).toEqual(["gap:s2:sun", "gap:s2:vapour"]);
+  expect(m).toMatchObject({ outcome: "fixed_first", itemId: "sun+vapour" });
+  expect(Object.keys(lesson.steps[1].savedFixes)).toEqual(["sun+vapour"]);
+
+  // The whole drawing, with the fake model's own plan. The example lights up the chosen parts it has.
+  const all = moment(fakeModel(), { itemId: "sun+vapour+sea", stepId: "s2", showFix: async f => { shown.push(f); } });
+  const m2 = (await all.run).moment;
+  const told2 = JSON.parse((all.seen.requests[0].history[0] as { parts: { text: string }[] }).parts[0].text);
+  expect(told2.wholeDrawing).toBe(true);
+  expect(shown[1]).toMatchObject({ way: "everyday_example", frames: [{ highlight: "vapour" }, { highlight: "sun+vapour+sea" }] });
+  expect(m2.outcome).toBe("fixed_first");
+});
