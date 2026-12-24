@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
 import type { LogLine, Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
-import { downloadLesson, getState, key, loadClean, openFile, openSaved, set, start, submit, subscribe, toggleMic } from "./controller";
+import { downloadLesson, downloadNotes, getState, key, loadClean, openFile, openSaved, set, start, submit, subscribe, toggleMic } from "./controller";
 import { teacherKey } from "./keys";
 
 const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -58,6 +58,7 @@ export function Teacher() {
         </select>
         <button disabled={s.running} onClick={() => loadClean(s.lesson.id)} title="Back to the original lesson file: saved fixes and memory are emptied. Results on /impact are kept.">Load clean lesson</button>
         <button onClick={downloadLesson} title="Save this lesson as one file: its drawings, saved fixes and memory. Give the file to another laptop.">Download lesson</button>
+        <button onClick={downloadNotes} title="Save this lesson as a Word file: each step's sentence, its drawing and the names of its parts.">Download notes</button>
         <button disabled={s.running} onClick={() => file.current?.click()} title="Open a lesson file from another laptop. It takes the place of this laptop's copy of that lesson. No internet is needed.">Open lesson</button>
         <input ref={file} type="file" accept=".json,application/json" hidden
           onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openFile(f); }} />

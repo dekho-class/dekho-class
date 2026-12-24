@@ -101,6 +101,12 @@ This makes real AI calls with the key in `.env`, so it costs money. It draws 8 s
 
 To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-6`. To change the cap: `npm run real -- cap=3`. A person must still look at the drawings on the board (test 4).
 
+**8. Notes as a Word file**
+
+1. Choose a lesson and click "Download notes". Chrome saves a file such as `water-cycle-notes.docx`. It works with Wi-Fi off.
+2. Open it in Word. Each step has the teacher's sentence, its drawing with numbered parts, and the names of the parts.
+3. The file can be edited and printed like any Word file. A step with no picture yet has its sentence only.
+
 ## Not built yet
 
 - Signs. The two buttons are the only input.
@@ -114,6 +120,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 - The microphone has not been tried with a real voice.
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
 - The Urdu on the board buttons and question screens needs a check by an Urdu reader.
+- The notes file passes a check against the Word file format and opens in LibreOffice. Nobody has opened it in Word itself yet. It asks for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font.
 
 ## Limits
 
@@ -129,7 +136,7 @@ server/         Express server, the two AI calls (Gemini or Claude), the drawing
 src/shared/     data formats, picture questions, window messages, limits
 src/drawing/    pictures, scene drawing, checks on AI scenes
 src/agent/      the loop, the three tools, the prompt, the fake model, tests
-src/teacher/    teacher window: preview, keys, speech, log
+src/teacher/    teacher window: preview, keys, speech, log, notes as a Word file
 src/board/      board: scene, buttons, question screen
 src/store/      lessons on this laptop (IndexedDB)
 src/impact/     impact screen

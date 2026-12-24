@@ -1,0 +1,112 @@
+// "Download notes": the lesson as a Word file (.docx). Each step is the teacher's sentence, its drawing,
+// and the names of the numbered parts. It is made on this laptop: no internet and no library.
+import { createElement } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import type { Lesson, Scene } from "../shared/contract";
+import { SceneView } from "../drawing/SceneView";
+import { PICTURES } from "../drawing/pictures";
+
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+export const crc32 = (d: Uint8Array) => { let c = ~0; for (const b of d) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return ~c >>> 0; };
+
+// A zip file with nothing compressed, which is all a .docx needs.
+// ponytail: no compression. The pictures are PNG, so little is lost; use CompressionStream if the files get big.
+export function zip(files: [name: string, data: Uint8Array][]): Uint8Array {
+  const parts: Uint8Array[] = [], dir: Uint8Array[] = [];
+  let at = 0;
+  for (const [name, data] of files) {
+    const n = new TextEncoder().encode(name), head = new Uint8Array(30 + n.length), h = new DataView(head.buffer);
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true);        // a file starts here; zip version 2.0
+    h.setUint16(12, 0x21, true);                                       // dated 1 January 1980
+    h.setUint32(14, crc32(data), true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+    h.setUint16(26, n.length, true); head.set(n, 30);
+    const entry = new Uint8Array(46 + n.length), e = new DataView(entry.buffer);
+    e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true);        // the same facts again, for the list at the end
+    entry.set(head.subarray(4, 30), 6); e.setUint32(42, at, true); entry.set(n, 46);
+    parts.push(head, data); dir.push(entry);
+    at += head.length + data.length;
+  }
+  const end = new Uint8Array(22), d = new DataView(end.buffer), size = dir.reduce((sum, x) => sum + x.length, 0);
+  d.setUint32(0, 0x06054b50, true); d.setUint16(8, files.length, true); d.setUint16(10, files.length, true);
+  d.setUint32(12, size, true); d.setUint32(16, at, true);
+  const out = new Uint8Array(at + size + 22);
+  let o = 0;
+  for (const p of [...parts, ...dir, end]) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+const PIC = "http://schemas.openxmlformats.org/drawingml/2006/picture";
+const XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
+
+// One paragraph, written right to left. Sizes are in half points. "Urdu Typesetting" comes with Windows;
+// where it is missing, Word picks another Urdu font.
+const para = (inside: string, props = "") => `<w:p><w:pPr>${props}</w:pPr>${inside}</w:p>`;
+const text = (s: string, size: number) =>
+  `<w:r><w:rPr><w:rFonts w:cs="Urdu Typesetting"/><w:sz w:val="${size}"/><w:szCs w:val="${size}"/><w:rtl/></w:rPr><w:t xml:space="preserve">${esc(s)}</w:t></w:r>`;
+// A picture 12 cm wide and 9 cm high (360000 units to the cm).
+const picture = (n: number) => `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="4320000" cy="3240000"/><wp:docPr id="${n}" name="Step ${n}"/>`
+  + `<a:graphic xmlns:a="${A}"><a:graphicData uri="${PIC}"><pic:pic xmlns:pic="${PIC}"><pic:nvPicPr><pic:cNvPr id="${n}" name="step${n}.png"/><pic:cNvPicPr/></pic:nvPicPr>`
+  + `<pic:blipFill><a:blip r:embed="rId${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>`
+  + `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="4320000" cy="3240000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>`
+  + `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+
+export type NoteStep = { said: string; labels: string[]; png: Uint8Array | null }; // png: the drawing, or null for "no picture yet"
+
+// The .docx file itself, from the title and the steps.
+export function docx(title: string, steps: NoteStep[]): Uint8Array {
+  const body = steps.map((s, i) =>
+    para(text(`${i + 1}. ${s.said}`, 36), `<w:keepNext/><w:bidi/><w:spacing w:before="360"/>`)
+    + (s.png ? para(picture(i + 1), `<w:keepNext/><w:jc w:val="center"/>`) : "")
+    + (s.labels.length ? para(text(s.labels.map((l, n) => `${n + 1}  ${l}`).join("      "), 28), `<w:bidi/><w:jc w:val="center"/>`) : ""),
+  ).join("");
+  const doc = `${XML}<w:document xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">`
+    + `<w:body>${para(text(title, 56), `<w:bidi/><w:jc w:val="center"/>`)}${body}`
+    + `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const rels = (list: string) => `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list}</Relationships>`;
+  const file = (name: string, s: string): [string, Uint8Array] => [name, new TextEncoder().encode(s)];
+  return zip([
+    file("[Content_Types].xml", `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`
+      + `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`
+      + `<Default Extension="png" ContentType="image/png"/>`
+      + `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`),
+    file("_rels/.rels", rels(`<Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/>`)),
+    file("word/document.xml", doc),
+    file("word/_rels/document.xml.rels", rels(steps.map((s, i) => s.png ? `<Relationship Id="rId${i + 1}" Type="${R}/image" Target="media/step${i + 1}.png"/>` : "").join(""))),
+    ...steps.flatMap((s, i): [string, Uint8Array][] => s.png ? [[`word/media/step${i + 1}.png`, s.png]] : []),
+  ]);
+}
+
+// The few rules of style.css that a drawing needs when it stands alone as a picture.
+const STYLE = `<style>.cell{fill:none}.arrow{stroke:#111;stroke-width:3;stroke-linecap:round}.num{fill:#fff;font:bold 15px sans-serif;text-anchor:middle}</style>`;
+const dataUrl = (b: Blob) => new Promise<string>(done => { const r = new FileReader(); r.onload = () => done(r.result as string); r.readAsDataURL(b); });
+
+// One drawing as a PNG: the same SceneView as the board, without the labels (they are text in the notes).
+async function png(scene: Scene): Promise<Uint8Array> {
+  const host = document.createElement("div"), root = createRoot(host);
+  flushSync(() => root.render(createElement(SceneView, { scene: { ...scene, highlight: undefined }, showLabels: false })));
+  let svg = new XMLSerializer().serializeToString(host.firstElementChild!);
+  root.unmount();
+  for (const file of new Set(scene.items.map(it => PICTURES[it.pic].file))) { // a picture drawn as an image cannot fetch others: put them inside
+    const url = await dataUrl(await (await fetch(`/pictures/${file}`)).blob());
+    svg = svg.replaceAll(`/pictures/${file}`, () => url);
+  }
+  const img = new Image();
+  img.src = "data:image/svg+xml," + encodeURIComponent(svg.replace("<svg ", `<svg width="1200" height="900" `).replace("<defs>", STYLE + "<defs>"));
+  await img.decode();
+  const c = document.createElement("canvas"), g = c.getContext("2d")!;
+  c.width = 1200; c.height = 900;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 1200, 900); g.drawImage(img, 0, 0, 1200, 900);
+  const blob = await new Promise<Blob>(done => c.toBlob(b => done(b!), "image/png"));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+export async function notesFile(lesson: Lesson): Promise<Blob> {
+  const steps: NoteStep[] = [];
+  for (const s of lesson.steps) steps.push({ said: s.said, labels: s.scene?.items.map(it => it.label) ?? [], png: s.scene && await png(s.scene) });
+  return new Blob([docx(lesson.title, steps) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+}

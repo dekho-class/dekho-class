@@ -1,3 +1,4 @@
+import { notesFile } from "./notes";
 import { fakeModel } from "../agent/fakeModel";
 import { runMoment, type ModelFn } from "../agent/loop";
 import { PICTURES } from "../drawing/pictures";
@@ -116,9 +117,19 @@ export function loadClean(id: string) {
 // "Download lesson": this lesson as it is on this laptop, in one file. Every approved drawing,
 // saved fix and memory of what was tried is in it. Results for /impact are not.
 export function downloadLesson() {
+  save(new Blob([JSON.stringify(state.lesson, null, 1)], { type: "application/json" }), `${state.lesson.id}.json`);
+}
+
+// "Download notes": this lesson as a Word file, for the class to keep. Each step is the sentence, the drawing and the names of its parts.
+export function downloadNotes() {
+  const lesson = state.lesson;
+  notesFile(lesson).then(file => save(file, `${lesson.id}-notes.docx`), e => set({ alert: `The notes could not be made. ${e instanceof Error ? e.message : e}` }));
+}
+
+function save(file: Blob, name: string) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(state.lesson, null, 1)], { type: "application/json" }));
-  a.download = `${state.lesson.id}.json`;
+  a.href = URL.createObjectURL(file);
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
