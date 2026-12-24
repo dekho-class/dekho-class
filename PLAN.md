@@ -1,6 +1,6 @@
 # Dekho Class: the plan
 
-Updated Friday 25 December 2026, early morning. This is the only plan. If another document disagrees, this one wins.
+Updated Friday 25 December 2026, about 3 a.m. This is the only plan. If another document disagrees, this one wins.
 
 **The product:** A teacher speaks Urdu and the lesson draws itself. When a deaf student points at a part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that fails.
 
@@ -13,6 +13,26 @@ Updated Friday 25 December 2026, early morning. This is the only plan. If anothe
 | Code lock: later commits are not accepted | Fri 25 Dec, 2 p.m. |
 | Presentation and demo to university mentors. Top 10 go through | Fri 25 Dec, evening |
 | Final before professional judges | Sat 26 Dec |
+
+---
+
+## How we are judged
+
+The organisers sent a rubric with marks and presentation guidelines. They are headed "Round 1". We read that as Friday evening's presentation. Ask the organisers to confirm, and ask how long our slot is.
+
+| Criterion | Marks | What we show | Our weak spot |
+| --- | --- | --- | --- |
+| Technological implementation: it works, uses AI well, is reliable, and we can explain our choices | 30 | The live confused moment, the agent's log, 12 of 12 sentences and 6 of 6 planned moments with the real AI | No run with a real voice, a real hand or real phones |
+| Potential impact: a real problem, a path to use, benefits we can measure | 30 | The Karachi study, confused moments counted, one class first | **The people test has no record of a run.** Without it we have no numbers from people |
+| Design and user experience: clear, accessible, feels complete | 20 | The student's board in Urdu and pictures, the teacher's side, the new look | The new look is on a branch and not merged |
+| Quality of the idea: original, understands the problem, AI adds real value | 20 | Help starts from the exact part the student points at | Trido and SignEase exist. Say how we differ |
+
+What the guidelines ask for:
+
+- A working demo is **mandatory**, beside a deck of ideally **10 to 12 slides**.
+- Six areas: the problem and who has it, the solution and its impact, the technology, scale and next steps, privacy and responsible AI, the demo.
+- Say clearly what is built and what is only planned.
+- No jargon and no claim without support.
 
 ---
 
@@ -47,8 +67,9 @@ The status column says what has been reported to this plan. If one of us has alr
 | 17 | The teacher's own pictures and text | **Works**: tried on the board and in the notes | Nothing |
 | 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Works with a real Claude key**, on typed sentences | Say a sentence, fix one word, and press "Draw again" |
 | 19 | "I have a question" with the student's own words | **Works** on the board, also in the middle of a real AI moment, and at a phone's screen size | Try it on a real phone with an Urdu keyboard |
+| 20 | The new look: colours, start page, "Demo" and "Separate screens" | **On the branch `new-ui`, not on `main`**. Its 62 tests pass, and at 2:34 a.m. it held everything on `main`. Five of the six problems found on it have a fix | Put the agent's log on the screen of `/stage`: it is too low to read aloud. Look at the five fixes. Then go or no-go at 11 a.m. Never merge `ui-redesign`: that is the design we rejected |
 
-All 61 automatic tests pass. That does not prove the demo works with real AI.
+All 61 automatic tests on `main` pass. They do not prove that the demo works in the room.
 
 **Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. The two buttons are always the main input.
 
@@ -67,17 +88,19 @@ Nothing is left to build. What a script on one laptop could check is checked, an
 7. Record the three clips. One of us reads all the Urdu once.
 8. Run the people test if it has not been run (section 8).
 9. Take the open decisions (below).
-10. A first version of the slides exists: 9 slides, made only from sections 9 and 10. Read them, correct them, add the names of the team, and rehearse with a timer.
+10. A first version of the slides exists: 9 slides, made only from sections 9 and 10. The organisers want 10 to 12 and six areas, so technology, "built and planned", and privacy each need a slide. Correct them, add the names of the team, and rehearse with a timer.
 
 The mentors were due to review us on Thursday. This plan has no record of it.
 
 **Friday**
 
-1. Morning: finish anything left, fix problems, and rehearse three times. Film a backup demo and label it "recorded".
-2. Check that a fresh copy from GitHub runs on a second laptop. It does in a new folder on the first one.
-3. Make sure the judges can open the repo.
-4. 1 p.m.: last commit.
-5. Rehearse again, then present in the evening.
+Do the checks that may need a commit first. The rest can wait until the code is locked.
+
+1. **Morning:** checks 1 to 7 above, and the fixes they need.
+2. **11 a.m.:** go or no-go on `new-ui`. Go: a human merges it into `main`, and one confused moment is played again. No-go: present `main`.
+3. **By 1 p.m.:** last commit. Then check that a fresh copy from GitHub runs on a second laptop. It does in a new folder on the first one. The repo is public, so the judges can open it.
+4. **After the lock, no commit needed:** the people test if it was not run, its counts on the slide, three rehearsals with a timer, and a backup video labelled "recorded".
+5. **Before our slot:** real key in, "Load clean lesson", one part fixed in rehearsal, hotspot on.
 6. If we go through: make Saturday's slides on scale, problems and solutions.
 
 ### When to stop and decide
@@ -86,7 +109,8 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 - **After the checks above:** what did not work, and is it worth Friday morning?
 - **Fri 11 a.m.:** if something still does not work, do we hide it so the demo is safe?
-- **Before the demo:** do we teach with "Ask me first" ticked or not? (section 9)
+- **Before the demo:** do we teach with "Ask me first" ticked or not? (section 9) Advice: **tick it.** The PDF we submitted says "The teacher approves every drawing and explanation", which is only true when it is ticked, and the guidelines ask about human oversight. It costs one key press for each drawing and explanation. Then show in one sentence that a teacher can switch it off.
+- **Before 1 p.m.:** do we add a licence to the repo? It has none, so nobody may reuse the code. The rubric says that reusable tools shared with developers may count. The pictures stay CC BY-SA 4.0.
 - **Before the demo:** does the judge choose one part only, or may they choose several? Several is allowed only if it passed `npm run real` and a test by hand.
 - **Still open:** the yellow notices on the teacher's side are in English only. Do we want Urdu there too? The board already shows Urdu first.
 - **Always keep:** the model's decision, the log, the limits, the teacher's key, the impact screen.
@@ -109,7 +133,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Approval | Off by default. A drawing or an explanation that passes the code checks goes straight to the class. `Backspace` takes a drawing off, and `T` stops the agent. The switch "Ask me first" makes both wait for `Enter` |
 | Agent content | The agent may only reuse pictures that are already in the lesson, and the examples in the lesson file. It cannot add facts |
 | Lessons | One real lesson (water cycle) and one invented test lesson. The `live` lesson is for new sentences |
-| Who codes | One Claude Code session builds, on one laptop. All commits so far are by Unnus Usmani. No seats |
+| Who codes | Two people commit, each with Claude Code: Unnus on `main`, raahim on `new-ui`. One person works on one branch at a time, and a human does the merge |
 
 **Not building:** PDF notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
 
@@ -250,7 +274,7 @@ Repo: https://github.com/dekho-class/dekho-class. The code is the truth for form
 
 ## 8. The people test
 
-It was planned for Thursday 1 p.m. This plan has no record of a run. If it has not been run, it is still to do.
+It was planned for Thursday 1 p.m. This plan has no record of a run. If it has not been run, it is still to do, and it is the best use of the hours after the code lock: impact is 30 of the 100 marks, and the test needs no commit.
 
 Eight hearing adults who have not seen the lesson, six at least. About 12 minutes each.
 
@@ -302,6 +326,8 @@ The judge picks one part. Choosing several parts or the whole drawing goes into 
 If there is time after the judge's moment, 15 seconds: "I have a question", "Use your hands", two shapes, "Call the teacher". Only with shapes that worked in that room.
 
 If the slot is 90 seconds: silence (10), the confused moment (60), impact (20).
+
+The demo is the core of the marks: it is where the technology, the design and the idea are seen working. If time runs short, cut slides, not the confused moment.
 
 ---
 
