@@ -11,12 +11,16 @@ try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with t
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
-const fail = (res: express.Response, e: unknown) => { res.status(502).json({ error: (e instanceof Error ? e.message : String(e)).slice(0, 200) }); };
+// A request that fails a check is answered in plain words, not with zod's list of issues.
+const fail = (res: express.Response, e: unknown) => {
+  res.status(502).json({ error: (e instanceof z.ZodError ? e.issues[0].message : e instanceof Error ? e.message : String(e)).slice(0, 200) });
+};
 
 app.get("/api/health", (_req, res) => { res.json({ ok: true, hasKey: hasKey(), model: modelName(), callsToday: callsToday() }); });
 
 // One sentence to one scene. This is a single AI call, not an agent.
-const DrawRequest = z.object({ sentence: z.string().trim().min(1).max(300), previous: Scene.nullable(), useCache: z.boolean() });
+// The limit only stops a whole pasted document from being sent to the AI. A scene still has 5 parts at most.
+const DrawRequest = z.object({ sentence: z.string().trim().min(1).max(2000, "That is too long for one drawing: 2000 characters at most"), previous: Scene.nullable(), useCache: z.boolean() });
 app.post("/api/draw", async (req, res) => {
   try {
     const { sentence, previous, useCache } = DrawRequest.parse(req.body);

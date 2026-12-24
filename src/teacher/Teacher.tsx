@@ -23,8 +23,13 @@ export function Teacher() {
   useEffect(() => {
     start();
     const onKey = (e: KeyboardEvent) => { const k = teacherKey(e); if (k) key(k); };
-    // After a click on a button, list or switch, give the keyboard back to the teacher keys.
-    const blur = (e: Event) => { const el = e.target as HTMLElement; if (!(el instanceof HTMLInputElement && el.type === "text")) el.blur?.(); };
+    // After a click on a button or switch, or a choice in a list, give the keyboard back to the teacher keys.
+    // A list keeps the keyboard on the click that opens it: without it the list closes at once.
+    const blur = (e: Event) => {
+      const el = e.target as HTMLElement;
+      if ((el instanceof HTMLInputElement && el.type === "text") || (el instanceof HTMLSelectElement && e.type === "click")) return;
+      el.blur?.();
+    };
     window.addEventListener("keydown", onKey);
     document.addEventListener("change", blur);
     document.addEventListener("click", blur);
