@@ -134,6 +134,7 @@ kbd { font: 700 var(--t-small)/1 var(--latin); background: var(--safaid); color:
 .lesson .said { flex: none; width: 100%; font-size: var(--t-lead); line-height: 2.1; text-align: right; }
 .lesson .plate, .note { font-size: var(--t-small); line-height: 1.35; }
 .note .btn { display: block; margin-top: var(--s1); }
+.missed { background: var(--pista); color: var(--ink); padding: var(--s3) var(--s4); display: grid; gap: var(--s2); } .missed h2 { flex: 1; font-size: var(--t-body); } .missed .ur, .missed small { display: block; } .missed .ur { line-height: 1.9; }
 .middle > .note { padding: 0 var(--s4); }
 .reason { font-size: var(--t-lead); font-weight: 700; line-height: 1.25; margin-bottom: var(--s1); }
 .frames { display: flex; gap: var(--s3); margin: var(--s3) 0; } .frames .surface { flex: 1; min-width: 0; } .proposal .log { padding: 0; }
