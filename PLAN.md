@@ -109,6 +109,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 - **After the checks above:** what did not work, and is it worth Friday morning?
 - **Fri 11 a.m.:** if something still does not work, do we hide it so the demo is safe?
+- **First of all:** does the new look go in? It is on the branch `new-ui`, by raahim, and it changes almost every screen. Decide as early as you can, at 11 a.m. at the latest, because the checks by hand, the rehearsals and the film should be done on the screens we present. The older branch `ui-redesign` is the design we rejected.
 - **Before the demo:** do we teach with "Ask me first" ticked or not? (section 9) Advice: **tick it.** The PDF we submitted says "The teacher approves every drawing and explanation", which is only true when it is ticked, and the guidelines ask about human oversight. It costs one key press for each drawing and explanation. Then show in one sentence that a teacher can switch it off.
 - **Before 1 p.m.:** do we add a licence to the repo? It has none, so nobody may reuse the code. The rubric says that reusable tools shared with developers may count. The pictures stay CC BY-SA 4.0.
 - **Before the demo:** does the judge choose one part only, or may they choose several? Several is allowed only if it passed `npm run real` and a test by hand.
