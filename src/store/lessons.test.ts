@@ -27,5 +27,5 @@ test("a downloaded lesson opens again, and a wrong file is refused with a reason
   expect(readLessonFile("not json")).toBe("This file is not a lesson file.");
   expect(readLessonFile(JSON.stringify({ ...lesson, steps: "none" }))).toBe("This file is not a lesson file.");
   expect(readLessonFile(JSON.stringify({ ...lesson, id: "other" }))).toMatch(/no lesson called "other"/);
-  expect(readLessonFile(text.replace('"pic":"sun"', '"pic":"volcano"'))).toMatch(/picture "volcano"/);
+  expect(readLessonFile(text.replace('"pic":"sun"', '"pic":"unicorn"'))).toMatch(/picture "unicorn"/);
 });

@@ -129,6 +129,6 @@ public/pictures SVG pictures
 
 ## Credits
 
-- Pictures `sun`, `cloud`, `mountain`, `sea`, `moon`, `fish`, `sprout`, `bird`, `tree`, `teapot` and `shirt` are from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-- `vapour`, `rain`, `river` and `seed` are our own, drawn in the same style.
+- All pictures are from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), except the ones in the next line.
+- `vapour`, `rain`, `river`, `seed`, `roots`, `soil`, `carbon_dioxide`, `oxygen`, `sugar`, `solid`, `liquid` and `gas` are our own, drawn in the same style.
 - The Urdu font is Noto Nastaliq Urdu, licensed under the SIL Open Font License.

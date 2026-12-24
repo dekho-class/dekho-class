@@ -19,7 +19,7 @@ test("whole words only: گرم (hot) is not the down word گر", () => {
 });
 
 test("rejects a picture that is not in the library", () => {
-  expect(checkScene("x", scene([{ ...sea, pic: "volcano" }])).errors.join()).toMatch(/volcano/);
+  expect(checkScene("x", scene([{ ...sea, pic: "unicorn" }])).errors.join()).toMatch(/unicorn/);
 });
 test("rejects a grid square used twice", () => {
   expect(checkScene("x", scene([sea, { ...vapour("none"), slot: "B3" }])).errors.join()).toMatch(/square/);
