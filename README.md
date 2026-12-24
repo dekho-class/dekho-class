@@ -149,17 +149,28 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 4. Where a student was confused and then picked the right pictures, the explanation that worked is under that step: a line that names the part and the kind of explanation, then the pictures it showed, each with its sentence. The teacher's own sentence stays above it. A part that was handed to the teacher adds nothing: what she then teaches through the app is a step of its own.
 5. The file can be edited and printed like any Word file.
 
-**9. The class's own signs**
+**9. A question with the hands**
 
-1. Open `http://localhost:3000/signs` on the teacher's laptop and allow the camera. Orange dots follow the hand. It works with Wi-Fi off.
-2. Choose two hand shapes with the class: one for "I don't understand", one for "I have a question". Hold a shape still and press "Record one", 5 times for each. Then record "No sign" 5 times: a resting hand, or a hand reaching out to tap.
-3. The line under the picture says what the page sees now, and how far the hand is from its closest recording. If nothing is close enough it says "Not sure", and nothing would be sent. The slider sets how close is close enough.
-4. Press "Start 10 tries", in daylight, with the person who recorded the signs. The page asks for a sign 10 times and listens for 4 seconds each time. **Pass: 8 of 10 right.** The page shows every try and the count.
-5. The camera picture is never saved and never sent. Only the dots of the 15 recordings and the last score are kept, in this browser on this laptop.
-6. After a pass, the board on this laptop listens for the two signs. When the student taps a part, the line beside the buttons says "Show a sign, or press a button" and the camera is on for about 6 seconds. The sign for "I don't understand" starts the moment, the sign for "I have a question" calls the teacher. A resting hand or a shape nobody recorded sends nothing.
-7. Before a pass nothing listens, and the camera stays off. The two buttons always work. On a student's own device there are no signs, only the buttons: a browser gives the camera to a page on the laptop itself, not to a page reached over the class Wi-Fi.
+1. On the teacher's laptop open `/stage` or `/board`, show a step, and press "I have a question". In the box, press "Use your hands" and allow the camera. It works with Wi-Fi off.
+2. Hold one of the seven shapes still for about a second. Its sentence is added to the question and its button turns green. The same shape counts again only after the hand has changed or left.
 
-These are the class's own signs. They are not Pakistan Sign Language.
+   | Shape | Sentence | Meaning |
+   | --- | --- | --- |
+   | 👍 | مجھے سمجھ آ گئی۔ | I understand |
+   | 👎 | مجھے سمجھ نہیں آئی۔ | I don't understand |
+   | ☝️ | میرا ایک سوال ہے۔ | I have a question |
+   | ✋ | ذرا رکیں۔ | Please wait |
+   | ✌️ | دوبارہ دکھائیں۔ | Show it again |
+   | ✊ | میری مدد کریں۔ | Please help me |
+   | 🤟 | شکریہ۔ | Thank you |
+
+3. The words can be changed by typing. A click on a sentence adds it too, also when the camera does not work.
+4. Nothing is sent before "Call the teacher". Then the teacher's side shows the words, as for any written question.
+5. The camera is on only while this part of the box is open. The picture is never saved and never sent.
+6. A shape that fails in your room: delete its line in `src/hands/gestures.ts`.
+7. A student's own device has no "Use your hands": a browser gives the camera to a page on the laptop itself, not to a page reached over the class Wi-Fi.
+
+These are seven common gestures that Google's recogniser knows, with sentences we chose. They are not Pakistan Sign Language, and this is not sign language translation.
 
 ## Not built yet
 
@@ -205,6 +216,12 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - A student who pressed "I don't understand" while a newer drawing had come was helped with the drawing they had tapped.
 - In Chrome 159, with a computer voice in place of the microphone, the internet was cut twice and given back once. The microphone stayed on, tried again by itself, and heard the voice again with no key pressed. The voice was an English one, so the words it heard say nothing about Urdu.
 
+**Hand shapes on 25 December 2026**, with Google's sample photos of hands in place of the webcam, in Chrome on this laptop. No AI call is used.
+
+- Six of the seven shapes were tried, each with one photo, and each added its own sentence after 1.0 to 1.4 seconds. A photo of a hand in none of these shapes added nothing.
+- A shape held for 3 seconds was added once. Two shapes one after the other made a question of two sentences, the teacher's side showed it, and the camera went off.
+- With the camera blocked, the box says so and the student can still type or click a sentence. The page asked for nothing outside this laptop.
+
 **A fresh copy from GitHub on 25 December 2026**, on the same laptop, with no key and an empty browser storage: it installed, passed the tests and started. A downloaded lesson opened in it, and its saved explanation came first with no AI. A lesson with a picture made by the AI kept that picture. A file that is not a lesson was refused with a clear message.
 
 **`npm run real` on 24 December 2026**, before several changes: 9 of 10 sentences and 5 of 5 moments, about $0.06.
@@ -217,7 +234,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - The board with its three buttons on a phone has only been looked at in Chrome at a phone's screen size.
 - The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
-- The signs page and the signs on the board have only been run with test photos of hands played as the webcam: recording, matching, "not sure", the count of the 10 tries, and a sign starting a moment work there. No real hand has been in front of it, and nobody has done the 8 of 10 in daylight. So the signs have not passed, and the board does not listen for them yet.
+- The hand shapes have only been run with Google's sample photos of hands, played as the webcam. No real hand has been in front of a real camera. The shape 🤟 has not been tried at all: there was no photo of it.
 - The microphone has not been tried with a real voice, and nobody has judged how well Chrome hears Urdu.
 - The 5 seconds that a drawing stays, and the 20 seconds that a board waits for a student, were chosen by the coder. No class has tried them.
 - A class has been tried with two student pages on one laptop, not with real phones or laptops on a Wi-Fi.
@@ -248,10 +265,10 @@ src/board/      board: scene, buttons, question screen
 src/student/    the page on a student's own device
 src/store/      lessons on this laptop (IndexedDB)
 src/impact/     impact screen
-src/signs/      the class's own signs: camera to dots, matching, the page with the 10 tries
+src/hands/      the camera in the question box: hand shapes and their sentences
 lessons/        water-cycle.json, test-lesson.json
 public/pictures SVG pictures
-public/mediapipe MediaPipe's hand model and engine, served from this laptop
+public/mediapipe Google's gesture recogniser, served from this laptop
 ```
 
 `PLAN.md` has the full plan. `CLAUDE.md` has the working rules.
@@ -262,4 +279,4 @@ public/mediapipe MediaPipe's hand model and engine, served from this laptop
 - A picture made by the AI while teaching is not part of this repository. It stays on the teacher's laptop and inside the lessons that use it.
 - `vapour`, `rain`, `river`, `seed`, `roots`, `soil`, `carbon_dioxide`, `oxygen`, `sugar`, `solid`, `liquid` and `gas` are our own, drawn in the same style.
 - The Urdu font is Noto Nastaliq Urdu, licensed under the SIL Open Font License.
-- Hands become dots with [MediaPipe HandLandmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) by Google, licensed Apache 2.0. Its files in `public/mediapipe/` are copies from `@mediapipe/tasks-vision` 1.5.0 and its hand model.
+- Hand shapes are recognised by [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) by Google. MediaPipe is licensed Apache 2.0. The files in `public/mediapipe/` are copies from `@mediapipe/tasks-vision` 1.5.0 and Google's ready-made model `gesture_recognizer.task`.

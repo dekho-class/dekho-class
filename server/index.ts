@@ -67,7 +67,7 @@ if (process.argv.includes("--dev")) {
   app.use(vite.middlewares);
 } else {
   app.use(express.static("dist"));
-  app.get(/^[^.]*$/, (_req, res) => { res.sendFile(resolve("dist/index.html")); }); // /stage, /board, /teacher, /impact, /join, /signs
+  app.get(/^[^.]*$/, (_req, res) => { res.sendFile(resolve("dist/index.html")); }); // /stage, /board, /teacher, /impact, /join
   students.get("/join", (_req, res) => { res.sendFile(resolve("dist/index.html")); });
   for (const folder of ["assets", "pictures"]) students.use(`/${folder}`, express.static(`dist/${folder}`));
   students.get(/.*/, (_req, res) => { res.redirect("/join"); });

@@ -153,18 +153,15 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
 .home b { font-size: 24px; color: #111; }
 @media (max-width: 600px) { .help, .help.all { flex: 1; padding: 2px 6px; font-size: 17px; } .bar { flex-wrap: wrap; gap: 6px; padding: 6px; } .ack, .askbox label { flex-basis: 100%; } .ack { font-size: 15px; } }
 
-/* /signs: the class's own signs */
-.signs { max-width: 720px; margin: 0 auto; padding: 16px; font: 16px/1.5 system-ui, sans-serif; }
-.signs h1 small { font-size: 16px; font-weight: normal; color: #555; }
-.signs .cam { position: relative; width: 480px; max-width: 100%; aspect-ratio: 4 / 3; background: #111; border-radius: 10px; overflow: hidden; }
-.signs .cam video, .signs .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); } /* like a mirror */
-.signs .asked { position: absolute; inset: auto 0 0 0; padding: 8px; text-align: center; background: #fff3bf; display: grid; }
-.signs .asked.now { background: #b2f2bb; }
-.signs .asked .ur { font-size: 26px; }
-.signs .row { display: flex; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid #eee; }
-.signs .row > :first-child { flex: 1; }
-.signs .status { color: #555; }
-.signs .tries .right { color: #2b8a3e; }
-.signs .tries .wrong { color: #c92a2a; }
-.signs .result { font-size: 20px; font-weight: bold; color: #c92a2a; }
-.signs .result.pass { color: #2b8a3e; }
+/* The camera in the question box: a hand shape held still adds its sentence */
+.hands { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.hands video { width: 220px; aspect-ratio: 4 / 3; object-fit: cover; background: #111; border-radius: 10px; transform: scaleX(-1); } /* like a mirror */
+.hands > div { flex: 1 1 300px; min-width: 0; }
+.hands p { margin: 0 0 6px; font-size: 18px; }
+.hands p small { margin-inline-start: 10px; font-size: 13px; color: #555; }
+.shapes { display: flex; flex-wrap: wrap; gap: 6px; }
+.shapes button { display: grid; grid-template-columns: auto auto; column-gap: 6px; align-items: center; padding: 2px 10px; font-size: 15px; background: #fff; border: 2px solid #adb5bd; border-radius: 10px; cursor: pointer; }
+.shapes b { grid-row: span 2; font-size: 26px; }
+.shapes small { font-size: 11px; color: #555; }
+.shapes .seen { border-color: #f08c00; }
+.shapes .added { background: #b2f2bb; border-color: #2b8a3e; }

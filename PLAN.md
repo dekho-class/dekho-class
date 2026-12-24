@@ -36,7 +36,7 @@ The status column says what has been reported to this plan. If one of us has alr
 | 6 | Offline replay and saved fixes | **Works with the way to the AI cut** and the page closed and opened again | Do it once with Wi-Fi really off and Chrome restarted, before the demo |
 | 7 | Impact screen | **Works** | Needs real runs. Fake-model runs are not counted |
 | 8 | Download and open a lesson file | **Works on one laptop**: a fresh copy from GitHub, with no key, opened the file and played its saved explanation | Try it on a second laptop, with its Wi-Fi off |
-| 9 | Two signs | **Built, not passed** | Record the class's signs on `/signs` and get 8 of 10 in daylight (section 6). Only test photos of hands have been in front of it |
+| 9 | A question with the hands: the camera turns seven ready-made hand shapes into sentences. It took the place of the two recorded signs, by decision of the team on Friday | **Works with photos of hands**: six of the seven shapes tried | Try all seven with a real hand, in the light of the demo room (section 6). Take out a shape that fails |
 | 10 | `everyday_example` way of explaining | **Works**. The real model chose it first for the vapour and the sun | A person looks at it on the board |
 | 11 | Three Urdu clips for the teacher | **Still to record** | The app beeps for now. File names are in section 7 |
 | 12 | Urdu on buttons, questions and lessons | **Read once by the coder (an AI)**, two mistakes corrected | A person who reads Urdu well reads it all once |
@@ -48,9 +48,9 @@ The status column says what has been reported to this plan. If one of us has alr
 | 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Works with a real Claude key**, on typed sentences | Say a sentence, fix one word, and press "Draw again" |
 | 19 | "I have a question" with the student's own words | **Works** on the board, also in the middle of a real AI moment, and at a phone's screen size | Try it on a real phone with an Urdu keyboard |
 
-All 60 automatic tests pass. That does not prove the demo works with real AI.
+All 61 automatic tests pass. That does not prove the demo works with real AI.
 
-**Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. Until signs pass their test, the two buttons are the input, and they stay on the board either way.
+**Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. The two buttons are always the main input.
 
 ---
 
@@ -61,7 +61,7 @@ Nothing is left to build. What a script on one laptop could check is checked, an
 1. Get the newest code on the laptop that has the key: `git pull`, then `npm install`, then `npm start`.
 2. Teach a real passage on the `live` lesson with a real voice in Chrome: press `M` once and touch nothing else. Say if 5 seconds for each drawing is too short or too long. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
 3. Run one confused moment by hand on the board. Then run it again with Wi-Fi off and Chrome restarted: the saved explanation must come first.
-4. Record the signs on `/signs` and do the 10 tries in daylight.
+4. Try the seven hand shapes with a real hand, in the light of the demo room (section 6). Take out a shape that fails.
 5. Try a class with two real phones on a hotspot. Write a question on one of them.
 6. Download a lesson and open it on a second laptop.
 7. Record the three clips. One of us reads all the Urdu once.
@@ -101,7 +101,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Screens | `/stage` shows the board and the teacher side by side, for the demo. `/board` and `/teacher` also open as separate windows |
 | Class devices | Optional. The teacher signs in and starts a class on her laptop, and students join with a code. No cloud, no database, no student accounts. Names are not saved |
 | Who taps | The student sits at the laptop, or uses their own device in a class. The projector copies it, because a projector cannot be tapped |
-| Input | Two buttons always work: "I don't understand" and "I have a question". Two signs do the same job once they pass their test |
+| Input | Two buttons always work: "I don't understand" and "I have a question". In the question box, seven hand shapes in front of the camera also write sentences |
 | What the student chooses | Before "I don't understand", the student chooses what was unclear: one part, several parts, or the whole drawing. A tap adds a part and a second tap takes it out. "Whole drawing" or a tap on the sentence chooses everything. A word of the sentence that names a part chooses that part |
 | Speech | Chrome speech recognition in Urdu. A typed box does the same job |
 | AI | Gemini, or Claude when there is no Gemini key. Called only by our server. The model names are in `.env`. Gemini default: `gemini-3.1-flash-lite`. Claude: `claude-haiku-5-5` for everything live, and `claude-opus-5-6` only to draw a new picture |
@@ -142,7 +142,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 ### A confused moment
 
-1. The student taps a part, then presses "I don't understand" or signs it. "I have a question" goes to the teacher, with no AI. Its button opens a box where the student may write the question, and "Call the teacher" sends it, with or without words. The sign calls the teacher at once. The words are shown to the teacher only. They are not saved and not sent to the AI.
+1. The student taps a part, then presses "I don't understand". "I have a question" goes to the teacher, with no AI. Its button opens a box where the student may write the question, and "Call the teacher" sends it, with or without words. On the teacher's laptop the box can also use the camera: a hand shape adds a sentence. The words are shown to the teacher only. They are not saved and not sent to the AI.
    The student may tap several parts, or choose the whole drawing with its button or with a tap on the sentence. A word of the sentence that names a part chooses that part. The agent is told everything that was chosen and the explanation lights up all of it.
 2. If this choice has a saved fix, that is offered first. It counts as try 1.
 3. Otherwise the agent starts. It asks one question about the step before, or explains now.
@@ -201,22 +201,23 @@ Every decision needs a reason of 15 words or fewer. The model is asked for 12, b
 
 ---
 
-## 6. Signs
+## 6. A question with the hands
 
-Two signs, meaning the same as the two buttons: "I don't understand" and "I have a question".
+The box "I have a question" has a button "Use your hands". The camera opens, the student holds a hand shape still, and its sentence is added to the question. "Call the teacher" sends it.
 
-1. Build them on a separate page, `/signs`, first. Join them to the board only after they pass.
-2. Use MediaPipe HandLandmarker, a free Google tool that turns the webcam picture into dots on the hand. Its files must be served from `public/mediapipe/`, so it works with Wi-Fi off.
-3. Use two hand shapes held still. Record each 5 times, plus 5 recordings of "no sign".
-4. Move the wrist to zero and scale by hand size, then pick the closest recording.
-5. If nothing is close enough, the answer is "not sure" and nothing is sent.
-6. Show a score screen with 10 tries. **Pass: 8 of 10 correct in daylight.**
-7. On the board, the camera listens for a few seconds only, after the student taps a part.
-8. Never save video. Keep only the dots.
+1. Google's ready-made MediaPipe Gesture Recognizer does the work. It knows seven shapes and nobody has to record anything. Its files are in `public/mediapipe/`, so it works with Wi-Fi off.
+2. The sentences are ours. They are in `src/hands/gestures.ts`, one line for each shape. An Urdu reader checks them.
+3. A shape counts when it is held for about a second, and once: the hand must change or leave before it counts again.
+4. Nothing is sent by a shape alone. The student reads the question, may change it, and sends it.
+5. The camera is on only while that part of the box is open. Never save video.
+6. On the teacher's laptop only: a browser gives no camera to a page that came over the class Wi-Fi.
+7. The two buttons on the board stay as they are.
 
-Say "the class's own signs". Never call them Pakistan Sign Language.
+**By hand, 5 minutes:** each of the seven shapes three times, with a real hand, in the light of the demo room. Take out a shape that fails: four that always work are better than seven that sometimes do.
 
-**Status:** built, not passed. `/signs` has only been run with test photos of hands played as the webcam. No real hand has tried the 10 tries, so the board does not listen for signs yet.
+Say: "A student can also ask with their hands. Today it knows seven gestures. The next step is real Pakistan Sign Language, built with deaf signers." Never call it Pakistan Sign Language or sign language translation.
+
+**Status:** built. Run with sample photos of hands played as the webcam: six shapes work, 🤟 has not been tried. No real hand has been in front of it yet.
 
 ---
 
@@ -240,7 +241,7 @@ Repo: https://github.com/dekho-class/dekho-class. The code is the truth for form
 | `src/drawing/`, `public/pictures/` | Pictures and drawing checks |
 | `src/shared/` | Lesson format, picture questions, limits |
 | `lessons/` | The two lessons |
-| `src/signs/`, `public/mediapipe/` | Signs |
+| `src/hands/`, `public/mediapipe/` | The camera in the question box |
 | `public/audio/` | Put the clips here: `dont-understand.mp3`, `question.mp3`, `teacher.mp3` |
 
 **Rules:** build only what section 1 lists. `main` must always run. Everything except the AI calls and speech must work with Wi-Fi off. Never show an invented result. Credit OpenMoji (CC BY-SA 4.0) in the README and on the last slide.
@@ -298,6 +299,8 @@ The judge picks one part. Choosing several parts or the whole drawing goes into 
 | 2:10 | Impact screen, with one moment the agent could not fix | Say the test was not run |
 | 2:35 | "No deaf person has used this yet. That comes first." Then the one-line pitch | |
 
+If there is time after the judge's moment, 15 seconds: "I have a question", "Use your hands", two shapes, "Call the teacher". Only with shapes that worked in that room.
+
 If the slot is 90 seconds: silence (10), the confused moment (60), impact (20).
 
 ---
@@ -311,7 +314,7 @@ If the slot is 90 seconds: silence (10), the confused moment (60), impact (20).
 | 21,746 hearing-impaired students were in Punjab's special education institutes in October 2024 | [Punjab assessment, 2025](https://sed.punjab.gov.pk/system/files/Final%20Report%20Institutional%20and%20Capacity%20Assessment%20of%20Special%20Education%20Institutions%20in%20Punjab-Formated%20Version%204-4-25.pdf) |
 | Trido inspired us | [Google, 2026](https://blog.google/innovation-and-ai/technology/developers-tools/winning-entries-gemma-4-good-challenge/) |
 
-**Never say:** that the teacher approves everything the class sees (that is true only with "Ask me first" ticked), that a deaf person tested it, that a student "understood" (say "picked the right pictures"), that deaf children are visual learners, that our signs are Pakistan Sign Language, that signing back is new, or that the 21,746 students are in 46 schools (they are spread across all the institutes).
+**Never say:** that the teacher approves everything the class sees (that is true only with "Ask me first" ticked), that a deaf person tested it, that a student "understood" (say "picked the right pictures"), that deaf children are visual learners, that our hand shapes are Pakistan Sign Language or sign language translation, that signing back is new, or that the 21,746 students are in 46 schools (they are spread across all the institutes).
 
 **Say it ourselves:** it does not replace sign language or trained teachers. By default no person approves a drawing or an explanation before the class sees it: code checks it, the teacher can take it off, and "Ask me first" brings the approval back. A picture made by the AI is checked for safety by code, not for whether it is right, so a person must look at it. Speech is Urdu only and needs internet. It is a prototype, and we would confirm the AI provider and privacy before any pilot with children.
 

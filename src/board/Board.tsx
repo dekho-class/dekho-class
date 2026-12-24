@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FromStudent } from "../shared/classroom";
 import { ALL, chosen } from "../shared/contract";
 import { HOW, type BoardState, type Msg } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
-import { closest, held, loadSigns, passed } from "../signs/match";
+import { addSentence, MAX_QUESTION } from "../hands/gestures";
 import { forwardKeys } from "../teacher/keys";
 
 // How a board talks to the teacher window. On the teacher's laptop: between windows. On a student's device: over the network.
@@ -16,11 +16,15 @@ const sameLaptop: Link = onState => {
   return { send: m => c.postMessage(m satisfies Msg), close: () => { stopKeys(); c.close(); } };
 };
 
+// It brings Google's gesture recogniser with it, so it is loaded only when a student opens the camera.
+const HandCamera = lazy(() => import("../hands/HandCamera"));
+
 // The board owns nothing. It draws the state the teacher window sends, and reports taps, buttons and answers.
 export function Board({ link = sameLaptop }: { link?: Link }) {
   const [s, setS] = useState<BoardState>({ view: "blank", showLabels: true });
   const [hint, setHint] = useState(0); // presses of "I don't understand" with no part chosen
   const [writing, setWriting] = useState<string | null>(null); // a question in the student's own words. null: the box is closed
+  const [hands, setHands] = useState(false); // the camera in that box: a hand shape adds a sentence
   const open = useRef<ReturnType<Link> | null>(null);
   const send = (m: FromStudent) => open.current?.send(m);
 
@@ -29,31 +33,6 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
     l.send({ t: "hello" });
     return () => l.close();
   }, [link]);
-
-  // Signs do the same job as the two buttons, on a laptop where the class's own signs passed their 10 tries on /signs.
-  // The camera listens for a few seconds only, after the student taps a part. Its picture is never saved or sent.
-  // Anywhere else nothing here runs, and the buttons always work.
-  const tapped = s.view === "scene" && !s.explain ? s.scene?.highlight : undefined;
-  const [signing, setSigning] = useState(false);
-  useEffect(() => {
-    const saved = loadSigns();
-    if (!tapped || !passed(saved)) return;
-    let stop: (() => void) | undefined, over = false, timer = 0;
-    const end = () => { over = true; clearTimeout(timer); stop?.(); setSigning(false); };
-    const answers: string[] = [];
-    import("../signs/camera").then(({ watchHand }) => watchHand(document.createElement("video"), seen => {
-      answers.push(seen ? closest(seen.dots, saved.recordings, saved.limit).name : "no_hand");
-      const sign = held(answers);
-      if (!sign || over) return;
-      end();
-      send({ t: "ask", meaning: sign === "dont" ? "dont_understand" : "question", input: "sign" });
-    })).then(off => {
-      if (over) return off();
-      stop = off; setSigning(true);
-      timer = window.setTimeout(end, 6000);
-    }, () => {}); // no camera: the buttons are still there
-    return end;
-  }, [tapped]);
 
   if (s.view === "teacher_coming") return (
     <div className="board center"><div className="huge">✋</div><p className="ur big">استاد آ رہے ہیں</p><p>The teacher is coming</p></div>
@@ -65,12 +44,15 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
   // top of the screen so that a phone's keyboard does not cover it. Sent with or without words, it calls the teacher, with no AI.
   const callTeacher = <button className="help" disabled={s.view === "blank"} onClick={() => setWriting(writing ?? "")}><span className="ur">میرا سوال ہے</span><small>I have a question</small></button>;
   const askBox = writing !== null && s.view !== "blank" && (
-    <form className="askbox" onSubmit={e => { e.preventDefault(); send({ t: "ask", meaning: "question", input: "button", text: writing.trim() || undefined }); setWriting(null); }}>
+    <form className="askbox" onSubmit={e => { e.preventDefault(); send({ t: "ask", meaning: "question", input: "button", text: writing.trim() || undefined }); setWriting(null); setHands(false); }}>
       <label><span className="ur">اپنا سوال لکھیں (لکھنا ضروری نہیں)</span><small>Write your question. You can also send it empty.</small>
-        <input type="text" dir="auto" maxLength={200} autoFocus autoComplete="off" value={writing} onChange={e => setWriting(e.target.value)} />
+        <input type="text" dir="auto" maxLength={MAX_QUESTION} autoFocus autoComplete="off" value={writing} onChange={e => setWriting(e.target.value)} />
       </label>
+      {/* On the teacher's laptop only: a browser gives no camera to a page that came over the class Wi-Fi. */}
+      {link === sameLaptop && <button type="button" className="help all" aria-pressed={hands} onClick={() => setHands(!hands)}><span className="ur">ہاتھ سے بتائیں</span><small>Use your hands 📷</small></button>}
       <button className="help"><span className="ur">استاد کو بلائیں</span><small>Call the teacher</small></button>
-      <button type="button" className="help all" onClick={() => setWriting(null)}><span className="ur">بند کریں</span><small>Close</small></button>
+      <button type="button" className="help all" onClick={() => { setWriting(null); setHands(false); }}><span className="ur">بند کریں</span><small>Close</small></button>
+      {hands && <Suspense><HandCamera add={x => setWriting(w => addSentence(w ?? "", x))} /></Suspense>}
     </form>
   );
   if (s.view === "question" && s.question) return (
@@ -102,7 +84,6 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
     : !parts ? ["", ""]
     : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
     : s.explain ? ["دوبارہ غور سے دیکھیں", "Watch again carefully"]
-    : ns.length && signing ? [`✓ ${got}۔ اشارہ کریں یا بٹن دبائیں`, `${gotEn}. Show a sign, or press a button`]
     : ns.length ? [`✓ ${got}۔ اب بٹن دبائیں`, `${gotEn}. Now press a button`]
     : ["جو حصہ سمجھ نہ آئے، اسے چھوئیں", "Tap the part you did not understand"];
   return (
