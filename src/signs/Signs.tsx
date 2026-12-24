@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Tick } from "../drawing/Ring";
 import { watchHand, type Seen } from "./camera";
 import { closest, distance, held, loadSigns, mean, NEEDED, PASS, passed, ready, saveSigns, type Dots, type Saved, type SignName } from "./match";
 
@@ -29,7 +30,7 @@ export default function Signs() {
     const onFrame = (seen: Seen) => {
       const n = now.current, c = canvas.current!, g = c.getContext("2d")!;
       g.clearRect(0, 0, c.width, c.height);
-      g.fillStyle = "#e8590c";
+      g.fillStyle = "#F2B705";
       for (const p of seen?.outline ?? []) { g.beginPath(); g.arc(p.x * c.width, p.y * c.height, 5, 0, 7); g.fill(); }
       const a = seen ? closest(seen.dots, n.saved.recordings, n.saved.limit) : { name: "no_hand", distance: 0 };
       n.frames = [...n.frames.slice(-40), seen?.dots ?? null];
@@ -77,43 +78,49 @@ export default function Signs() {
   };
 
   const sc = saved.score;
+  const says = camera || (!live.hand ? "No hand in the picture."
+    : `Hand seen. ${live.name === "not_sure" ? "Not sure: nothing would be sent" : live.name === "none" ? "No sign" : LABEL[live.name as SignName]?.[1] ?? ""}. ${live.distance === Infinity ? "Nothing recorded yet" : `${live.distance.toFixed(2)} from the closest recording`}`);
   return (
-    <div className="signs">
-      <h1>Signs <small>the class's own signs</small></h1>
-      <p>Two hand shapes, held still, that mean the same as the two buttons. Choose the two shapes with the class. These are the class's own signs.
-        The camera picture is never saved and never sent: only the dots of the recordings are kept, on this laptop.</p>
-      <div className="cam">
-        <video ref={video} muted playsInline /><canvas ref={canvas} width="640" height="480" />
-        {asking && <div className={`asked ${asking.phase}`}><span className="ur">{LABEL[asking.sign][0]}</span><b>{LABEL[asking.sign][1]}</b><small>{asking.phase === "ready" ? "Get ready…" : "Show the sign now"}</small></div>}
-      </div>
-      <p className="status">{camera || (!live.hand ? "No hand in the picture."
-        : `Hand seen. ${live.name === "not_sure" ? "Not sure: nothing would be sent" : live.name === "none" ? "No sign" : LABEL[live.name as SignName]?.[1] ?? ""} · ${live.distance === Infinity ? "nothing recorded yet" : `${live.distance.toFixed(2)} from the closest recording`}`)}</p>
-
-      <h2>1. Record</h2>
-      {(["dont", "question", "none"] as const).map(n => (
-        <div key={n} className="row">
-          <span>{LABEL[n][0] && <span className="ur">{LABEL[n][0]} </span>}{LABEL[n][1]}</span>
-          <b>{saved.recordings[n].length} of {NEEDED}</b>
-          <button disabled={!!busy || !!camera} onClick={() => record(n)}>{busy === n ? "Recording…" : "Record one"}</button>
-          <button disabled={!!busy || !saved.recordings[n].length} onClick={() => keep({ recordings: { ...saved.recordings, [n]: [] }, limit: saved.limit })}>Clear</button>
+    <div className="page signs">
+      <div>
+        <h1>Signs, the class's own</h1>
+        <div className="cam">
+          <video ref={video} muted playsInline /><canvas ref={canvas} width="640" height="480" />
+          {camera && <p>{camera}</p>}
+          {asking && <div className={`asked ${asking.phase}`}><span><b>{LABEL[asking.sign][1]}</b><br />{asking.phase === "ready" ? "Get ready…" : "Show the sign now"}</span><span className="ur">{LABEL[asking.sign][0]}</span></div>}
         </div>
-      ))}
-      <label className="row">How close a hand must be to a recording
-        <input type="range" min="0.05" max="0.6" step="0.01" value={saved.limit} disabled={!!busy} onChange={e => keep({ recordings: saved.recordings, limit: Number(e.target.value) })} />
-        <b>{saved.limit.toFixed(2)}</b>
-      </label>
-      <p className="status">{note || "Smaller: fewer wrong answers, more \"not sure\". Changing a recording or this number clears the score."}</p>
+        <p className="seen">{camera ? "" : says}</p>
+        <p>Two hand shapes, held still, that mean the same as the two buttons. Choose the two shapes with the class. These are the class's own signs.
+          The camera picture is never saved and never sent: only the dots of the recordings are kept, on this laptop.</p>
+      </div>
+      <div>
+        <h2>1. Record</h2>
+        {(["dont", "question", "none"] as const).map(n => (
+          <div key={n} className="rec">
+            <span>{LABEL[n][0] && <span className="ur">{LABEL[n][0]}</span>}{LABEL[n][1]}</span>
+            <b>{saved.recordings[n].length} of {NEEDED}</b>
+            <button className="btn" disabled={!!busy || !!camera} onClick={() => record(n)}>{busy === n ? "Recording…" : "Record one"}</button>
+            <button className="btn" disabled={!!busy || !saved.recordings[n].length} onClick={() => keep({ recordings: { ...saved.recordings, [n]: [] }, limit: saved.limit })}>Clear</button>
+          </div>
+        ))}
+        <label className="rec close">How close a hand must be to a recording
+          <input type="range" min="0.05" max="0.6" step="0.01" value={saved.limit} disabled={!!busy} onChange={e => keep({ recordings: saved.recordings, limit: Number(e.target.value) })} />
+          <b>{saved.limit.toFixed(2)}</b>
+        </label>
+        <p className={note ? "plate" : "note"}>{note || "Smaller: fewer wrong answers, more \"not sure\". Changing a recording or this number clears the score."}</p>
 
-      <h2>2. Ten tries</h2>
-      <p>Do this in daylight, with the person who recorded the signs. Pass: {PASS} of 10 right.</p>
-      <button disabled={!!busy || !!camera || !ready(saved)} onClick={score}>{busy === "score" ? "Running…" : "Start 10 tries"}</button>
-      {!ready(saved) && <span className="status"> Record each of the three {NEEDED} times first.</span>}
-      {tries.length > 0 && (
-        <ol className="tries">{tries.map((t, i) => (
-          <li key={i} className={t.got === t.asked ? "right" : "wrong"}>asked: {LABEL[t.asked][1]} · seen: {t.got === "not_sure" ? "not sure" : LABEL[t.got][1]} · {t.got === t.asked ? "right" : "wrong"}</li>
-        ))}</ol>
-      )}
-      {sc && !busy && <p className={passed(saved) ? "result pass" : "result"}>{sc.right} of {sc.of} right, on {new Date(sc.at).toLocaleString()}. {passed(saved) ? "Passed." : `Not passed: ${PASS} are needed.`}</p>}
+        <h2>2. Ten tries</h2>
+        <p>Do this in daylight, with the person who recorded the signs. Pass: {PASS} of 10 right.</p>
+        {tries.length > 0 && (
+          <ol className="tries">{tries.map((t, i) => (
+            <li key={i}>{t.got === t.asked ? <Tick className="dot" /> : <svg className="dot miss" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" /><path d="M34 34l32 32M66 34L34 66" /></svg>}
+              Asked: {LABEL[t.asked][1]}. Seen: {t.got === "not_sure" ? "not sure" : LABEL[t.got][1]}. {t.got === t.asked ? "Right" : "Wrong"}</li>
+          ))}</ol>
+        )}
+        {sc && !busy && <p className="reason">{sc.right} of {sc.of} right, on {new Date(sc.at).toLocaleString()}. {passed(saved) ? "Passed." : `Not passed: ${PASS} are needed.`}</p>}
+        <button className="btn main" disabled={!!busy || !!camera || !ready(saved)} onClick={score}>{busy === "score" ? "Running…" : "Start 10 tries"}</button>
+        {!ready(saved) && <p className="note">Record each of the three {NEEDED} times first.</p>}
+      </div>
     </div>
   );
 }

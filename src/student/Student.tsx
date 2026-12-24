@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Board, type Link } from "../board/Board";
+import { Board, One, type Link } from "../board/Board";
 import { STUDENT_PORT, type FromStudent, type JoinStatus, type ToStudent } from "../shared/classroom";
 import type { BoardState } from "../shared/messages";
 
@@ -53,13 +53,11 @@ export function Student() {
 
   if (status === "in") return (
     <div className="student">
-      {(!online || !teacherHere) && <p className="warn center-text">{online ? "Waiting for the teacher's screen…" : "Connection lost. Trying again…"} <span className="ur">انتظار کریں</span></p>}
+      {(!online || !teacherHere) && <p className="plate lost"><span className="ur">انتظار کریں</span> {online ? "Waiting for the teacher's screen…" : "Connection lost. Trying again…"}</p>}
       <Board link={link} />
     </div>
   );
-  if (status === "waiting") return (
-    <div className="board center"><div className="huge">⏳</div><p className="ur big">استاد کا انتظار کریں</p><p>Waiting for the teacher to let you in</p></div>
-  );
+  if (status === "waiting") return <One ur="استاد کا انتظار کریں" en="Waiting for the teacher to let you in" />;
   const text = TEXT[status as JoinStatus];
   return (
     <form className="joinForm" onSubmit={e => {
@@ -68,12 +66,12 @@ export function Student() {
       ws.current?.send(JSON.stringify({ t: "join", code: String(f.get("code")).trim(), name: String(f.get("name")) }));
     }}>
       <h1>Dekho Class</h1>
-      <label><span className="ur">نام</span> Name or nickname<input name="name" type="text" maxLength={30} required autoComplete="off" /></label>
-      <label><span className="ur">کلاس کا کوڈ</span> Class code<input name="code" type="text" inputMode="numeric" maxLength={4} required autoComplete="off" defaultValue={new URLSearchParams(location.search).get("code") ?? ""} /></label>
-      <button className="go" disabled={!online}><span className="ur">شامل ہوں</span> Join</button>
-      {text && <p className="bad"><span className="ur">{text[0]}</span><br />{text[1]}</p>}
-      {!online && <p className="warn">Connecting…</p>}
-      <p className="status">Your name is shown to the teacher during this class. It is not saved.</p>
+      <label>Name or nickname<span className="ur">نام</span><input name="name" type="text" dir="auto" maxLength={30} required autoComplete="off" /></label>
+      <label>Class code<span className="ur">کلاس کا کوڈ</span><input name="code" type="text" inputMode="numeric" maxLength={4} required autoComplete="off" defaultValue={new URLSearchParams(location.search).get("code") ?? ""} /></label>
+      {text && <p className="plate"><span className="ur">{text[0]}</span>{text[1]}</p>}
+      {!online && <p className="plate">Connecting…</p>}
+      <button className="btn main" disabled={!online}><span className="ur">شامل ہوں</span><small>Join</small></button>
+      <p>Your name is shown to the teacher during this class. It is not saved.</p>
     </form>
   );
 }

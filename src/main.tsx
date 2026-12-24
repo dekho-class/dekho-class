@@ -19,11 +19,11 @@ function Stage() {
 
 function Home() {
   return (
-    <div className="home">
+    <div className="page home">
       <h1>Dekho Class</h1>
+      <a href="/stage" className="first"><b>One laptop</b>Board and teacher side by side. No sign in</a>
       <a href="/teacher"><b>Teacher</b>Teach, approve drawings, start a class</a>
-      <a href="/join"><b><span className="ur">طالب علم</span> Student</b>Join a class with a code</a>
-      <a href="/stage"><b>One laptop</b>Board and teacher side by side. No sign in</a>
+      <a href="/join"><b>Student<span className="ur">طالب علم</span></b>Join a class with a code</a>
       <a href="/signs"><b>Signs</b>Record the class's own two signs and test them</a>
     </div>
   );
