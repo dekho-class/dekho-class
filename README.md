@@ -49,7 +49,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 1. Put the teacher's laptop and the students' devices on the same Wi-Fi. If the Wi-Fi blocks devices from seeing each other, use a phone hotspot.
 2. Open `http://localhost:3000/teacher`. Make the teacher account once, then sign in.
 3. Press "Start a class". If the laptop asks whether Node may accept connections, allow it.
-4. Students scan the QR code, or open the address shown and type the class code. The teacher presses "Let in".
+4. Students scan the QR code, or open the address shown and type the class code. A laptop can have several addresses: the QR code holds the first one, and if it does not open, try the next. The teacher presses "Let in".
 5. A student taps a part and presses "I don't understand". Only that student sees the explanation and the questions. The class board stays on the lesson.
 6. More students wait in a line, first come first served. `H` helps the next one.
 
@@ -190,6 +190,15 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - With the way to the AI cut and the page closed and opened again: the saved explanation came first, with no AI call, and the page asked for nothing outside this laptop. With no saved explanation the teacher was called within two seconds. This was not done with the Wi-Fi itself turned off.
 - The notes were opened in Microsoft Word 16: the Urdu runs right to left in Urdu Typesetting, and the explanations that worked and the teacher's own picture are in their places. Making the file takes about 5 seconds.
 
+**A class on 25 December 2026**, with the real model and two student pages on this laptop: one opened through the laptop's Wi-Fi address at a phone's size. No real phone was used.
+
+- A wrong code was refused, both students were let in, and both boards followed the teacher.
+- One student was helped by the agent on their own page (fixed on the first try, 14 seconds) while the class board stayed on the lesson. The other wrote a question, waited in the line as number 1, and the teacher saw the words.
+- Loading the student's page again kept their place. A removed student was told so. The teacher's page and the AI calls could not be opened from the students' address.
+- One thing was wrong: the QR code held the address of a virtual machine, which no phone can reach. It now holds the laptop's own hotspot, or the network that the laptop is on.
+
+**A fresh copy from GitHub on 25 December 2026**, on the same laptop, with no key and an empty browser storage: it installed, passed the tests and started. A downloaded lesson opened in it, and its saved explanation came first with no AI. A lesson with a picture made by the AI kept that picture. A file that is not a lesson was refused with a clear message.
+
 **`npm run real` on 24 December 2026**, before several changes: 9 of 10 sentences and 5 of 5 moments, about $0.06.
 
 ## Not checked yet
@@ -202,9 +211,9 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
 - The signs page and the signs on the board have only been run with test photos of hands played as the webcam: recording, matching, "not sure", the count of the 10 tries, and a sign starting a moment work there. No real hand has been in front of it, and nobody has done the 8 of 10 in daylight. So the signs have not passed, and the board does not listen for them yet.
 - The microphone has not been tried with a real voice.
-- A class has been tried with several browser windows on one machine and the fake model, not with real phones or laptops on a Wi-Fi.
-- "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
-- The Urdu on the board buttons, the strip at the top and the question screens needs a check by an Urdu reader.
+- A class has been tried with two student pages on one laptop, not with real phones or laptops on a Wi-Fi.
+- "Download lesson" and "Open lesson" have been tried between two copies of the app on one laptop, not with two laptops.
+- All the Urdu in the app and the two lessons was read once by the coder, which is an AI, and two mistakes were corrected. It still needs a check by a person who reads Urdu well.
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
 - Speech going into the line has been run with a fake microphone, not with a real one.
 - The notes ask for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font. That has not been looked at.
