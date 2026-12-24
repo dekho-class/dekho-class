@@ -1,8 +1,8 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
 import type { LogLine, Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
-import { addOwn, downloadLesson, downloadNotes, getState, key, loadClean, openFile, openSaved, remakePicture, set, start, submit, subscribe, toggleMic } from "./controller";
+import { addOwn, downloadLesson, downloadNotes, fixWords, getState, key, loadClean, openFile, openSaved, remakePicture, set, start, submit, subscribe, toggleMic, type Fixing } from "./controller";
 import { ClassPanel } from "./ClassPanel";
 import { teacherKey } from "./keys";
 
@@ -24,6 +24,27 @@ export function Log({ lines }: { lines: LogLine[] }) {
         <tr key={n} className={`by-${l.who}`}><td>{clock(l.ms)}</td><td>{l.who}</td><td>{l.action}</td><td>{l.why && <q>{l.why}</q>} {l.result}</td></tr>
       ))}
     </tbody></table>
+  );
+}
+
+// "Fix words": the box for a sentence that was heard wrong. It stays open until the correction is in, or Cancel.
+function FixWords({ f }: { f: Fixing }) {
+  const box = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { steps } = getState().lesson, n = steps.findIndex(x => x.id === f.target);
+  const canDraw = !(typeof f.target === "string" ? steps[n]?.image : f.target.image);        // the teacher's own picture is never drawn over
+  const canKeep = typeof f.target === "string" || !f.target.errors.length;                   // a drawing the checks rejected cannot be kept
+  const go = async (redraw: boolean) => { setBusy(true); setError(null); setError(await fixWords(f, box.current!.value, redraw)); setBusy(false); };
+  return (
+    <form className="say fix" onSubmit={e => { e.preventDefault(); go(canDraw); }}>
+      <b>Fix the words{n >= 0 && ` of step ${n + 1}`}</b>
+      <input ref={box} type="text" dir="rtl" className="ur" defaultValue={f.said} disabled={busy} autoFocus aria-label="Correct the sentence" />
+      {canDraw && <button disabled={busy} title="The AI draws the corrected sentence. The step keeps its place. Explanations saved for the old drawing are removed.">{busy ? "Drawing…" : "Draw again"}</button>}
+      {canKeep && <button type={canDraw ? "button" : "submit"} disabled={busy} title="Only the words change. No AI, no internet." onClick={canDraw ? () => go(false) : undefined}>Words only</button>}
+      <button type="button" onClick={() => set({ fixing: null })}>Cancel</button>
+      {error && <p className="bad">{error}</p>}
+    </form>
   );
 }
 
@@ -105,6 +126,7 @@ export function Teacher() {
             {d.fromCache && " · from cache"}
           </div>
           <p className="ur said">{d.said}</p>
+          {!d.busy && <button type="button" disabled={s.fixing?.target === d} title="Correct this sentence, or add to it." onClick={() => set({ fixing: { target: d, said: d.said } })}>Fix words</button>}
           {d.heard && <div className="status">The subtitle was cleaned. You said: <span className="ur">{d.heard}</span></div>}
           {d.scene && <div className="mini"><SceneView scene={d.scene} /></div>}
           {d.image && <img className="mini" src={d.image} alt="" />}
@@ -120,9 +142,10 @@ export function Teacher() {
               : "This lesson has no steps yet. Say or type a sentence."}
           </div>
           {step && <p className="ur said">{step.said}</p>}
+          {step && <button type="button" disabled={s.fixing?.target === step.id} title="Correct this sentence, or add to it. The step keeps its place in the lesson." onClick={() => set({ fixing: { target: step.id, said: step.said } })}>Fix words</button>}
           {step?.scene && <div className="mini"><SceneView scene={step.scene} /></div>}
           {step?.image && <img className="mini" src={step.image} alt="" />}
-          {s.notice && shown && s.cursor === s.lesson.steps.length - 1 && <p className="warn">{s.notice}</p>}
+          {s.notice && s.notice.stepId === step?.id && <p className="warn">{s.notice.text}</p>}
           {step?.scene?.items.filter(x => x.src).map(x => (
             <div key={x.id} className="status">
               The AI made the picture of part {step.scene!.items.indexOf(x) + 1} (<span className="ur">{x.label}</span>), because the library has none.{" "}
@@ -136,6 +159,8 @@ export function Teacher() {
           ))}
         </section>
       )}
+
+      {s.fixing && <FixWords key={`${typeof s.fixing.target === "string" ? s.fixing.target : "draft"} ${s.fixing.said}`} f={s.fixing} />}
 
       <form className="say" onSubmit={e => { e.preventDefault(); submit(box.current!.value); box.current!.value = ""; box.current!.blur(); }}>
         <input ref={box} type="text" dir="rtl" className="ur" placeholder="ایک جملہ لکھیں" aria-label="Type an Urdu sentence or a passage" title="One sentence, or a whole passage: each sentence becomes its own step, one drawing at a time." />

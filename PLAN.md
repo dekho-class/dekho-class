@@ -47,8 +47,9 @@ The status column says what has been reported to this plan. If one of us has alr
 | 15 | A picture made by the AI | **Built, one real run**: 3 pictures were made | Nobody has reported what they look like. Look at each one and try "Make again" |
 | 16 | Notes as a Word file, with the explanation that worked under its step | **Built, not proven** | Open one in Word itself, after one fixed moment |
 | 17 | The teacher's own pictures and text | **Built** | Try it once by hand |
+| 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Built** on Thursday night, tried in Chrome with a stand-in for the AI | Say a sentence, fix one word, and press "Draw again" with the real key |
 
-All 46 automatic tests pass. That does not prove the demo works with real AI.
+All 51 automatic tests pass. That does not prove the demo works with real AI.
 
 **Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. Until signs pass their test, the two buttons are the input, and they stay on the board either way.
 
@@ -60,7 +61,7 @@ Nothing is left to build. This is the list of checks, the most important first. 
 
 1. Get the newest code on the laptop that has the key: `git pull`, then `npm install`.
 2. Run `npm run real` again and read the report. It tries the changed drawing prompt, the sorting of sentences and a moment where the student chose the whole drawing: none of these has run with a real key. Open each `server/.cache/real-*.svg` in Chrome and look at the picture.
-3. Teach a real passage on the `live` lesson, typed and by voice. Someone who did not write the prompt says which drawings are right.
+3. Teach a real passage on the `live` lesson, typed and by voice. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
 4. Run one confused moment by hand with the real model, on one part. Run another on two parts, and one on the whole drawing. Then run the first again with Wi-Fi off and Chrome restarted.
 5. Record the signs on `/signs` and do the 10 tries in daylight.
 6. Download the notes after a fixed moment and open them in Word: the explanation that worked is under its step. Download a lesson and open it on a second laptop.
@@ -115,7 +116,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 **Not building:** PDF notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
 
-**Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing.
+**Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing. The human also asked for "Fix words".
 
 **Talked about and not built:** filler sounds such as "uhh" shown on the board (the subtitle is cleaned instead), the AI explaining with new text of its own (it may only reuse the lesson's pictures and examples), a teaching mode in English, and notes that a student downloads on their own device.
 
@@ -130,7 +131,8 @@ Nothing is cut automatically. At these times we look at what works and decide to
 2. Code checks the scene. One that passes goes straight to the board as a new step. One that fails is never shown, and the teacher sees why.
 3. `Backspace` takes the drawing off again. With "Ask me first" ticked, the teacher sees each drawing first, and `Enter` sends it to the board.
 4. Every part on the board has a number, and the two buttons are always visible. A third button, "Whole drawing", chooses every part at once.
-5. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file: each step is the teacher's sentence and its drawing, and where a student was confused and then got it right, the explanation that worked is under that step.
+5. A sentence that was heard wrong is corrected with "Fix words", beside the sentence on the teacher's side. "Words only" changes the text and keeps the drawing, with no AI. "Draw again" is one AI call for a new drawing. The step keeps its place. A new drawing starts with no saved explanations, because they showed the old one.
+6. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file: each step is the teacher's sentence and its drawing, and where a student was confused and then got it right, the explanation that worked is under that step.
 
 | Key | What it does |
 | --- | --- |

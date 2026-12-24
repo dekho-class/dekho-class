@@ -104,6 +104,8 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 11. A whole passage can be typed or pasted at once, of any length. Each sentence becomes its own step, one after the other.
 12. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both go into the notes and the lesson file.
 13. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
+14. A sentence that was heard wrong: press "Fix words" beside it, on the teacher's side. Correct it or add to it, then press one of two buttons. "Words only" changes the text and keeps the drawing, with no AI and no internet. "Draw again" (or `Enter`) is one AI call for a new drawing. The step keeps its place in the lesson.
+    If the AI fails or the checks reject the drawing, the step stays as it was and the words stay in the box. A new drawing starts with no saved explanations. With "Ask me first", the class goes back to the step before until `Enter`. The teacher's own picture is never drawn over: only its words change.
 
 **5. Offline, saved fixes and impact**
 
@@ -175,6 +177,7 @@ After this run the drawing prompt was changed so that it uses a library picture 
 ## Not checked yet
 
 - The sorting of sentences has only been run against a stand-in for the AI. What a real model leaves out as classroom talk is not known.
+- "Fix words" has only been run with typed sentences and a stand-in for the AI, not after real speech.
 - Choosing several parts or the whole drawing has only been run with the fake model. The picture questions and the saved fix for such a choice work there. What a real model does with it is not known.
 - The notes with an explanation under a step have been read as a file and their pictures looked at, not opened in Word.
 - The board with its three buttons on a phone has only been looked at in Chrome at a phone's screen size.
