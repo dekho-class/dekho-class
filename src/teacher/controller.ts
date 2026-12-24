@@ -34,6 +34,7 @@ export type TeacherState = {
   override: Omit<BoardState, "showLabels"> | null; // shown instead of the lesson step, only to the student in overrideFor
   overrideFor: string;
   showLabels: boolean;
+  askFirst: boolean;          // the teacher approves each new drawing and each explanation with Enter before the class sees it
   tag: Moment["tag"];
   health: { hasKey: boolean; model: string; callsToday: number } | null; // from the server
   fake: boolean;              // use the fake model instead of Gemini
@@ -52,7 +53,7 @@ export type TeacherState = {
 };
 
 let state: TeacherState = {
-  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true,
+  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true, askFirst: false,
   tag: "rehearsal", health: null, fake: true, draft: null, queue: [], useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
@@ -190,39 +191,72 @@ export async function openFile(file: File) {
   set({ ...fresh, lesson });
 }
 
-// One sentence, spoken or typed, becomes a draft scene for the teacher to approve.
-// A passage is taken one sentence at a time: the next one is drawn when the teacher has decided on this one.
+// A step goes on the board. The teacher's own key brings every student to it. A drawing that arrives by itself
+// leaves a student who is looking back at an earlier step where they are.
+const show = (id: string, everyone = true) => {
+  const stay = (all: Record<string, string>) => everyone ? {} : Object.fromEntries(Object.entries(all).filter(([who]) => who in state.at));
+  return { onBoard: id, at: stay(state.at), taps: stay(state.taps), seen: [...new Set([...state.seen, id])] };
+};
+
+// A draft becomes a step of the lesson, on the board.
+function approve(d: Draft, byKey: boolean) {
+  const s = state, steps = s.lesson.steps, { said, scene, image } = d;
+  const id = crypto.randomUUID().slice(0, 8);
+  const made = { id, said, scene, ...(image ? { image } : {}), approved: true, madeBy: scene ? "ai" as const : "hand" as const, savedFixes: {} };
+  set({ lesson: { ...s.lesson, steps: [...steps, made] }, cursor: steps.length, draft: s.draft === d ? null : s.draft, ...show(id, byKey) });
+}
+
+// Is a sentence being drawn, or waiting for the teacher's key?
+const held = () => !!state.draft && (state.draft.busy || state.askFirst);
+// The next sentence in the line.
+function advance() {
+  if (!held() && state.queue.length && !(state.askFirst && state.running)) submit(state.queue.join("\n"));
+}
+
+// A sentence, spoken or typed, becomes a drawing. It goes straight to the board, or waits for the teacher's key when
+// "Ask me first" is ticked. A passage is taken one sentence at a time. Typed text replaces what is waiting. Speech
+// keeps coming, so it joins the end of the line and nothing that was said is lost.
 let newest = 0;
-export async function submit(text: string) {
-  const [said, ...queue] = sentences(text);
-  if (!said || state.running) return;
-  const mine = ++newest; // a newer sentence replaces an older one that is still being drawn
+export async function submit(text: string, spoken = false) {
+  const all = sentences(text);
+  // With "Ask me first", Enter belongs to the explanation while a student is helped: new sentences wait until that ends.
+  if ((state.askFirst && state.running) || (spoken && held())) return set({ queue: [...state.queue, ...all] });
+  const [said, ...queue] = spoken ? [...state.queue, ...all] : all;
+  if (!said) return;
+  const mine = ++newest; // a newer typed sentence replaces an older one that is still being drawn
   const empty: Draft = { said, heard: null, busy: false, scene: null, image: null, errors: [], warnings: [], note: null, fromCache: false };
   const previous = state.lesson.steps.findLast(x => x.scene)?.scene ?? null;
   set({ draft: { ...empty, busy: true }, queue });
-  let draft: Draft;
+  let draft: Draft, rest: string[] = [];
   try {
     const r = await fetch("/api/draw", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sentence: said, previous, useCache: state.useCache }) });
     const body = await r.json();
     if (!r.ok) throw new Error(body.error);
-    const clean: string = body.caption || said; // the subtitle: the same sentence without repeats and fillers
-    const base = { ...empty, said: clean, heard: clean === said ? null : said };
+    const first: string = body.first ?? said;   // a longer text: this drawing is for its first sentence
+    if (body.rest) rest = [body.rest];
+    const clean: string = body.caption || first; // the subtitle: the same sentence without repeats and fillers
+    const base = { ...empty, said: clean, heard: clean === first ? null : first };
     draft = body.canDraw
-      ? { ...base, scene: body.scene, ...checkScene(said, body.scene), note: body.missing ? `Left out of the drawing, no picture yet: ${body.missing}` : null, fromCache: body.fromCache }
+      ? { ...base, scene: body.scene, ...checkScene(first, body.scene), note: body.missing ? `Left out of the drawing, no picture yet: ${body.missing}` : null, fromCache: body.fromCache }
       : { ...base, note: `No picture yet. Missing: ${body.missing}` };
   } catch (e) {
     draft = { ...empty, note: `The AI did not draw this (${e instanceof Error ? e.message : e}). Try again, or use a prepared step.` };
   }
-  if (mine === newest && state.draft) set({ draft });
   checkHealth();
+  if (mine !== newest || !state.draft) return; // replaced or rejected while it was being drawn
+  set({ draft, queue: [...rest, ...state.queue] });
+  if (state.askFirst) return;                  // it waits for Enter or Backspace
+  // Straight to the board. A sentence with nothing to draw, or a drawing the checks rejected, is not shown:
+  // the teacher sees why, and the lesson goes on.
+  if (draft.scene && !draft.errors.length) approve(draft, false);
+  advance();
 }
 
-// The teacher's own picture or text, with no AI. It is a draft first, like an AI drawing: Enter shows the class.
+// The teacher's own picture or text, with no AI. It goes straight to the board, or waits for Enter with "Ask me first".
 // A picture is made smaller and kept inside the lesson, so it works offline and travels in the lesson file.
 export async function addOwn(text: string, file?: File) {
   const said = text.trim();
-  if (state.running || (!file && !said)) return;
-  ++newest; // it replaces a sentence that is still being drawn
+  if ((state.askFirst && state.running) || (!file && !said)) return;
   let image: string | null = null;
   if (file) {
     const img = new Image();
@@ -234,7 +268,10 @@ export async function addOwn(text: string, file?: File) {
     g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
     image = c.toDataURL("image/jpeg", 0.85);
   }
-  set({ draft: { said, heard: null, busy: false, scene: null, image, errors: [], warnings: [], note: null, fromCache: false } });
+  const own: Draft = { said, heard: null, busy: false, scene: null, image, errors: [], warnings: [], note: null, fromCache: false };
+  if (!state.askFirst) return approve(own, true); // a sentence that is being drawn meanwhile goes on
+  ++newest;                                       // it replaces a sentence that is still being drawn
+  set({ draft: own });
 }
 
 // Chrome speech recognition in Urdu. It needs internet. The typed box does the same job without it.
@@ -247,7 +284,7 @@ export function toggleMic() {
   r.lang = "ur-PK";
   r.continuous = true;
   r.interimResults = false;
-  r.onresult = (e: any) => { const last = e.results[e.results.length - 1]; if (last.isFinal) submit(last[0].transcript); };
+  r.onresult = (e: any) => { const last = e.results[e.results.length - 1]; if (last.isFinal) submit(last[0].transcript, true); };
   r.onerror = (e: any) => { if (e.error !== "no-speech") set({ mic: false, micNote: `Speech failed (${e.error}). Use the typed box.` }); };
   r.onend = () => { // Chrome stops after a silence: keep listening until M is pressed again
     try { if (state.mic) r.start(); } catch { set({ mic: false, micNote: "Speech stopped. Press M to start it again, or use the typed box." }); }
@@ -336,7 +373,8 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
     limits: onStage ? { totalAiMs: LIMITS.totalAiMsStage } : undefined,
     signal: key.signal,
     onLog: line => set({ log: [...state.log, line] }),
-    askTeacher: (fix, note) => new Promise(done => { answerTeacher = done; set({ proposal: { fix, ...note }, override: waiting, now: "Waiting for you." }); }),
+    askTeacher: !before.askFirst ? undefined
+      : (fix, note) => new Promise(done => { answerTeacher = done; set({ proposal: { fix, ...note }, override: waiting, now: "Waiting for you." }); }),
     showFix: async fix => {
       for (const [i, scene] of fix.frames.entries()) {
         if (key.signal.aborted) return;
@@ -358,14 +396,18 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
   const fixed = moment.outcome !== "teacher";
   if (handed && !asked) play("teacher");
   const done = { view: "done" as const };
+  // Steps drawn while this student was helped are kept: only the moment and this step's saved fix are added.
+  const now = state.lesson;
+  const merged = { ...now, moments: [...now.moments, moment], steps: now.steps.map(x => x.id === step.id ? { ...x, savedFixes: lesson.steps[stepIndex].savedFixes } : x) };
   set({
-    lesson, running: false, need: null, now: null, proposal: null, taps: without(state.taps, who),
+    lesson: merged, running: false, need: null, now: null, proposal: null, taps: without(state.taps, who),
     override: handed ? { view: "teacher_coming" } : fixed ? done : null,
     alert: asked ? `${nameOf(who) ?? "A student"} has a question.` : handed ? `The teacher is needed. ${moment.reason}` : null,
     outcome: moment.outcome === "teacher" ? `Handed to the teacher. ${moment.reason}`
       : `Fixed on the ${moment.outcome === "fixed_first" ? "first" : "second"} try: picked the right pictures. Saved for this part.`,
   });
   if (fixed) setTimeout(() => { if (state.override === done) set({ override: null }); }, 2500); // then the lesson is back
+  advance(); // sentences that waited for this to end
 }
 
 export function key(k: string) {
@@ -385,14 +427,12 @@ export function key(k: string) {
   if (k === "m") return toggleMic();
   if (k === "h") return helpNext();
   const steps = s.lesson.steps, step = steps[s.cursor];
-  const show = (id: string) => ({ onBoard: id, at: {}, taps: {}, seen: [...new Set([...s.seen, id])] });
-  if (s.draft) { // an AI drawing, or the teacher's own picture or text, waits for the teacher
-    if (k === "Enter" && !s.draft.busy && !s.draft.errors.length) {
-      const id = crypto.randomUUID().slice(0, 8), { said, scene, image } = s.draft;
-      const made = { id, said, scene, ...(image ? { image } : {}), approved: true, madeBy: scene ? "ai" as const : "hand" as const, savedFixes: {} };
-      set({ lesson: { ...s.lesson, steps: [...steps, made] }, cursor: steps.length, draft: null, ...show(id) });
-    } else if (k !== "Enter") set({ draft: null, queue: k === "Backspace" ? s.queue : [] }); // Backspace rejects it. N and P leave it behind, with the rest of the passage.
-    if (!state.draft && state.queue.length) submit(state.queue.join("\n")); // the next sentence of the passage
+  if (s.draft) { // a drawing, a note about one, or the teacher's own picture or text
+    if (k === "Enter" && !s.draft.busy && !s.draft.errors.length) approve(s.draft, true);
+    // Backspace rejects it, or skips the sentence that is being drawn. With "Ask me first", N and P leave it behind
+    // with the rest of the passage. Without it they only clear a note: what is being drawn goes on.
+    else if (k === "Backspace" || (k !== "Enter" && (s.askFirst || !s.draft.busy))) set({ draft: null, queue: k !== "Backspace" && s.askFirst ? [] : s.queue });
+    advance();
     if (k === "Enter" || k === "Backspace") return;
   }
   if (k === "n" || k === "p") set({ cursor: Math.max(0, Math.min(steps.length - 1, s.cursor + (k === "n" ? 1 : -1))) });
@@ -400,6 +440,8 @@ export function key(k: string) {
   if (k === "Backspace" && step && s.onBoard === step.id) {
     // Off the board. A wrong AI drawing also leaves the lesson, so it never comes back in a replay. So does a picture or text added by mistake.
     const kept = step.madeBy === "ai" || !step.scene ? steps.filter(x => x !== step) : steps;
-    set({ onBoard: null, at: {}, taps: {}, seen: s.seen.filter(x => x !== step.id), lesson: { ...s.lesson, steps: kept }, cursor: Math.min(s.cursor, Math.max(0, kept.length - 1)) });
+    // When the step leaves the lesson, the board goes back to the step the class saw before it.
+    const back = kept === steps ? undefined : steps.slice(0, s.cursor).findLast(x => s.seen.includes(x.id));
+    set({ onBoard: back?.id ?? null, at: {}, taps: {}, seen: s.seen.filter(x => x !== step.id), lesson: { ...s.lesson, steps: kept }, cursor: back ? kept.indexOf(back) : Math.min(s.cursor, Math.max(0, kept.length - 1)) });
   }
 }

@@ -32,7 +32,7 @@ export const declarations = (ways: WayName[]) => [
   },
   {
     name: "propose_fix",
-    description: "Propose one explanation. Code builds and checks it, the teacher approves it, then the pupil sees it and answers two picture questions.",
+    description: "Propose one explanation. Code builds and checks it, the teacher may be asked first, then the pupil sees it and answers two picture questions.",
     parametersJsonSchema: {
       type: "object",
       required: ["why", "mixUp", "way"],

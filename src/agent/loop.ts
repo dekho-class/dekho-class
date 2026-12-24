@@ -14,7 +14,8 @@ export type Deps = {
   lesson: Lesson; stepId: string; itemId: string; allPics: string[];
   input: Moment["input"]; tag: Moment["tag"];
   model: ModelFn; modelName: string;
-  askTeacher: (fix: Fix, note: { why: string; mixUp?: string; saved?: boolean }) => Promise<boolean>; // Enter or Backspace
+  // Enter or Backspace. Left out when the teacher chose not to be asked: the explanation is then shown at once.
+  askTeacher?: (fix: Fix, note: { why: string; mixUp?: string; saved?: boolean }) => Promise<boolean>;
   showFix: (fix: Fix) => Promise<void>;                                            // plays it on the board
   askStudent: (q: Question) => Promise<string>;                                    // the option they picked
   onLog?: (line: LogLine) => void;
@@ -81,15 +82,21 @@ export async function runMoment(d: Deps): Promise<{ moment: Moment; lesson: Less
     return answers;
   };
   const noQuestions: Result = ["teacher", "No new picture questions are left for this part."];
+  // The log always says whether the teacher was asked.
+  const allow = async (fix: Fix, note: { why: string; mixUp?: string; saved?: boolean }, what: string) => {
+    if (!d.askTeacher) { say("code", "not_asked", `${what}: shown without asking the teacher`); return true; }
+    const ok = await wait(d.askTeacher(fix, note));
+    say("teacher", ok ? "approved" : "rejected", what);
+    return ok;
+  };
 
   const run = async (): Promise<Result> => {
     say("code", "start", d.modelName);
     let thisMoment: string | null = null;
 
-    // A saved fix goes first, so no AI is needed. It counts as try 1 and still needs the teacher's key.
+    // A saved fix goes first, so no AI is needed. It counts as try 1.
     if (saved) {
-      const ok = await wait(d.askTeacher(saved.fix, { why: `It worked ${saved.worked} of ${saved.tried} times.`, saved: true }));
-      say("teacher", ok ? "approved" : "rejected", `saved fix: ${saved.fix.way}`);
+      const ok = await allow(saved.fix, { why: `It worked ${saved.worked} of ${saved.tried} times.`, saved: true }, `saved fix: ${saved.fix.way}`);
       ways = ways.filter(w => w !== saved.fix.way);
       if (ok) {
         const answers = await tryFix(saved.fix);
@@ -180,8 +187,7 @@ export async function runMoment(d: Deps): Promise<{ moment: Moment; lesson: Less
 
       const p = args as ProposeArgs;
       say("model", name, `${p.way}, passed checks. Mix-up: ${p.mixUp}`, p.why);
-      const ok = await wait(d.askTeacher(fix!, { why: p.why, mixUp: p.mixUp }));
-      say("teacher", ok ? "approved" : "rejected", p.way);
+      const ok = await allow(fix!, { why: p.why, mixUp: p.mixUp }, p.way);
       ways = ways.filter(w => w !== p.way); // never the same way twice in one moment
       if (!ok) {
         rejected++;

@@ -1,4 +1,4 @@
-// Real AI calls with the key in .env: 9 sentences to draw and 5 confused moments.
+// Real AI calls with the key in .env: 10 sentences to draw and 5 confused moments.
 // It costs money, so it is never part of `npm run check`.
 //   npm run real                                         the model named in .env
 //   npm run real -- claude-haiku-5-5 claude-sonnet-5-6   one run per model, to compare them
@@ -43,6 +43,7 @@ const SENTENCES: { said: string; english: string; want: string[] | null; after?:
   { said: "مقناطیس لوہے کو کھینچتا ہے", english: "A magnet pulls iron", want: ["magnet", "iron_bolt"] },
   { said: "شہد کی مکھی پھول پر بیٹھتی ہے", english: "The bee sits on the flower", want: ["bee", "flower"] },
   { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (we have no elephant)", want: null },
+  { said: "سورج سمندر کے پانی کو گرم کرتا ہے پھر بادل سے بارش گرتی ہے", english: "Speech with no full stop, two sentences: it must draw the first (sun, sea) and leave the rain for the next drawing", want: ["sun", "sea"] },
   { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (we have no chlorophyll: it must draw the rest and say so)", want: ["leaf", "sun"] },
 ];
 
@@ -95,7 +96,7 @@ async function run(model: string | undefined) {
       const has = !!s.want && s.want.every(p => a.scene!.items.some(i => i.pic === p));
       if ((s.want ? has : !!a.missing) && !errors.length) asWanted++;
       say(`    ${took}  ${a.scene.items.map(i => `${i.pic} in ${i.slot}${i.move !== "none" ? ` (${i.move})` : ""} "${i.label}"`).join(", ")}`);
-      say(`          arrows: ${a.scene.arrows.map(x => `${x.from} to ${x.to}`).join(", ") || "none"}   ${has ? "has the wanted pictures" : s.want ? `NOT as wanted: ${s.want.join(", ")}` : a.missing ? "as wanted" : "NOT as wanted: it should say what has no picture"}${a.missing ? `   left out: ${a.missing}` : ""}`);
+      say(`          arrows: ${a.scene.arrows.map(x => `${x.from} to ${x.to}`).join(", ") || "none"}   ${has ? "has the wanted pictures" : s.want ? `NOT as wanted: ${s.want.join(", ")}` : a.missing ? "as wanted" : "NOT as wanted: it should say what has no picture"}${a.missing ? `   left out: ${a.missing}` : ""}${a.rest ? `   drawn next: "${a.rest}"` : ""}`);
       for (const e of errors) say(`          REJECTED by the checks: ${e}`);
       for (const w of warnings) say(`          warning for the teacher: ${w}`);
     } catch (e) {

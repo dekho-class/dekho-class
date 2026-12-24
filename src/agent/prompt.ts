@@ -5,7 +5,7 @@ export const AGENT_PROMPT = `You help one deaf pupil in a class whose teacher do
 The pupil tapped one part of a drawing and said they did not understand it.
 
 GOAL: get the pupil to pick the right pictures for that part, using at most two explanations.
-You decide what to do next. You never speak to the pupil. The teacher approves every explanation.
+You decide what to do next. You never speak to the pupil. The teacher can stop you at any time.
 
 RULES
 - Use only the part ids, steps and examples you are given. Never invent a fact, part or picture.
@@ -34,7 +34,7 @@ export function firstMessage(lesson: Lesson, stepId: string, itemId: string, way
       thisMoment,
       earlierMoments: lesson.moments.filter(m => m.stepId === stepId && m.itemId === itemId).slice(-5).map(m => ({
         outcome: m.outcome,
-        tries: m.tries.map(t => ({ way: t.way, teacher: t.approved ? "approved" : "rejected", right: t.right })),
+        tries: m.tries.map(t => ({ way: t.way, shown: t.approved, right: t.right })), // not shown: the teacher rejected it
         wrongPictures: m.log.map(l => l.result).filter(r => r.includes("wanted")),
       })),
     },

@@ -71,6 +71,9 @@ export function Teacher() {
         <label title="The names under the pictures and the subtitle. Untick it for the test with hearing adults, so they cannot read the answers.">
           <input type="checkbox" checked={s.showLabels} onChange={e => set({ showLabels: e.target.checked })} /> Words on the board
         </label>
+        <label title="Unticked: a new drawing and an explanation go straight to the class, and Backspace takes a drawing off again. Ticked: each one waits for your Enter first.">
+          <input type="checkbox" checked={s.askFirst} onChange={e => set({ askFirst: e.target.checked })} /> Ask me first
+        </label>
         <label title="A fixed script instead of the real model. No key, no internet, no AI, no cost.">
           <input type="checkbox" checked={s.fake || !s.health?.hasKey} disabled={!s.health?.hasKey} onChange={e => set({ fake: e.target.checked })} /> Fake model (no AI)
         </label>
@@ -97,7 +100,7 @@ export function Teacher() {
       ) : d ? (
         <section className="preview">
           <div className="status">
-            {d.busy ? "Drawing…" : d.errors.length ? "The checks rejected this drawing. Press Backspace."
+            {d.busy ? "Drawing… Backspace skips this sentence." : d.errors.length ? "The checks rejected this drawing, so the class does not see it. Press Backspace."
               : `${d.scene ? "New drawing" : d.image ? "Your own picture" : "No drawing: the sentence alone"}. Only you can see it. Enter shows the class, Backspace rejects.`}
             {d.fromCache && " · from cache"}
           </div>
@@ -106,7 +109,7 @@ export function Teacher() {
           {d.scene && <div className="mini"><SceneView scene={d.scene} /></div>}
           {d.image && <img className="mini" src={d.image} alt="" />}
           {d.note && <p className="warn">{d.note}</p>}
-          {s.queue.length > 0 && <div className="status">{s.queue.length} more of this passage: the next one is drawn after Enter or Backspace. N drops the rest.</div>}
+          {s.queue.length > 0 && <div className="status">{s.queue.length} more waiting to be drawn.{s.askFirst && " The next one is drawn after Enter or Backspace. N drops the rest."}</div>}
           {d.errors.map(e => <p key={e} className="bad">Rejected: {e}</p>)}
           {d.warnings.map(w => <p key={w} className="warn">Check: {w}</p>)}
         </section>
@@ -131,7 +134,7 @@ export function Teacher() {
         <button type="button" title="Add the sentence as it is, with no drawing and no AI. It goes into the notes." onClick={() => addOwn(takeText())}>Text only</button>
         <button type="button" title="Add your own picture or diagram, with the sentence in the box as its subtitle. No AI. It goes into the notes." onClick={() => own.current?.click()}>Add picture</button>
         <input ref={own} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) addOwn(takeText(), f); }} />
-        <button type="button" className={s.mic ? "on" : ""} onClick={toggleMic}>{s.mic ? "Listening… (M)" : "Mic (M)"}</button>
+        <button type="button" className={s.mic ? "on" : ""} onClick={toggleMic} title="Speak the lesson in Urdu. Keep talking: every sentence is drawn in turn, and nothing you say is dropped.">{s.mic ? "Listening… (M)" : "Mic (M)"}</button>
         <label title="Reuse the saved drawing for a sentence drawn before. Costs no AI call.">
           <input type="checkbox" checked={s.useCache} onChange={e => set({ useCache: e.target.checked })} /> Cache
         </label>
@@ -142,7 +145,7 @@ export function Teacher() {
       {s.log.length > 0 && <Log lines={s.log} />}
 
       <footer>
-        <kbd>Enter</kbd> show or approve · <kbd>Backspace</kbd> remove or reject · <kbd>N</kbd> / <kbd>P</kbd> next or previous step · <kbd>T</kbd> teacher takes over · <kbd>M</kbd> microphone · <kbd>H</kbd> help the next student
+        <kbd>Enter</kbd> show a step · <kbd>Backspace</kbd> take it off · <kbd>N</kbd> / <kbd>P</kbd> next or previous step · <kbd>T</kbd> teacher takes over · <kbd>M</kbd> microphone · <kbd>H</kbd> help the next student
       </footer>
     </div>
   );

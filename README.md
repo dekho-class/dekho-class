@@ -1,6 +1,6 @@
 # Dekho Class
 
-The teacher approves a drawing, a deaf student taps the part they did not understand, an AI agent explains it again and checks with picture questions, and the app counts the result.
+The teacher speaks, the app draws each sentence on the board, a deaf student taps the part they did not understand, an AI agent explains it again and checks with picture questions, and the app counts the result. The teacher can take any drawing off again, or tick "Ask me first" to approve each drawing and explanation before the class sees it.
 
 This is a prototype. No deaf person has used it yet.
 
@@ -31,8 +31,8 @@ Open `http://localhost:3000/stage`. The board is on the left for the student, th
 
 | Key | What it does |
 | --- | --- |
-| `Enter` | Show the step to the class, or approve what the AI proposes |
-| `Backspace` | Take the step off the board, or reject what the AI proposes |
+| `Enter` | Show the step to the class. With "Ask me first": approve a new drawing or an explanation |
+| `Backspace` | Take the step off the board. A drawing made from a sentence also leaves the lesson, and the board goes back to the step before. While a sentence is being drawn: skip it. With "Ask me first": reject |
 | `N` / `P` | Next or previous step, in the teacher's preview only |
 | `T` | The teacher takes over. The agent stops at once |
 | `M` | Microphone on or off |
@@ -74,7 +74,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 2. Show step 2. The line beside the two buttons on the board always says what to do next, in Urdu and English.
 3. Press "I don't understand" before choosing a part. Nothing starts: the line shakes and asks for a part.
 4. Click part 2, then "I don't understand". Answer the picture question on the board.
-5. The teacher's side says "Your turn" and shows what is proposed. The board says "Please wait". Press `Enter`.
+5. The explanation plays at once, with no key from the teacher. The log says "not_asked". Tick "Ask me first" to change that: the teacher's side then says "Your turn" and shows what is proposed, the board says "Please wait", and `Enter` approves.
 6. The board plays the explanation, then asks two picture questions. A yellow strip at the top names the kind of explanation and counts its pictures.
 7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
 8. Start again and press `T` at any time. The agent stops.
@@ -89,12 +89,14 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 
 1. Choose the lesson `live`.
 2. Type one Urdu sentence in the box and press `Enter`, or press `M` and say it.
-3. The drawing appears for the teacher only. `Enter` shows the class, `Backspace` rejects.
-4. The same AI call cleans the sentence for the subtitle: repeated words and filler sounds are taken out. The teacher sees both versions before approving. A version that adds words is not used.
-5. When one thing in the sentence has no picture, the AI draws the rest and the teacher sees "Left out of the drawing, no picture yet: …". When nothing can be drawn it says "No picture yet", and `Enter` then shows the sentence alone, in large words.
-6. A whole passage can be typed or pasted at once. Each sentence becomes its own step: the next one is drawn after `Enter` or `Backspace` on the one before, and `N` drops the rest.
-7. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both wait for `Enter` like a drawing, and both go into the notes and the lesson file.
-8. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
+3. The drawing goes straight to the board, as a new step of the lesson. `Backspace` takes it off again. A drawing that fails the checks is never shown: the teacher sees why.
+4. Tick "Ask me first" and the drawing appears for the teacher only: `Enter` shows the class, `Backspace` rejects. The same switch makes each explanation wait for `Enter`.
+5. The same AI call cleans the sentence for the subtitle: repeated words and filler sounds are taken out. A version that adds words is not used.
+6. Speech is never dropped. Keep talking: each sentence waits in a line and is drawn in turn. Speech has no full stops, so the AI takes the first sentence of a longer stretch and the rest is drawn next.
+7. A sentence with nothing to draw is not shown. The teacher sees "No picture yet", and `Enter` shows the sentence alone, in large words.
+8. A whole passage can be typed or pasted at once, of any length. Each sentence becomes its own step, one after the other.
+9. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both go into the notes and the lesson file.
+10. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
 
 **5. Offline, saved fixes and impact**
 
@@ -147,7 +149,8 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
 - The Urdu on the board buttons, the strip at the top and the question screens needs a check by an Urdu reader.
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
-- Drawing the rest of a sentence when one picture is missing has only been run against the stand-in. `npm run real` now has a sentence for it.
+- Drawing the rest of a sentence when one picture is missing, and taking the first sentence of a longer stretch of speech, have only been run against the stand-in. `npm run real` has a sentence for each.
+- Speech going into the line has been run with a fake microphone, not with a real one.
 - The notes file passes a check against the Word file format and opens in LibreOffice. Nobody has opened it in Word itself yet. It asks for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font.
 
 ## Limits

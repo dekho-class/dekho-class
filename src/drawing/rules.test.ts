@@ -54,4 +54,7 @@ test("a passage is taken one sentence at a time", () => {
   expect(sentences("سورج پتے کو روشنی دیتا ہے۔پتا خوراک بناتا ہے؟ ۔ \n\n درخت بڑا ہوتا ہے")).toEqual(["سورج پتے کو روشنی دیتا ہے۔", "پتا خوراک بناتا ہے؟", "درخت بڑا ہوتا ہے"]);
   expect(sentences("Water boils at 99.5 degrees. Then it rises!  Why?")).toEqual(["Water boils at 99.5 degrees.", "Then it rises!", "Why?"]);
   expect(sentences("  ۔ ")).toEqual([]);
+  const long = sentences(Array(700).fill("پانی").join(" ")); // 3499 characters of speech with no full stop
+  expect(long.map(s => s.length <= 1800)).toEqual([true, true]);
+  expect(long.join(" ").split(" ")).toHaveLength(700);
 });
