@@ -1,4 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
+import { createSocket } from "node:dgram";
 import type { IncomingMessage, Server } from "node:http";
 import { networkInterfaces } from "node:os";
 import QR from "qrcode";
@@ -11,10 +12,20 @@ type Room = { code: string; members: Map<string, Member> };
 const MAX_STUDENTS = 40;
 const WRONG_PER_MINUTE = 30;
 
-// Home and school networks first. A laptop can have several addresses, so all of them are shown.
-const addresses = () => Object.values(networkInterfaces()).flat()
-  .filter(a => a && a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254.")).map(a => a!.address)
-  .sort((a, b) => Number(b.startsWith("192.168.")) - Number(a.startsWith("192.168.")));
+// A laptop can have several addresses: Wi-Fi, a VPN, virtual machines. All of them are shown, and the QR code holds the
+// first. So the one that a phone can reach comes first: this laptop's own Windows hotspot (always 192.168.137.1), then
+// the network that this laptop itself is on.
+export const phonesFirst = (all: string[], main: string) => {
+  const rank = (a: string) => (a === "192.168.137.1" ? 0 : a === main ? 1 : a.startsWith("192.168.") ? 2 : 3);
+  return [...all].sort((a, b) => rank(a) - rank(b));
+};
+// The address this laptop would use to reach another network. Nothing is sent: the system only looks up the way.
+const mainAddress = () => new Promise<string>(done => {
+  const s = createSocket("udp4");
+  s.connect(9, "192.0.2.1", () => { let a = ""; try { a = s.address().address; } catch { /* on no network */ } s.close(); done(a); });
+});
+const addresses = async () => phonesFirst(Object.values(networkInterfaces()).flat()
+  .filter(a => a && a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254.")).map(a => a!.address), await mainAddress());
 
 export function createClassroom(isTeacher: (cookie?: string) => boolean) {
   let room: Room | null = null;
@@ -26,7 +37,7 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean) {
   async function tellTeacher() {
     if (!room) return send(teacher, { t: "class", info: null });
     const { code, members } = room;
-    const links = addresses().map(a => `http://${a}:${STUDENT_PORT}/join`);
+    const links = (await addresses()).map(a => `http://${a}:${STUDENT_PORT}/join`);
     const qr = links[0] ? await QR.toString(`${links[0]}?code=${code}`, { type: "svg", margin: 1 }) : "";
     if (room?.code !== code) return; // the class changed while the QR code was drawn
     const students = [...members.values()].map(({ id, name, status, online }) => ({ id, name, status, online }));

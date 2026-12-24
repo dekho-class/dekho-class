@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { WebSocket } from "ws";
-import { createClassroom } from "./classroom.ts";
+import { createClassroom, phonesFirst } from "./classroom.ts";
 
 let a: Server, b: Server, sockets: WebSocket[] = [];
 const port = (s: Server) => (s.address() as AddressInfo).port;
@@ -101,4 +101,12 @@ test("a refresh keeps the place, and a removed student is out", async () => {
   const third = await student();
   third.send({ t: "rejoin", token: ali.token });
   await third.until(m => m.status === "out");
+});
+
+test("the QR code holds the address a phone can reach, not one of a virtual machine or a VPN", () => {
+  const all = ["26.122.62.246", "172.22.16.1", "192.168.56.1", "192.168.1.4"]; // a real laptop: VPN, WSL, a virtual machine, Wi-Fi
+  expect(phonesFirst(all, "192.168.1.4")[0]).toBe("192.168.1.4");
+  expect(phonesFirst(["10.0.0.7", ...all], "10.0.0.7")[0]).toBe("10.0.0.7");           // a school network
+  expect(phonesFirst([...all, "192.168.137.1"], "192.168.1.4")[0]).toBe("192.168.137.1"); // this laptop's own hotspot
+  expect(phonesFirst(all, "").slice(2)).toEqual(["26.122.62.246", "172.22.16.1"]);        // on no network: as before
 });
