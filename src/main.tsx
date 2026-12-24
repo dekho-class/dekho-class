@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/noto-nastaliq-urdu";
+import "@fontsource/noto-nastaliq-urdu/700.css";
 import "./style.css";
 import { Board } from "./board/Board";
 import { Impact } from "./impact/Impact";
 import { Student } from "./student/Student";
-import { Teacher } from "./teacher/Teacher";
+import { openStudent, Teacher } from "./teacher/Teacher";
 import { forwardKeys } from "./teacher/keys";
 
 // The projector copies the laptop: board on the left for the student, teacher on the right.
@@ -14,14 +15,17 @@ function Stage() {
   return <div className="stage"><iframe src="/board" title="Board" /><iframe src="/teacher?stage" title="Teacher" /></div>;
 }
 
+// The first page. Demo: both screens on one display. Or each screen in its own window or on its own device.
 function Home() {
   return (
-    <div className="home">
+    <main className="home side">
       <h1>Dekho Class</h1>
-      <a href="/teacher"><b>Teacher</b>Teach, approve drawings, start a class</a>
-      <a href="/join"><b><span className="ur">طالب علم</span> Student</b>Join a class with a code</a>
-      <a href="/stage"><b>One laptop</b>Board and teacher side by side. No sign in</a>
-    </div>
+      <a className="key demo" href="/stage"><b>Demo</b><small>Student on the left, teacher on the right. No sign in</small></a>
+      <h2>Separate screens</h2>
+      <a className="quiet" href="/teacher"><b>Teacher <span className="ur">استاد</span></b><small>Teach, and start a class</small></a>
+      <button className="quiet" onClick={openStudent}><b>Student screen <span className="ur">طالب علم</span></b><small>On this laptop, in its own window</small></button>
+      <p><a href="/join">Join a class from your own device, with a code</a></p>
+    </main>
   );
 }
 

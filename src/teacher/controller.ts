@@ -1,4 +1,4 @@
-import { notesFile } from "./notes";
+import { notesFile, save } from "./notes";
 import { fakeModel } from "../agent/fakeModel";
 import { runMoment, type ModelFn } from "../agent/loop";
 import { PICTURES } from "../drawing/pictures";
@@ -91,11 +91,12 @@ function boardState(who: string): BoardState {
   const stepId = line[waiting]?.stepId ?? placeOf(who);
   const shown = lesson.steps.filter(x => seen.includes(x.id));
   const nav = { n: shown.findIndex(x => x.id === stepId) + 1, of: shown.length };
-  if (override && overrideFor === who) return { ...override, nav, showLabels };
+  const about = { id: lesson.id, title: lesson.title };
+  if (override && overrideFor === who) return { ...override, lesson: about, nav, showLabels };
   const step = lesson.steps.find(x => x.id === stepId);
-  if (!step) return { view: "blank", showLabels };
+  if (!step) return { view: "blank", lesson: about, showLabels };
   // No drawing: the teacher's own picture, or the sentence alone.
-  const common = { stepId: step.id, image: step.image, said: step.said, nav, showLabels };
+  const common = { lesson: about, stepId: step.id, image: step.image, said: step.said, nav, showLabels };
   const scene = (highlight?: string) => (step.scene ? { ...step.scene, highlight } : undefined);
   if (waiting >= 0) return { ...common, view: "thinking", scene: scene(line[waiting].itemId || undefined), place: waiting + 1 };
   return { ...common, view: "scene", scene: scene(taps[who]), ack: taps[who] ? "seen" : undefined };
@@ -194,14 +195,6 @@ export function downloadLesson() {
 export function downloadNotes() {
   const lesson = state.lesson;
   notesFile(lesson).then(file => save(file, `${lesson.id}-notes.docx`), e => set({ alert: `The notes could not be made. ${e instanceof Error ? e.message : e}` }));
-}
-
-function save(file: Blob, name: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(file);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
 // "Open lesson": a file made by "Download lesson" on any laptop. No internet is used.
@@ -528,7 +521,7 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
       for (const [i, scene] of fix.frames.entries()) {
         if (key.signal.aborted) return;
         const said = frameSaid(before.lesson, step.id, fix, i);
-        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, said, explain: { way: fix.way, n: i + 1, of: fix.frames.length } }, now: `${who === HERE ? "The class" : "The student"} is watching the explanation.` });
+        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, fitTo: fix.way === "smaller_steps" ? step.scene! : undefined, said, explain: { way: fix.way, n: i + 1, of: fix.frames.length } }, now: `${who === HERE ? "The class" : "The student"} is watching the explanation.` });
         await sleep(fix.slow ? 7500 : 4500);
       }
     },

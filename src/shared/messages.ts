@@ -3,6 +3,7 @@ import type { Question } from "./checks";
 
 // One BroadcastChannel named "dekho". The teacher window owns all state. The board only draws it and sends events.
 export type BoardState = {
+  lesson?: { id: string; title: string }; // which lesson this is, for the name at the top and the notes
   view: "blank" | "scene" | "question" | "thinking" | "teacher_coming" | "done"; // done: fixed, shown for a moment
   stepId?: string;
   scene?: Scene;
@@ -10,6 +11,7 @@ export type BoardState = {
   said?: string;                      // the teacher's sentence for what is on the board: the subtitle
   nav?: { n: number; of: number };    // step n of the steps the class has been shown: the student may look back at them
   slow?: boolean;
+  fitTo?: Scene;                      // size the drawing for this scene, so parts stay in place while it is built up
   explain?: { way: Fix["way"]; n: number; of: number }; // an explanation is playing, picture n of `of`: watch, do not tap
   question?: Question;
   stepScenes?: Record<string, Scene>; // thumbnails for next/before questions

@@ -125,6 +125,15 @@ async function drawing(scene: Scene, mark = false): Promise<string> {
   return "data:image/svg+xml," + encodeURIComponent(svg.replace("<svg ", `<svg width="1200" height="900" `).replace("<defs>", STYLE + "<defs>"));
 }
 
+// Hands a file to the browser's own download.
+export function save(file: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
 export async function notesFile(lesson: Lesson): Promise<Blob> {
   const steps: NoteStep[] = [];
   for (const s of lesson.steps) {

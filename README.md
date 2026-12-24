@@ -22,9 +22,16 @@ Put one key in `.env`: a Gemini key (`GEMINI_API_KEY`), or a Claude key (`ANTHRO
 npm start
 ```
 
-Open `http://localhost:3000/stage`. The board is on the left for the student, the teacher is on the right.
+Open `http://localhost:3000` and choose:
 
-With a Claude key there are two models, and the header shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
+- **Demo** (`/stage`): both screens side by side. The board is on the left for the student, the teacher is on the right.
+- **Separate screens**: the teacher in one tab (`/teacher`), the student screen in its own window (`/board`), on the same laptop. "Open student screen" on the teacher's page does the same.
+
+"Lesson files and settings" on the teacher's side switches between the two. The switch keeps the lesson, and the board starts empty again.
+
+The colours are peacock (the frame), marigold (press this, or look here), brick (call the teacher) and leaf (a right answer). They are at the top of `src/style.css`. The Latin font is Atkinson Hyperlegible Next, under the SIL Open Font License (`src/fonts/LICENSE-atkinson.txt`). The button icons are from Tabler Icons (MIT).
+
+With a Claude key there are two models, and "Lesson files and settings" shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
 
 - `npm run dev` runs the app with live reload.
 - `npm run check` runs the type check and the tests. Run it before each commit.
@@ -82,7 +89,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
    For part 2 of step 2 (the vapour) the first explanation is an everyday example: a teapot with vapour rising, with its own sentence, then the step itself. The lesson file has two examples for the vapour and one of them also for the sun. A part with no example in the lesson file is never offered this way.
 7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
 8. Start again and press `T` at any time. The agent stops.
-9. "I have a question" works at any time, also in the middle of a moment and on a picture question (top right). It opens a box at the top of the board. The student may write the question there, in any language, or leave it empty. "Call the teacher" sends it: the agent stops and the teacher's side shows the words, with no AI. "Close" sends nothing. Any key gives the board back.
+9. "I have a question" works at any time, also in the middle of a moment and on a picture question. It opens a box at the top of the board. The student may write the question there, in any language, or leave it empty. "Call the teacher" sends it: the agent stops and the teacher's side shows the words, with no AI. "Close" sends nothing. Any key gives the board back.
    The words are shown on the teacher's side only while the question is open. They are not saved and not sent to the AI. On the class board everyone can see what is being written; on a student's own device only that student can.
 
 **3. The agent with a real model**

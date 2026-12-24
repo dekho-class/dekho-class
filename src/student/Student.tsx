@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Board, type Link } from "../board/Board";
+import { Icon } from "../shared/Icon";
 import { STUDENT_PORT, type FromStudent, type JoinStatus, type ToStudent } from "../shared/classroom";
 import type { BoardState } from "../shared/messages";
 
@@ -58,7 +59,7 @@ export function Student() {
     </div>
   );
   if (status === "waiting") return (
-    <div className="board center"><div className="huge">⏳</div><p className="ur big">استاد کا انتظار کریں</p><p>Waiting for the teacher to let you in</p></div>
+    <div className="board notice wait"><Icon name="clock" /><p className="ur big">استاد کا انتظار کریں</p><p>Waiting for the teacher to let you in</p></div>
   );
   const text = TEXT[status as JoinStatus];
   return (
@@ -70,7 +71,7 @@ export function Student() {
       <h1>Dekho Class</h1>
       <label><span className="ur">نام</span> Name or nickname<input name="name" type="text" maxLength={30} required autoComplete="off" /></label>
       <label><span className="ur">کلاس کا کوڈ</span> Class code<input name="code" type="text" inputMode="numeric" maxLength={4} required autoComplete="off" defaultValue={new URLSearchParams(location.search).get("code") ?? ""} /></label>
-      <button className="go" disabled={!online}><span className="ur">شامل ہوں</span> Join</button>
+      <button className="key" disabled={!online}><span className="ur">شامل ہوں</span> Join</button>
       {text && <p className="bad"><span className="ur">{text[0]}</span><br />{text[1]}</p>}
       {!online && <p className="warn">Connecting…</p>}
       <p className="status">Your name is shown to the teacher during this class. It is not saved.</p>
