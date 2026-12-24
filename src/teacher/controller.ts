@@ -251,7 +251,8 @@ export async function submit(text: string, spoken = false) {
   if (state.askFirst) return;                  // it waits for Enter or Backspace
   // Straight to the board. A sentence with nothing to draw, or a drawing the checks rejected, is not shown:
   // the teacher sees why, and the lesson goes on.
-  if (draft.scene && !draft.errors.length) { approve(draft, false); set({ notice: draft.note }); }
+  // The warnings from the checks stay under the drawing, as they would have been shown before an approval.
+  if (draft.scene && !draft.errors.length) { approve(draft, false); set({ notice: [...draft.warnings.map(w => `Check: ${w}`), draft.note].filter(Boolean).join(" ") || null }); }
   advance();
 }
 

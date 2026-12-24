@@ -92,7 +92,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 
 1. Choose the lesson `live`.
 2. Type one Urdu sentence in the box and press `Enter`, or press `M` and say it.
-3. The drawing goes straight to the board, as a new step of the lesson. `Backspace` takes it off again. A drawing that fails the checks is never shown: the teacher sees why.
+3. The drawing goes straight to the board, as a new step of the lesson. `Backspace` takes it off again. A drawing that fails the checks is never shown: the teacher sees why. A drawing the checks are unsure about is shown, with a line that starts "Check:" under it on the teacher's side, for example when the sentence says "not".
 4. Tick "Ask me first" and the drawing appears for the teacher only: `Enter` shows the class, `Backspace` rejects. The same switch makes each explanation wait for `Enter`.
 5. The same AI call cleans the sentence for the subtitle: repeated words and filler sounds are taken out. A version that adds words is not used.
 6. Speech is never dropped. Keep talking: each sentence waits in a line and is drawn in turn. Speech has no full stops, so the AI takes the first sentence of a longer stretch and the rest is drawn next.
@@ -135,6 +135,13 @@ Each new picture is also saved beside the report, as `server/.cache/real-<name>.
 
 To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-6`. To change the cap: `npm run real -- cap=3`. A person must still look at the drawings on the board (test 4).
 
+**8. Notes as a Word file**
+
+1. Choose a lesson and click "Download notes". Chrome saves a file such as `water-cycle-notes.docx`. It works with Wi-Fi off.
+2. Open it in Word. Each step has the teacher's sentence, its drawing with numbered parts, and the names of the parts.
+3. A picture the teacher added is in the notes at its own shape. A step with no picture has its sentence only.
+4. The file can be edited and printed like any Word file.
+
 **9. The class's own signs**
 
 1. Open `http://localhost:3000/signs` on the teacher's laptop and allow the camera. Orange dots follow the hand. It works with Wi-Fi off.
@@ -146,13 +153,6 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 7. Before a pass nothing listens, and the camera stays off. The two buttons always work. On a student's own device there are no signs, only the buttons: a browser gives the camera to a page on the laptop itself, not to a page reached over the class Wi-Fi.
 
 These are the class's own signs. They are not Pakistan Sign Language.
-
-**8. Notes as a Word file**
-
-1. Choose a lesson and click "Download notes". Chrome saves a file such as `water-cycle-notes.docx`. It works with Wi-Fi off.
-2. Open it in Word. Each step has the teacher's sentence, its drawing with numbered parts, and the names of the parts.
-3. A picture the teacher added is in the notes at its own shape. A step with no picture has its sentence only.
-4. The file can be edited and printed like any Word file.
 
 ## Not built yet
 
