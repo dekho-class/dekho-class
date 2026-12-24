@@ -136,7 +136,7 @@ kbd { margin-left: 8px; font: 14px/1 var(--latin); opacity: .85; }
 .told { flex: 1; min-height: 0; overflow-y: auto; }
 .told h2 { margin: 0 0 4px; display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 400; color: var(--pale); }
 .told small { font: 17px var(--latin); }
-.sub { margin: 0; padding: 0 6px; font-size: 30px; font-weight: 700; line-height: 2.3; }
+.sub { margin: 0; padding: 0 6px 10px; font-size: 30px; font-weight: 700; line-height: 2.3; }
 .sub.tap { cursor: pointer; }
 .sub .word { padding: 0 4px; border-radius: 8px; }
 .sub.tap .word { text-decoration: underline dotted 3px; text-underline-offset: 14px; text-decoration-color: var(--pale); }
@@ -339,9 +339,10 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
   .board { flex-direction: column; }
   .lesson { flex: 1; min-height: 0; padding: 12px 14px; gap: 10px; }
   .board .side { flex: none; padding: 8px 14px 16px; gap: 6px; }
-  .told { flex: none; max-height: 110px; }
+  .told { flex: none; max-height: 116px; }
   .told h2 { display: none; }
   .sub { font-size: 23px; line-height: 2.1; text-align: center; }
+  .sub.tap .word { text-underline-offset: 10px; }
   .press { flex-direction: row; flex-wrap: wrap; gap: 8px 12px; }
   .ack { flex-basis: 100%; margin: 0; font-size: 19px; line-height: 1.2; display: flex; align-items: baseline; justify-content: space-between; flex-direction: row-reverse; gap: 12px; }
   .help { flex: 1; width: auto; min-width: 0; min-height: 78px; padding: 0 14px 4px; gap: 8px; }
