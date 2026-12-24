@@ -1,4 +1,4 @@
-import type { Lesson, Scene } from "./contract";
+import type { Fix, Lesson, Scene } from "./contract";
 
 export type Question = {
   id: string;
@@ -38,6 +38,15 @@ export function questionsFor(lesson: Lesson, stepId: string, itemId: string, all
   const others = steps[i].scene!.items.filter(x => x.id !== itemId).map(x => gap(i, x.id));
   const nearby = [i + 1, i - 1].flatMap(n => (steps[n]?.scene?.items ?? []).map(x => gap(n, x.id)));
   return [gap(i, itemId), order("next"), order("before"), ...others, ...nearby].filter((q): q is Question => !!q);
+}
+
+// The sentence under picture i of an explanation, on the board and in the notes. It is always one the teacher gave:
+// this step's on the last picture, the example's or the step before's on its own picture.
+export function frameSaid(lesson: Lesson, stepId: string, fix: Fix, i: number): string | undefined {
+  const at = lesson.steps.findIndex(s => s.id === stepId);
+  if (i === fix.frames.length - 1) return lesson.steps[at]?.said;
+  if (fix.example) return lesson.examples.find(e => e.id === fix.example)?.said;
+  if (fix.way === "go_back_one_step") return lesson.steps.slice(0, at).findLast(s => s.approved && s.scene)?.said;
 }
 
 // Two unused questions per try. "Fixed" needs both right. used = ids already asked in this moment, probe included.

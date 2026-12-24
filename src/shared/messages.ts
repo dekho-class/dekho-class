@@ -17,6 +17,14 @@ export type BoardState = {
   place?: number;                     // this student's place in the line for help
   ack?: "seen" | "not_sure";          // the board always answers a tap or sign
 };
+// The kinds of explanation, named on the board while one plays, and in the notes. Urdu, then English.
+export const HOW: Record<Fix["way"], [string, string]> = {
+  replay_slower: ["دوبارہ، آہستہ آہستہ", "Again, slowly"],
+  go_back_one_step: ["ایک قدم پیچھے سے", "From one step back"],
+  smaller_steps: ["تھوڑا تھوڑا کر کے", "Bit by bit"],
+  everyday_example: ["روزمرہ کی مثال", "An everyday example"],
+};
+
 export type Msg =
   | { t: "hello" }                                                   // board opened, please send state
   | { t: "state"; state: BoardState }                                // teacher -> board

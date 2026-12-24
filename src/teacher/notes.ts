@@ -1,9 +1,12 @@
 // "Download notes": the lesson as a Word file (.docx). Each step is the teacher's sentence, its drawing,
-// and the names of the numbered parts. It is made on this laptop: no internet and no library.
+// and the names of the numbered parts. Under a step where a student was confused and then picked the right
+// pictures, the explanation that worked is added. It is made on this laptop: no internet and no library.
 import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { frameSaid } from "../shared/checks";
 import type { Lesson, Scene } from "../shared/contract";
+import { HOW } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
 
@@ -48,25 +51,32 @@ const XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
 const para = (inside: string, props = "") => `<w:p><w:pPr>${props}</w:pPr>${inside}</w:p>`;
 const text = (s: string, size: number) =>
   `<w:r><w:rPr><w:rFonts w:cs="Urdu Typesetting"/><w:sz w:val="${size}"/><w:szCs w:val="${size}"/><w:rtl/></w:rPr><w:t xml:space="preserve">${esc(s)}</w:t></w:r>`;
-// A picture 12 cm wide, or 14 cm high when it is a tall one (360000 units to the cm). shape = height / width.
-const picture = (n: number, shape: number) => {
-  const cx = Math.round(Math.min(4320000, 5040000 / shape)), cy = Math.round(cx * shape);
-  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Step ${n}"/>`
-  + `<a:graphic xmlns:a="${A}"><a:graphicData uri="${PIC}"><pic:pic xmlns:pic="${PIC}"><pic:nvPicPr><pic:cNvPr id="${n}" name="step${n}.png"/><pic:cNvPicPr/></pic:nvPicPr>`
+// Picture n of the file, 12 cm wide unless `wide` says otherwise, or 14 cm high when it is a tall one
+// (360000 units to the cm). shape = height / width.
+const picture = (n: number, shape: number, wide = 4320000) => {
+  const cx = Math.round(Math.min(wide, 5040000 / shape)), cy = Math.round(cx * shape);
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Picture ${n}"/>`
+  + `<a:graphic xmlns:a="${A}"><a:graphicData uri="${PIC}"><pic:pic xmlns:pic="${PIC}"><pic:nvPicPr><pic:cNvPr id="${n}" name="p${n}.png"/><pic:cNvPicPr/></pic:nvPicPr>`
   + `<pic:blipFill><a:blip r:embed="rId${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>`
   + `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>`
   + `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 };
 
 // png: the drawing or the teacher's own picture, or null for a sentence alone. shape: its height / width, 0.75 for a drawing.
-export type NoteStep = { said: string; labels: string[]; png: Uint8Array | null; shape?: number };
+// again: the explanations that worked on this step. Each has a line that names the part and the kind of explanation,
+// and the pictures it showed before the step's own drawing, with the sentence shown under each.
+export type NoteStep = { said: string; labels: string[]; png: Uint8Array | null; shape?: number; again?: { title: string; frames: { said?: string; png: Uint8Array }[] }[] };
 
 // The .docx file itself, from the title and the steps.
 export function docx(title: string, steps: NoteStep[]): Uint8Array {
+  const pngs: Uint8Array[] = []; // every picture of the file, in the order they appear
+  const pic = (png: Uint8Array, shape: number, wide?: number) => picture(pngs.push(png), shape, wide);
   const body = steps.map((s, i) =>
     para(text(`${i + 1}. ${s.said}`, 36), `<w:keepNext/><w:bidi/><w:spacing w:before="360"/>`)
-    + (s.png ? para(picture(i + 1, s.shape ?? 0.75), `<w:keepNext/><w:jc w:val="center"/>`) : "")
-    + (s.labels.length ? para(text(s.labels.map((l, n) => `${n + 1}  ${l}`).join("      "), 28), `<w:bidi/><w:jc w:val="center"/>`) : ""),
+    + (s.png ? para(pic(s.png, s.shape ?? 0.75), `<w:keepNext/><w:jc w:val="center"/>`) : "")
+    + (s.labels.length ? para(text(s.labels.map((l, n) => `${n + 1}  ${l}`).join("      "), 28), `<w:bidi/><w:jc w:val="center"/>`) : "")
+    + (s.again ?? []).map(a => para(text(a.title, 28), `<w:keepNext/><w:bidi/><w:spacing w:before="240"/>`)
+      + a.frames.map(f => para(pic(f.png, 0.75, 2880000), `<w:keepNext/><w:jc w:val="center"/>`) + (f.said ? para(text(f.said, 28), `<w:bidi/><w:jc w:val="center"/>`) : "")).join("")).join(""),
   ).join("");
   const doc = `${XML}<w:document xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">`
     + `<w:body>${para(text(title, 56), `<w:bidi/><w:jc w:val="center"/>`)}${body}`
@@ -80,13 +90,13 @@ export function docx(title: string, steps: NoteStep[]): Uint8Array {
       + `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`),
     file("_rels/.rels", rels(`<Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/>`)),
     file("word/document.xml", doc),
-    file("word/_rels/document.xml.rels", rels(steps.map((s, i) => s.png ? `<Relationship Id="rId${i + 1}" Type="${R}/image" Target="media/step${i + 1}.png"/>` : "").join(""))),
-    ...steps.flatMap((s, i): [string, Uint8Array][] => s.png ? [[`word/media/step${i + 1}.png`, s.png]] : []),
+    file("word/_rels/document.xml.rels", rels(pngs.map((_, n) => `<Relationship Id="rId${n + 1}" Type="${R}/image" Target="media/p${n + 1}.png"/>`).join(""))),
+    ...pngs.map((p, n): [string, Uint8Array] => [`word/media/p${n + 1}.png`, p]),
   ]);
 }
 
 // The few rules of style.css that a drawing needs when it stands alone as a picture.
-const STYLE = `<style>.cell{fill:none}.arrow{stroke:#111;stroke-width:3;stroke-linecap:round}.num{fill:#fff;font:bold 15px sans-serif;text-anchor:middle}</style>`;
+const STYLE = `<style>.cell{fill:none}.hl{fill:#ffe066}.arrow{stroke:#111;stroke-width:3;stroke-linecap:round}.num{fill:#fff;font:bold 15px sans-serif;text-anchor:middle}</style>`;
 const dataUrl = (b: Blob) => new Promise<string>(done => { const r = new FileReader(); r.onload = () => done(r.result as string); r.readAsDataURL(b); });
 
 // Any picture as PNG bytes on white, with its shape (height / width).
@@ -102,9 +112,10 @@ async function toPng(src: string): Promise<[Uint8Array, number]> {
 }
 
 // One drawing as a picture: the same SceneView as the board, without the labels (they are text in the notes).
-async function drawing(scene: Scene): Promise<string> {
+// mark: keep the part that is lit, for a picture of an explanation.
+async function drawing(scene: Scene, mark = false): Promise<string> {
   const host = document.createElement("div"), root = createRoot(host);
-  flushSync(() => root.render(createElement(SceneView, { scene: { ...scene, highlight: undefined }, showLabels: false })));
+  flushSync(() => root.render(createElement(SceneView, { scene: { ...scene, highlight: mark ? scene.highlight : undefined }, showLabels: false })));
   let svg = new XMLSerializer().serializeToString(host.firstElementChild!);
   root.unmount();
   for (const file of new Set(scene.items.filter(it => !it.src).map(it => PICTURES[it.pic].file))) { // a picture drawn as an image cannot fetch others: put them inside
@@ -118,7 +129,16 @@ export async function notesFile(lesson: Lesson): Promise<Blob> {
   const steps: NoteStep[] = [];
   for (const s of lesson.steps) {
     const [png, shape] = s.scene ? await toPng(await drawing(s.scene)) : s.image ? await toPng(s.image) : [null];
-    steps.push({ said: s.said, labels: s.scene?.items.map(it => it.label) ?? [], png, shape });
+    const again: NonNullable<NoteStep["again"]> = [];
+    for (const [itemId, saved] of Object.entries(s.savedFixes)) {
+      const n = s.scene?.items.findIndex(it => it.id === itemId) ?? -1;
+      if (n < 0 || saved.worked < 1) continue;
+      const frames = [];
+      // The last picture of an explanation is this step's own drawing, which is already above.
+      for (const [i, f] of saved.fix.frames.slice(0, -1).entries()) frames.push({ said: frameSaid(lesson, s.id, saved.fix, i), png: (await toPng(await drawing(f, true)))[0] });
+      again.push({ title: `دوبارہ سمجھایا گیا · حصہ ${n + 1} (${s.scene!.items[n].label}) · ${HOW[saved.fix.way][0]}`, frames });
+    }
+    steps.push({ said: s.said, labels: s.scene?.items.map(it => it.label) ?? [], png, shape, again });
   }
   return new Blob([docx(lesson.title, steps) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
 }

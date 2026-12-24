@@ -140,7 +140,8 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 1. Choose a lesson and click "Download notes". Chrome saves a file such as `water-cycle-notes.docx`. It works with Wi-Fi off.
 2. Open it in Word. Each step has the teacher's sentence, its drawing with numbered parts, and the names of the parts.
 3. A picture the teacher added is in the notes at its own shape. A step with no picture has its sentence only.
-4. The file can be edited and printed like any Word file.
+4. Where a student was confused and then picked the right pictures, the explanation that worked is under that step: a line that names the part and the kind of explanation, then the pictures it showed, each with its sentence. The teacher's own sentence stays above it. A part that was handed to the teacher adds nothing: what she then teaches through the app is a step of its own.
+5. The file can be edited and printed like any Word file.
 
 **9. The class's own signs**
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FromStudent } from "../shared/classroom";
-import type { BoardState, Msg } from "../shared/messages";
+import { HOW, type BoardState, type Msg } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
 import { closest, held, loadSigns, passed } from "../signs/match";
@@ -109,14 +109,6 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
     </div>
   );
 }
-
-// The kinds of explanation, named on the board while one plays.
-const HOW: Record<string, [string, string]> = {
-  replay_slower: ["دوبارہ، آہستہ آہستہ", "Again, slowly"],
-  go_back_one_step: ["ایک قدم پیچھے سے", "From one step back"],
-  smaller_steps: ["تھوڑا تھوڑا کر کے", "Bit by bit"],
-  everyday_example: ["روزمرہ کی مثال", "An everyday example"],
-};
 
 const ASK = {
   gap: ["؟ کی جگہ کون سی تصویر آئے گی", "Which picture goes in place of the ?"],
