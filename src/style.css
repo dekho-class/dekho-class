@@ -112,8 +112,8 @@ kbd { margin-left: 8px; font: 14px/1 var(--latin); opacity: .92; }
 .board { height: 100%; display: flex; }
 .lesson { flex: 2; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 24px; }
 .board .side { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 20px 24px 30px; }
-.top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
-.top .title { color: var(--peacock); font-size: 28px; font-weight: 700; line-height: 1.9; white-space: nowrap; }
+.top { flex: none; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 16px; min-height: 60px; }
+.top .title { margin-left: auto; color: var(--peacock); font-size: 28px; font-weight: 700; line-height: 1.9; white-space: nowrap; }
 .top nav { display: flex; align-items: center; gap: 12px; }
 .look { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 14px; background: #fff; color: var(--peacock); font-weight: 600; border: 2px solid var(--peacock); border-radius: 10px; }
 .look .ur { font-size: 17px; }
@@ -254,6 +254,7 @@ kbd { margin-left: 8px; font: 14px/1 var(--latin); opacity: .92; }
 .missed p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0 0; }
 .missed small { flex: 1 1 200px; color: var(--soft); }
 img.mini { display: block; max-width: 100%; object-fit: contain; }
+.teacher:has(.log) .shown .mini { display: none; } /* the board shows this drawing already: the room is for the agent's log */
 .outcome { border-left: 5px solid var(--leaf); padding: 4px 12px; font-weight: 700; }
 .log { border-collapse: collapse; font-size: 14px; line-height: 1.4; width: 100%; font-variant-numeric: tabular-nums; }
 .log td { padding: 4px 10px 4px 0; vertical-align: top; border-top: 1px solid var(--line); }
@@ -340,6 +341,15 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
 .shapes .seen { border-color: var(--marigold); }
 .shapes .added { background: var(--marigold-pale); border-color: var(--marigold); }
 
+/* The steps, the notes and the lesson's name stand beside each other: a board under 1400 pixels has no room for the large ones */
+@media (max-width: 1399px) {
+  .steps li { width: 34px; height: 34px; line-height: 28px; font-size: 16px; margin-right: 10px; }
+  .steps li + li::before { width: 10px; top: 12px; right: calc(100% + 3px); }
+  .top { min-height: 56px; gap: 10px; } .top nav { gap: 8px; } .top .title { font-size: 21px; }
+  .look { padding: 0 10px; } .look .ur { font-size: 15px; } .look small { display: none; }
+  .notes { padding: 0 10px 0 22px; } .notes .ur { font-size: 14px; }
+}
+@media (min-width: 900px) and (max-width: 1099px) { .top .title { display: none; } } /* the narrowest board with two halves. The teacher's side shows the name */
 /* narrow windows, and /stage: the peacock side goes under the lesson, and over the teacher's page */
 @media (max-width: 899px) {
   .board { flex-direction: column; }
@@ -355,11 +365,6 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
   .help .icon { width: 32px; height: 32px; } .help .ur { font-size: 20px; } .help small { font-size: 14px; }
   .help.all { flex: 0 1 auto; min-height: 78px; flex-direction: column; justify-content: center; gap: 0; padding: 0 14px 4px; }
   .help.all .ur { font-size: 17px; }
-  .steps li { width: 34px; height: 34px; line-height: 28px; font-size: 16px; margin-right: 10px; }
-  .steps li + li::before { width: 10px; top: 12px; right: calc(100% + 3px); }
-  .top { min-height: 56px; gap: 10px; } .top nav { gap: 8px; } .top .title { font-size: 21px; }
-  .look { padding: 0 10px; } .look .ur { font-size: 15px; } .look small { display: none; }
-  .notes { padding: 0 10px 0 22px; } .notes .ur { font-size: 14px; }
   .askbox ~ .top, .board:has(.askbox) .press { display: none; } /* while the student writes, the drawing keeps its room */
   .askbox { gap: 8px 10px; padding: 8px 12px 14px; } .askbox label { flex-basis: 210px; }
   .askbox .help { min-height: 62px; padding: 0 12px 4px; } .askbox .help .ur { font-size: 18px; }
@@ -379,7 +384,7 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
   .teacher main .class { margin-top: 12px; border: 1px solid var(--line); }
 }
 /* A wide but low window, such as a browser at 125% or 150% zoom: the buttons give way, so the teacher's sentence keeps its room */
-@media (min-width: 900px) and (max-height: 700px) {
+@media (min-width: 900px) and (max-height: 700px), (min-width: 900px) and (max-width: 1099px) and (max-height: 799px) {
   .lesson { padding: 12px 16px; gap: 10px; }
   .board .side { padding: 10px 18px 16px; gap: 6px; }
   .press { gap: 12px; }
@@ -388,10 +393,14 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
   .told h2 { display: none; }
   .sub { font-size: 23px; line-height: 2.1; } .sub.tap .word { text-underline-offset: 10px; }
 }
-@media (max-width: 520px) {
-  .top { flex-wrap: wrap; }
+/* A phone held sideways: the two halves again */
+@media (max-width: 899px) and (max-height: 500px) {
+  .board { flex-direction: row; }
+  .board .side { flex: 1; overflow-y: auto; }
+}
+@media (max-width: 520px), (max-width: 899px) and (max-height: 500px) {
   .help .icon, .top .title, .top .steps { display: none; }
-  .help { justify-content: center; } .help > span { align-items: center; } .help .ur { font-size: 17px; }
+  .help { justify-content: center; } .help, .help.all { padding: 0 6px 4px; } .help > span { align-items: center; } .help .ur { font-size: 17px; }
   .look small { display: inline; }
   .ack { font-size: 16px; }
   .options { gap: 10px; }

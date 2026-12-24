@@ -213,6 +213,9 @@ export function Teacher() {
 
       {s.fixing && <FixWords key={`${typeof s.fixing.target === "string" ? s.fixing.target : "draft"} ${s.fixing.said}`} f={s.fixing} />}
 
+      {s.outcome && <div className="outcome">{s.outcome}</div>}
+      {s.log.length > 0 && <Log lines={s.log} />}
+
       <form className="say" onSubmit={e => { e.preventDefault(); submit(box.current!.value); box.current!.value = ""; box.current!.blur(); }}>
         <input ref={box} type="text" dir="rtl" className="ur" placeholder="ایک جملہ لکھیں" aria-label="Type an Urdu sentence or a passage" title="One sentence, or a whole passage: each sentence becomes its own step, one drawing at a time." />
         <button title="The AI draws this sentence.">Draw</button>
@@ -236,9 +239,6 @@ export function Teacher() {
           ))}
         </section>
       )}
-
-      {s.outcome && <div className="outcome">{s.outcome}</div>}
-      {s.log.length > 0 && <Log lines={s.log} />}
 
       </main>
     </div>
