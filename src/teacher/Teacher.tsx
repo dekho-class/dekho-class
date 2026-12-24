@@ -63,7 +63,7 @@ export function Teacher() {
     const blur = (e: Event) => {
       const el = e.target as HTMLElement;
       if ((el instanceof HTMLInputElement && /^(text|password)$/.test(el.type)) || (el instanceof HTMLSelectElement && e.type === "click")) return;
-      el.blur?.();
+      (el.closest<HTMLElement>("button, summary, a") ?? el).blur?.(); // the click may land on the small letter inside a button
     };
     window.addEventListener("keydown", onKey);
     document.addEventListener("change", blur);
