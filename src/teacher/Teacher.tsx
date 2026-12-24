@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
 import type { LogLine, Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
-import { getState, key, loadClean, openSaved, set, start, submit, subscribe, toggleMic } from "./controller";
+import { downloadLesson, getState, key, loadClean, openFile, openSaved, set, start, submit, subscribe, toggleMic } from "./controller";
 import { teacherKey } from "./keys";
 
 const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -32,6 +32,7 @@ export function Teacher() {
   }, []);
 
   const box = useRef<HTMLInputElement>(null);
+  const file = useRef<HTMLInputElement>(null);
   const step = s.lesson.steps[s.cursor];
   const shown = !!step && s.onBoard === step.id;
   const d = s.draft;
@@ -43,6 +44,10 @@ export function Teacher() {
           {LESSON_IDS.map(id => <option key={id}>{id}</option>)}
         </select>
         <button disabled={s.running} onClick={() => loadClean(s.lesson.id)} title="Back to the original lesson file: saved fixes and memory are emptied. Results on /impact are kept.">Load clean lesson</button>
+        <button onClick={downloadLesson} title="Save this lesson as one file: its drawings, saved fixes and memory. Give the file to another laptop.">Download lesson</button>
+        <button disabled={s.running} onClick={() => file.current?.click()} title="Open a lesson file from another laptop. It takes the place of this laptop's copy of that lesson. No internet is needed.">Open lesson</button>
+        <input ref={file} type="file" accept=".json,application/json" hidden
+          onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openFile(f); }} />
         <select value={s.tag} onChange={e => set({ tag: e.target.value as Moment["tag"] })} title="Who is this run with? It is saved with every result.">
           <option>rehearsal</option><option>demo</option><option>hearing_adult</option>
         </select>

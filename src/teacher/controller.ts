@@ -6,7 +6,7 @@ import type { Fix, Lesson, LogLine, Moment, Scene } from "../shared/contract";
 import { LIMITS } from "../shared/limits";
 import type { BoardState, Msg } from "../shared/messages";
 import { openLesson, saveLesson, saveResult } from "../store/db";
-import { cleanLesson } from "../store/lessons";
+import { cleanLesson, readLessonFile } from "../store/lessons";
 
 // A sentence the teacher said or typed, with the scene the AI drew for it. Only the teacher sees it.
 export type Draft = { said: string; busy: boolean; scene: Scene | null; errors: string[]; warnings: string[]; note: string | null; fromCache: boolean };
@@ -110,6 +110,29 @@ export async function openSaved(id: string) {
 export function loadClean(id: string) {
   if (state.running) return;
   set({ ...fresh, lesson: cleanLesson(id) });
+}
+
+// "Download lesson": this lesson as it is on this laptop, in one file. Every approved drawing,
+// saved fix and memory of what was tried is in it. Results for /impact are not.
+export function downloadLesson() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state.lesson, null, 1)], { type: "application/json" }));
+  a.download = `${state.lesson.id}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
+// "Open lesson": a file made by "Download lesson" on any laptop. No internet is used.
+// It takes the place of this laptop's copy of that lesson, so the teacher is asked first when that copy has changes.
+export async function openFile(file: File) {
+  if (state.running) return; // press T first
+  const lesson = readLessonFile(await file.text());
+  if (typeof lesson === "string") return set({ alert: lesson });
+  const mine = JSON.stringify(await openLesson(lesson.id));
+  const changed = mine !== JSON.stringify(cleanLesson(lesson.id)) && mine !== JSON.stringify(lesson);
+  if (changed && !confirm(`This laptop has its own changes to "${lesson.id}". Opening the file replaces them. Go on?`)) return;
+  localStorage.setItem("lesson", lesson.id);
+  set({ ...fresh, lesson });
 }
 
 // One sentence, spoken or typed, becomes a draft scene for the teacher to approve.

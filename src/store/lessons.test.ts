@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { questionsFor } from "../shared/checks";
 import { PICTURES } from "../drawing/pictures";
-import { cleanLesson, LESSON_IDS } from "./lessons";
+import { cleanLesson, LESSON_IDS, readLessonFile } from "./lessons";
 
 test("both lesson files load, and use only pictures from the library", () => {
   for (const id of LESSON_IDS) {
@@ -18,4 +18,14 @@ test("every part has enough different questions for a probe and two tries", () =
       expect(new Set(ids).size, `${id} ${step.id} ${item.id}`).toBeGreaterThanOrEqual(5);
     }
   }
+});
+
+test("a downloaded lesson opens again, and a wrong file is refused with a reason", () => {
+  const lesson = cleanLesson("water-cycle");
+  const text = JSON.stringify(lesson);
+  expect(readLessonFile(text)).toEqual(lesson);
+  expect(readLessonFile("not json")).toBe("This file is not a lesson file.");
+  expect(readLessonFile(JSON.stringify({ ...lesson, steps: "none" }))).toBe("This file is not a lesson file.");
+  expect(readLessonFile(JSON.stringify({ ...lesson, id: "other" }))).toMatch(/no lesson called "other"/);
+  expect(readLessonFile(text.replace('"pic":"sun"', '"pic":"volcano"'))).toMatch(/picture "volcano"/);
 });

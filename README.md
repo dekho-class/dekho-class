@@ -78,11 +78,21 @@ Keys are ignored while the typed box has focus.
 4. Open `/impact`. It counts moments by outcome and by who ran them. Runs with the fake model are not counted.
 5. "Load clean lesson" empties saved fixes and memory. The counts on `/impact` stay.
 
+**6. A lesson file goes to another laptop**
+
+1. On laptop A, get one part fixed (test 2 or 3). Click "Download lesson". Chrome saves a file such as `water-cycle.json`.
+2. Take the file to laptop B, for example on a USB stick. Turn Wi-Fi off on laptop B.
+3. On laptop B, click "Open lesson" and choose the file. The lesson opens at step 1.
+4. Show the same step, click the same part, press "I don't understand". The fix saved on laptop A comes first, with no AI call.
+5. Restart Chrome on laptop B. The lesson and its saved fix are still there.
+6. A file that is not a lesson is refused with a reason. If laptop B has its own changes to that lesson, it asks before replacing them.
+
+With one laptop: download in a normal Chrome window, then open the file in an Incognito window, which starts with nothing saved.
+
 ## Not built yet
 
 - Signs. The two buttons are the only input.
 - The `everyday_example` way of explaining.
-- "Download lesson" and "Open lesson".
 - The three Urdu clips for the teacher. Until they are recorded, the teacher hears a beep. Put them in `public/audio/` as `dont-understand.mp3`, `question.mp3` and `teacher.mp3`.
 
 ## Not checked yet
@@ -90,6 +100,7 @@ Keys are ignored while the typed box has focus.
 - The agent and the drawing call have only been run against stand-ins for the Gemini and Claude endpoints, not with a real key.
 - With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit. If they do not, set `ANTHROPIC_MODEL=claude-haiku-5-5` in `.env`.
 - The microphone has not been tried with a real voice.
+- "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
 - The Urdu on the board buttons and question screens needs a check by an Urdu reader.
 
 ## Limits
