@@ -1,6 +1,6 @@
 # Dekho Class
 
-One Claude Code session is building the whole app. You may work in every folder.
+Two people commit, each with Claude Code: Unnus on `main`, and raahim on `new-ui` (the new look, which the team chose). Run `git fetch` before you start and before you push. Work on one branch only. A human merges `new-ui` into `main`. Never merge or copy from `ui-redesign`: it is a rejected design.
 
 **The product in one line:** the teacher speaks and the lesson draws itself, the student taps what was confusing (one part, several, or the whole drawing), an AI agent explains it again and checks, and the app counts the result.
 
@@ -33,14 +33,16 @@ Also built, because real tests asked for it:
 
 The real AI was run again on Friday morning: 12 of 12 sentences and 6 of 6 planned moments. A sentence the class did not get stays in a list for the teacher, and the app makes one tiny AI call when it starts, because the first call of a day is slow. A test script then played 8 confused moments, a class with two student pages, the notes in Word, offline replay and a fresh copy from GitHub: the results are in the README under "Checked with a real key".
 
-What is left is checking by people, not building. The list is in section 2 of `PLAN.md`. A new look by raahim is on the branch `ui-redesign` and is not in `main`: the team still has to decide about it.
+The judges mark technology 30, impact 30, design 20 and the idea 20, and a working demo is mandatory (top of `PLAN.md`). So a demo that never breaks is worth more than any new feature.
+
+What is left is checking by people, not building. The list is in section 2 of `PLAN.md`.
 
 Fixes from real tests come first. If you think something should be skipped, say so and let the human decide.
 
 ## Rules
 
 - Choose the simplest code that works. No extra features, pages or libraries beyond `PLAN.md`.
-- Run `npm run check` before each commit. Commit after each working piece and push it to `main`. Never force push.
+- Run `npm run check` before each commit. Commit after each working piece and push it to your own branch. Never force push.
 - Commits carry the human's name only. No AI co-author or session lines.
 - Never commit `.env` or a key. The key is only in `.env` on the human's laptop.
 - Real AI calls cost money. The light model does everything live, the heavier model only draws a new picture. Ask before a costly run.
