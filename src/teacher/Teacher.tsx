@@ -4,7 +4,7 @@ import { Icon } from "../shared/Icon";
 import { nameParts, type LogLine, type Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
 import { addOwn, downloadLesson, downloadNotes, fixWords, getState, key, loadClean, openFile, openSaved, remakePicture, set, start, submit, subscribe, toggleMic, type Fixing } from "./controller";
-import { ClassPanel, HelpLine } from "./ClassPanel";
+import { AskIn, ClassPanel, HelpLine } from "./ClassPanel";
 import { teacherKey } from "./keys";
 
 const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -149,6 +149,7 @@ export function Teacher() {
       {s.alert && <div className="alert">{s.alert}<div className="row">{act("other", "", "Give the board back", true)}<small>or press any key</small></div></div>}
       {s.need && <div className="need"><div>{s.need}{s.now && <div className="now">Now: {s.now}</div>}</div><button type="button" onClick={() => key("t")} title="Stop the AI at once.">Take over<kbd>T</kbd></button></div>}
       <HelpLine />
+      {demo && <AskIn />}
 
       {s.proposal ? (
         <section className="preview proposal">

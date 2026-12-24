@@ -19,6 +19,19 @@ export function HelpLine() {
   );
 }
 
+// On /stage the class panel is inside a closed menu, so a student who asks to join is also shown outside it.
+export function AskIn() {
+  const waiting = useRoom().info?.students.filter(x => x.status === "waiting") ?? [];
+  return waiting.map(x => (
+    <div key={x.id} className="need ask-out"><div><b>{x.name}</b> wants to join.</div>
+      <span className="row">
+        <button className="go" onClick={() => tellRoom({ t: "admit", id: x.id })}>Let in</button>
+        <button onClick={() => tellRoom({ t: "remove", id: x.id })}>No</button>
+      </span>
+    </div>
+  ));
+}
+
 // Students' own devices: sign in, start a class, and let students in.
 export function ClassPanel() {
   const r = useRoom();
