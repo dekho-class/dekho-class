@@ -10,13 +10,15 @@ import { openLesson, saveLesson, saveResult } from "../store/db";
 import { cleanLesson, readLessonFile } from "../store/lessons";
 
 // A sentence the teacher said or typed, with the scene the AI drew for it. Only the teacher sees it.
-export type Draft = { said: string; busy: boolean; scene: Scene | null; errors: string[]; warnings: string[]; note: string | null; fromCache: boolean };
+// `heard` is what was said, kept when the AI cleaned it into `said` for the subtitle.
+export type Draft = { said: string; heard: string | null; busy: boolean; scene: Scene | null; errors: string[]; warnings: string[]; note: string | null; fromCache: boolean };
 
 // The teacher window owns all state. The board only draws what it is sent.
 export type TeacherState = {
   lesson: Lesson;
   cursor: number;             // the step in the teacher's preview
   onBoard: string | null;     // id of the step the class can see
+  seen: string[];             // ids of the steps the class has been shown: the student may go back to these
   tapped: string | null;      // the part the student chose
   alert: string | null;       // a line the teacher must notice, cleared with a key
   override: Omit<BoardState, "showLabels"> | null; // shown on the board instead of the lesson step
@@ -38,7 +40,7 @@ export type TeacherState = {
 };
 
 let state: TeacherState = {
-  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, tapped: null, alert: null, override: null, showLabels: true,
+  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], tapped: null, alert: null, override: null, showLabels: true,
   tag: "rehearsal", health: null, fake: true, draft: null, useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
@@ -54,11 +56,13 @@ export const getState = () => state;
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
 function boardState(): BoardState {
-  const { override, lesson, onBoard, tapped, showLabels } = state;
-  if (override) return { ...override, showLabels };
+  const { override, lesson, onBoard, seen, tapped, showLabels } = state;
+  const shown = lesson.steps.filter(x => seen.includes(x.id));
+  const nav = { n: shown.findIndex(x => x.id === onBoard) + 1, of: shown.length };
+  if (override) return { ...override, nav, showLabels };
   const step = lesson.steps.find(x => x.id === onBoard);
   if (!step?.scene) return { view: "blank", showLabels };
-  return { view: "scene", stepId: step.id, scene: { ...step.scene, highlight: tapped ?? undefined }, showLabels, ack: tapped ? "seen" : undefined };
+  return { view: "scene", stepId: step.id, scene: { ...step.scene, highlight: tapped ?? undefined }, said: step.said, nav, showLabels, ack: tapped ? "seen" : undefined };
 }
 
 export function set(patch: Partial<TeacherState>) {
@@ -76,6 +80,7 @@ export function start() {
     if (m.t === "hello") set({});
     if (m.t === "key") key(m.key);
     if (m.t === "tap" && state.onBoard && !state.override) set({ tapped: m.itemId });
+    if (m.t === "go") go(m.dir);
     if (m.t === "ask") ask(m.meaning, m.input);
     if (m.t === "answer" && answerStudent?.id === m.questionId) { const { done } = answerStudent; answerStudent = undefined; done(m.choice); }
   };
@@ -99,7 +104,7 @@ const gemini: ModelFn = async (req, signal) => {
   return body.content;
 };
 
-const fresh = { cursor: 0, onBoard: null, tapped: null, alert: null, override: null, need: null, log: [], outcome: null, draft: null };
+const fresh = { cursor: 0, onBoard: null, seen: [], tapped: null, alert: null, override: null, need: null, log: [], outcome: null, draft: null };
 
 // The lesson as it was left on this laptop: new steps, saved fixes and memory included.
 export async function openSaved(id: string) {
@@ -153,7 +158,7 @@ export async function submit(text: string) {
   const said = text.trim();
   if (!said || state.running) return;
   const mine = ++newest; // a newer sentence replaces an older one that is still being drawn
-  const empty: Draft = { said, busy: false, scene: null, errors: [], warnings: [], note: null, fromCache: false };
+  const empty: Draft = { said, heard: null, busy: false, scene: null, errors: [], warnings: [], note: null, fromCache: false };
   const previous = state.lesson.steps.findLast(x => x.scene)?.scene ?? null;
   set({ draft: { ...empty, busy: true } });
   let draft: Draft;
@@ -161,9 +166,11 @@ export async function submit(text: string) {
     const r = await fetch("/api/draw", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sentence: said, previous, useCache: state.useCache }) });
     const body = await r.json();
     if (!r.ok) throw new Error(body.error);
+    const clean: string = body.caption || said; // the subtitle: the same sentence without repeats and fillers
+    const base = { ...empty, said: clean, heard: clean === said ? null : said };
     draft = body.canDraw
-      ? { ...empty, scene: body.scene, ...checkScene(said, body.scene), fromCache: body.fromCache }
-      : { ...empty, note: `No picture yet. Missing: ${body.missing}` };
+      ? { ...base, scene: body.scene, ...checkScene(said, body.scene), fromCache: body.fromCache }
+      : { ...base, note: `No picture yet. Missing: ${body.missing}` };
   } catch (e) {
     draft = { ...empty, note: `The AI did not draw this (${e instanceof Error ? e.message : e}). Try again, or use a prepared step.` };
   }
@@ -204,6 +211,17 @@ function play(name: "dont-understand" | "question" | "teacher") {
   });
 }
 
+// The student looks back at a step the class was already shown, or forward again. Never a step the teacher has not shown.
+function go(dir: -1 | 1) {
+  const s = state;
+  if (s.running || s.override || s.alert || !s.onBoard) return;
+  const shown = s.lesson.steps.filter(x => s.seen.includes(x.id));
+  const to = shown[shown.findIndex(x => x.id === s.onBoard) + dir];
+  if (!to) return;
+  const at = s.lesson.steps.indexOf(to);
+  set({ onBoard: to.id, tapped: null, cursor: at, outcome: `The student moved the board to step ${at + 1}.` });
+}
+
 function ask(meaning: "dont_understand" | "question", input: Moment["input"]) {
   if (!state.onBoard || state.alert) return;
   if (meaning === "question") { // straight to the teacher, no AI. It works at any time.
@@ -218,7 +236,7 @@ async function confusedMoment(input: Moment["input"]) {
   const stepIndex = before.lesson.steps.findIndex(x => x.id === before.onBoard);
   const step = before.lesson.steps[stepIndex], itemId = before.tapped!;
   const part = step.scene!.items.findIndex(x => x.id === itemId) + 1;
-  const waiting = { view: "thinking" as const, stepId: step.id, scene: { ...step.scene!, highlight: itemId } }; // "seen", with the scene still there
+  const waiting = { view: "thinking" as const, stepId: step.id, scene: { ...step.scene!, highlight: itemId }, said: step.said }; // "seen", with the scene still there
   const stepScenes = Object.fromEntries(before.lesson.steps.filter(x => x.scene).map(x => [x.id, x.scene!]));
   const key = (stop = new AbortController());
   const fake = before.fake || !before.health?.hasKey;
@@ -237,9 +255,12 @@ async function confusedMoment(input: Moment["input"]) {
     onLog: line => set({ log: [...state.log, line] }),
     askTeacher: (fix, note) => new Promise(done => { answerTeacher = done; set({ proposal: { fix, ...note }, override: waiting, now: "Waiting for you." }); }),
     showFix: async fix => {
-      for (const scene of fix.frames) {
+      for (const [i, scene] of fix.frames.entries()) {
         if (key.signal.aborted) return;
-        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, explain: true }, now: "The class is watching the explanation." });
+        // The subtitle is always a sentence the teacher approved: this step's on the last picture, the step before on its own picture.
+        const last = i === fix.frames.length - 1;
+        const said = last ? step.said : fix.way === "go_back_one_step" ? before.lesson.steps[stepIndex - 1]?.said : undefined;
+        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, said, explain: { way: fix.way, n: i + 1, of: fix.frames.length } }, now: "The class is watching the explanation." });
         await sleep(fix.slow ? 7500 : 4500);
       }
     },
@@ -279,19 +300,20 @@ export function key(k: string) {
   if (k === "other") return; // any key is enough for an alert, and for nothing else
   if (k === "m") return toggleMic();
   const steps = s.lesson.steps, step = steps[s.cursor];
+  const show = (id: string) => ({ onBoard: id, tapped: null, seen: [...new Set([...s.seen, id])] });
   if (s.draft) { // an AI drawing waits for the teacher
     if (k === "Enter" && s.draft.scene && !s.draft.errors.length) {
       const id = crypto.randomUUID().slice(0, 8);
       const made = { id, said: s.draft.said, scene: s.draft.scene, approved: true, madeBy: "ai" as const, savedFixes: {} };
-      set({ lesson: { ...s.lesson, steps: [...steps, made] }, cursor: steps.length, onBoard: id, tapped: null, draft: null });
+      set({ lesson: { ...s.lesson, steps: [...steps, made] }, cursor: steps.length, draft: null, ...show(id) });
     } else if (k !== "Enter") set({ draft: null }); // Backspace rejects it. N and P leave it behind.
     if (k === "Enter" || k === "Backspace") return;
   }
   if (k === "n" || k === "p") set({ cursor: Math.max(0, Math.min(steps.length - 1, s.cursor + (k === "n" ? 1 : -1))) });
-  if (k === "Enter" && step?.scene) set({ onBoard: step.id, tapped: null }); // nothing reaches the class before this
+  if (k === "Enter" && step?.scene) set(show(step.id)); // nothing reaches the class before this
   if (k === "Backspace" && step && s.onBoard === step.id) {
     // Off the board. A wrong AI drawing also leaves the lesson, so it never comes back in a replay.
     const kept = step.madeBy === "ai" ? steps.filter(x => x !== step) : steps;
-    set({ onBoard: null, tapped: null, lesson: { ...s.lesson, steps: kept }, cursor: Math.min(s.cursor, Math.max(0, kept.length - 1)) });
+    set({ onBoard: null, tapped: null, seen: s.seen.filter(x => x !== step.id), lesson: { ...s.lesson, steps: kept }, cursor: Math.min(s.cursor, Math.max(0, kept.length - 1)) });
   }
 }

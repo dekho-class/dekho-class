@@ -53,21 +53,23 @@ export function Teacher() {
     <div className="teacher">
       <header>
         <b className="ur">{s.lesson.title}</b>
-        <select value={s.lesson.id} disabled={s.running} onChange={e => openSaved(e.target.value)} title="Lesson">
+        <label>Lesson <select value={s.lesson.id} disabled={s.running} onChange={e => openSaved(e.target.value)} title="Lesson">
           {LESSON_IDS.map(id => <option key={id}>{id}</option>)}
-        </select>
+        </select></label>
         <button disabled={s.running} onClick={() => loadClean(s.lesson.id)} title="Back to the original lesson file: saved fixes and memory are emptied. Results on /impact are kept.">Load clean lesson</button>
         <button onClick={downloadLesson} title="Save this lesson as one file: its drawings, saved fixes and memory. Give the file to another laptop.">Download lesson</button>
         <button onClick={downloadNotes} title="Save this lesson as a Word file: each step's sentence, its drawing and the names of its parts.">Download notes</button>
         <button disabled={s.running} onClick={() => file.current?.click()} title="Open a lesson file from another laptop. It takes the place of this laptop's copy of that lesson. No internet is needed.">Open lesson</button>
         <input ref={file} type="file" accept=".json,application/json" hidden
           onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openFile(f); }} />
-        <select value={s.tag} onChange={e => set({ tag: e.target.value as Moment["tag"] })} title="Who is this run with? It is saved with every result.">
-          <option>rehearsal</option><option>demo</option><option>hearing_adult</option>
-        </select>
-        <label><input type="checkbox" checked={s.showLabels} onChange={e => set({ showLabels: e.target.checked })} /> Labels</label>
-        <label title="A fixed script instead of the real model. No key, no internet, no AI.">
-          <input type="checkbox" checked={s.fake || !s.health?.hasKey} disabled={!s.health?.hasKey} onChange={e => set({ fake: e.target.checked })} /> Fake model
+        <label title="Who is this run with? It is saved with every result, so the impact screen can count them apart.">Who is watching <select value={s.tag} onChange={e => set({ tag: e.target.value as Moment["tag"] })}>
+          <option value="rehearsal">rehearsal (the team)</option><option value="demo">demo (on stage)</option><option value="hearing_adult">hearing_adult (a tester)</option>
+        </select></label>
+        <label title="The names under the pictures and the subtitle. Untick it for the test with hearing adults, so they cannot read the answers.">
+          <input type="checkbox" checked={s.showLabels} onChange={e => set({ showLabels: e.target.checked })} /> Words on the board
+        </label>
+        <label title="A fixed script instead of the real model. No key, no internet, no AI, no cost.">
+          <input type="checkbox" checked={s.fake || !s.health?.hasKey} disabled={!s.health?.hasKey} onChange={e => set({ fake: e.target.checked })} /> Fake model (no AI)
         </label>
         <a href="/impact" target="_blank">Impact</a>
         <span className="status">
@@ -81,7 +83,7 @@ export function Teacher() {
       {s.proposal ? (
         <section className="preview proposal">
           <div className="turn">Your turn: press <kbd>Enter</kbd> to show this to the class, or <kbd>Backspace</kbd> to reject it.</div>
-          <div className="status">{s.proposal.saved ? "A fix saved on this part" : "The AI proposes"}: <b>{WAYS[s.proposal.fix.way]}</b> ({s.proposal.fix.way}). The class sees it only if you approve.</div>
+          <div className="status">{s.proposal.saved ? "This explanation worked on this part before, so it comes first, with no AI call" : "The AI proposes"}: <b>{WAYS[s.proposal.fix.way]}</b> ({s.proposal.fix.way}). The class sees it only if you approve.</div>
           <p><q>{s.proposal.why}</q>{s.proposal.mixUp && <> Likely mix-up: {s.proposal.mixUp}</>}</p>
           <div className="frames">
             {s.proposal.fix.frames.map((f, n) => <div key={n} className="mini"><SceneView scene={f} /></div>)}
@@ -94,6 +96,7 @@ export function Teacher() {
             {d.fromCache && " · from cache"}
           </div>
           <p className="ur said">{d.said}</p>
+          {d.heard && <div className="status">The subtitle was cleaned. You said: <span className="ur">{d.heard}</span></div>}
           {d.scene && <div className="mini"><SceneView scene={d.scene} /></div>}
           {d.note && <p className="warn">{d.note}</p>}
           {d.errors.map(e => <p key={e} className="bad">Rejected: {e}</p>)}
@@ -108,7 +111,7 @@ export function Teacher() {
           {step && <p className="ur said">{step.said}</p>}
           {step?.scene && <div className="mini"><SceneView scene={step.scene} /></div>}
           {step?.scene && Object.entries(step.savedFixes).map(([id, f]) => (
-            <div key={id} className="status">Saved fix on part {step.scene!.items.findIndex(x => x.id === id) + 1}: {f.fix.way}, worked {f.worked} of {f.tried} times.</div>
+            <div key={id} className="status">Part {step.scene!.items.findIndex(x => x.id === id) + 1} has an explanation that worked before ({WAYS[f.fix.way]}): {f.worked} of {f.tried} times. It is offered first, with no AI call.</div>
           ))}
         </section>
       )}

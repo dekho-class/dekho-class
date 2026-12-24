@@ -15,24 +15,29 @@ Return JSON only, matching the schema.
 - Keep the id and square of anything already in the previous scene.
 - Labels are 1 to 3 Urdu words taken from the sentence.
 - Use move only for real movement in the sentence. Vapour rises. Rain falls.
-- Add an arrow only for cause or direction.`;
+- Add an arrow only for cause or direction.
+- caption is the same sentence as a clean subtitle, in the same language and script: take out repeated
+  words, false starts and filler sounds. Change nothing else and add nothing. If the sentence is
+  already clean, return it unchanged.`;
 
 // The AI never chooses coordinates. It picks a picture name and a grid square.
 const names = Object.keys(PICTURES) as [string, ...string[]];
 const Asked = z.object({
   canDraw: z.boolean(),
+  caption: z.string(),
   missing: z.string().optional(),
   scene: z.object({ items: z.array(Item.extend({ pic: z.enum(names), move: Move })).min(1).max(5), arrows: z.array(Arrow).max(4) }).optional(),
 });
 // What we accept is looser, so that src/drawing/rules.ts can tell the teacher exactly what is wrong.
 const Got = z.object({
   canDraw: z.boolean(),
+  caption: z.string().nullish(),
   missing: z.string().nullish(),
   scene: z.object({ items: z.array(Item).min(1), arrows: z.array(Arrow).nullish().transform(a => a ?? []) }).nullish(),
 });
 const pictures = Object.entries(PICTURES).map(([name, p]) => ({ name, urdu: p.urdu, meaning: p.meaning }));
 
-type Answer = { canDraw: boolean; missing?: string; scene?: Scene };
+type Answer = { canDraw: boolean; caption?: string; missing?: string; scene?: Scene };
 
 // Answers are kept on disk by sentence, so repeated tests cost no AI calls.
 const FILE = "server/.cache/draw.json";
@@ -45,7 +50,9 @@ export async function draw(sentence: string, previous: Scene | null, useCache: b
 
   const text = await askJson(DRAW_PROMPT, JSON.stringify({ sentence, previousScene: previous, pictures }), Asked);
   const got = Got.parse(JSON.parse(text));
-  const answer: Answer = got.canDraw && got.scene ? { canDraw: true, scene: got.scene } : { canDraw: false, missing: got.missing ?? "not said" };
+  // Cleaning only takes words out. A caption longer than the sentence is not used.
+  const caption = got.caption?.trim() && got.caption.trim().length <= sentence.length + 5 ? got.caption.trim() : undefined;
+  const answer: Answer = got.canDraw && got.scene ? { canDraw: true, caption, scene: got.scene } : { canDraw: false, caption, missing: got.missing ?? "not said" };
 
   mkdirSync("server/.cache", { recursive: true });
   writeFileSync(FILE, JSON.stringify({ ...cache, [key]: answer }, null, 1));

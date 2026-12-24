@@ -1,4 +1,4 @@
-import type { Scene } from "./contract";
+import type { Fix, Scene } from "./contract";
 import type { Question } from "./checks";
 
 // One BroadcastChannel named "dekho". The teacher window owns all state. The board only draws it and sends events.
@@ -6,11 +6,13 @@ export type BoardState = {
   view: "blank" | "scene" | "question" | "thinking" | "teacher_coming" | "done"; // done: fixed, shown for a moment
   stepId?: string;
   scene?: Scene;
+  said?: string;                      // the teacher's sentence for what is on the board: the subtitle
+  nav?: { n: number; of: number };    // step n of the steps the class has been shown: the student may look back at them
   slow?: boolean;
-  explain?: boolean;                  // this scene is an explanation that is playing: watch, do not tap
+  explain?: { way: Fix["way"]; n: number; of: number }; // an explanation is playing, picture n of `of`: watch, do not tap
   question?: Question;
   stepScenes?: Record<string, Scene>; // thumbnails for next/before questions
-  showLabels: boolean;                // off during the impact test
+  showLabels: boolean;                // names under the pictures and the subtitle. Off during the impact test
   ack?: "seen" | "not_sure";          // the board always answers a tap or sign
 };
 export type Msg =
@@ -18,5 +20,6 @@ export type Msg =
   | { t: "state"; state: BoardState }                                // teacher -> board
   | { t: "key"; key: string }                                        // keys pressed while the board has focus
   | { t: "tap"; itemId: string }                                     // student chose a part
+  | { t: "go"; dir: -1 | 1 }                                         // student looks at the step before or after, among the steps already shown
   | { t: "ask"; meaning: "dont_understand" | "question"; input: "button" | "sign" }
   | { t: "answer"; questionId: string; choice: string };

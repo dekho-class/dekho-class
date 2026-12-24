@@ -47,6 +47,8 @@ Keys are ignored while the typed box has focus.
 2. Press `Enter`. Step 1 appears on the board.
 3. Press `N`. Only the teacher's preview changes. Press `Enter` to show step 2.
 4. Go on to step 5. Press `Backspace` to take a step off the board.
+5. The teacher's sentence is under the drawing as a subtitle. Untick "Words on the board" and the subtitle and the names under the pictures go away.
+6. On the board, press "Back". The student can look again at any step the class was shown, and "Next" goes forward again. A step the teacher has not shown cannot be reached. The teacher's side says which step the board is on.
 
 **2. A confused moment, with the fake model**
 
@@ -55,7 +57,7 @@ Keys are ignored while the typed box has focus.
 3. Press "I don't understand" before choosing a part. Nothing starts: the line shakes and asks for a part.
 4. Click part 2, then "I don't understand". Answer the picture question on the board.
 5. The teacher's side says "Your turn" and shows what is proposed. The board says "Please wait". Press `Enter`.
-6. The board plays the explanation, then asks two picture questions.
+6. The board plays the explanation, then asks two picture questions. A yellow strip at the top names the kind of explanation and counts its pictures.
 7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
 8. Start again and press `T` at any time. The agent stops.
 9. "I have a question" works at any time, also in the middle of a moment and on a picture question (top right). It stops the agent and calls the teacher, with no AI. Any key gives the board back.
@@ -70,7 +72,8 @@ Keys are ignored while the typed box has focus.
 1. Choose the lesson `live`.
 2. Type one Urdu sentence in the box and press `Enter`, or press `M` and say it.
 3. The drawing appears for the teacher only. `Enter` shows the class, `Backspace` rejects.
-4. A sentence that needs a picture we do not have gives "No picture yet".
+4. The same AI call cleans the sentence for the subtitle: repeated words and filler sounds are taken out. The teacher sees both versions before approving. A version that adds words is not used.
+5. A sentence that needs a picture we do not have gives "No picture yet".
 
 **5. Offline, saved fixes and impact**
 
@@ -119,7 +122,8 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 - With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit. If they do not, set `ANTHROPIC_MODEL=claude-haiku-5-5` in `.env`.
 - The microphone has not been tried with a real voice.
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
-- The Urdu on the board buttons and question screens needs a check by an Urdu reader.
+- The Urdu on the board buttons, the strip at the top and the question screens needs a check by an Urdu reader.
+- Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
 - The notes file passes a check against the Word file format and opens in LibreOffice. Nobody has opened it in Word itself yet. It asks for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font.
 
 ## Limits

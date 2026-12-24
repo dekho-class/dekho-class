@@ -37,6 +37,7 @@ export function Board() {
     if (!part) return setHint(h => h + 1); // a part must be chosen first: the line beside the buttons shakes
     send({ t: "ask", meaning: "dont_understand", input: "button" });
   };
+  const go = (dir: -1 | 1) => send({ t: "go", dir });
   // One line that always tells the student what to do now.
   const [ur, en] = s.view === "blank" ? ["", ""]
     : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
@@ -45,9 +46,19 @@ export function Board() {
     : ["جو حصہ سمجھ نہ آئے، اسے چھوئیں", "Tap the part you did not understand"];
   return (
     <div className="board">
+      {s.explain ? ( // which kind of explanation is playing, and which picture of it
+        <div className="top how"><p><span className="ur">{HOW[s.explain.way][0]}</span><small>{HOW[s.explain.way][1]} · {s.explain.n} / {s.explain.of}</small></p></div>
+      ) : s.nav?.n ? ( // the student may look back at any step the class was shown
+        <div className="top">
+          <button disabled={!live || s.nav.n <= 1} onClick={() => go(-1)}>◀ <span className="ur">پچھلا</span><small>Back</small></button>
+          <p>{s.nav.n} / {s.nav.of}<small>Step {s.nav.n} of {s.nav.of}</small></p>
+          <button disabled={!live || s.nav.n >= s.nav.of} onClick={() => go(1)}><span className="ur">اگلا</span><small>Next</small> ▶</button>
+        </div>
+      ) : null}
       <div className="boardScene">
         {s.scene && <SceneView scene={s.scene} slow={s.slow} showLabels={s.showLabels} onTap={live ? itemId => send({ t: "tap", itemId }) : undefined} />}
       </div>
+      {s.showLabels && s.view !== "blank" && <p className="sub ur">{s.said || "\u00a0"}</p>}
       <div className="bar">
         <p key={hint} className={hint ? "ack nudge" : "ack"}>
           <span className="ur">{ur}{s.view === "thinking" && <i className="dots"> …</i>}</span><small>{en}</small>
@@ -58,6 +69,14 @@ export function Board() {
     </div>
   );
 }
+
+// The kinds of explanation, named on the board while one plays.
+const HOW: Record<string, [string, string]> = {
+  replay_slower: ["دوبارہ، آہستہ آہستہ", "Again, slowly"],
+  go_back_one_step: ["ایک قدم پیچھے سے", "From one step back"],
+  smaller_steps: ["تھوڑا تھوڑا کر کے", "Bit by bit"],
+  everyday_example: ["روزمرہ کی مثال", "An everyday example"],
+};
 
 const ASK = {
   gap: ["؟ کی جگہ کون سی تصویر آئے گی", "Which picture goes in place of the ?"],
