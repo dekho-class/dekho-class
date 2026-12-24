@@ -21,8 +21,9 @@ export type Draft = { said: string; heard: string | null; busy: boolean; scene: 
 export type Fixing = { target: string | Draft; said: string };
 
 // Who asked: "board" is the student at this laptop, anything else is the id of a student's device.
-type Ask = { who: string; meaning: "dont_understand" | "question"; input: Moment["input"]; stepId: string; itemId: string };
+type Ask = { who: string; meaning: "dont_understand" | "question"; input: Moment["input"]; stepId: string; itemId: string; text?: string };
 const HERE = "board";
+export const quote = (text?: string) => (text ? `\u2068“${text}”\u2069` : ""); // the marks keep Urdu words in order inside an English line
 export const nameOf = (who: string) => roomState().info?.students.find(x => x.id === who)?.name ?? null;
 
 // The teacher window owns all state. The board only draws what it is sent.
@@ -118,7 +119,7 @@ export function start() {
 function fromStudent(who: string, m: FromStudent) {
   if (m.t === "hello") set({});
   if (m.t === "go") go(who, m.dir);
-  if (m.t === "ask") ask(who, m.meaning, m.input);
+  if (m.t === "ask") ask(who, m.meaning, m.input, m.text);
   if (m.t === "tap") {
     const b = boardState(who), ids = b.scene?.items.map(x => x.id) ?? [], had = chosen(state.taps[who]);
     if (b.view !== "scene" || b.explain || !(m.itemId === ALL ? ids.length : ids.includes(m.itemId))) return;
@@ -422,26 +423,29 @@ function go(who: string, dir: -1 | 1) {
 
 const busy = () => state.running || !!state.alert || (!!state.override && state.override.view !== "done");
 
-function ask(who: string, meaning: Ask["meaning"], input: Moment["input"]) {
+const hasQuestion = (who: string, text?: string) => `${nameOf(who) ?? "A student"} has a question.${text ? `\n${quote(text)}` : ""}`;
+let written: string | undefined; // the words of a question that stopped the agent
+
+function ask(who: string, meaning: Ask["meaning"], input: Moment["input"], text?: string) {
   const b = boardState(who);
   const helped = state.overrideFor === who && !!state.override;
   if (meaning === "question") { // straight to the teacher, no AI. It works at any time.
     if (b.view === "blank" || b.view === "teacher_coming") return;
-    if (helped && state.running) { play("question"); return stop?.abort("question"); } // the agent stops, and the moment ends with the teacher screen
+    if (helped && state.running) { play("question"); written = text; return stop?.abort("question"); } // the agent stops, and the moment ends with the teacher screen
   } else if (b.view !== "scene" || b.explain || !state.taps[who]) return;
   const stepId = b.stepId ?? state.onBoard!;
-  const item: Ask = { who, meaning, input, stepId, itemId: meaning === "question" ? "" : state.taps[who] };
+  const item: Ask = { who, meaning, input, stepId, itemId: meaning === "question" ? "" : state.taps[who], text };
   if (!busy() && !state.line.length) return help(item);
   play(meaning === "question" ? "question" : "dont-understand");
   // Someone already in the line keeps their place when they change to a question.
-  set({ line: state.line.some(x => x.who === who) ? state.line.map(x => x.who === who ? item : x) : [...state.line, item] });
+  set({ line: state.line.some(x => x.who === who) ? state.line.map(x => x.who === who ? { ...item, text: text || x.text } : x) : [...state.line, item] });
 }
 
 // One student at a time. The teacher decides when the next one in the line gets help.
 function help(item: Ask) {
   if (item.meaning === "dont_understand") return confusedMoment(item);
   play("question");
-  set({ alert: `${nameOf(item.who) ?? "A student"} has a question.`, override: { view: "teacher_coming" }, overrideFor: item.who });
+  set({ alert: hasQuestion(item.who, item.text), override: { view: "teacher_coming" }, overrideFor: item.who });
 }
 export function helpNext() {
   if (busy() || !state.line.length) return;
@@ -499,7 +503,7 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
   set({
     lesson: merged, running: false, need: null, now: null, proposal: null, taps: without(state.taps, who),
     override: handed ? { view: "teacher_coming" } : fixed ? done : null,
-    alert: asked ? `${nameOf(who) ?? "A student"} has a question.` : handed ? `The teacher is needed. ${moment.reason}` : null,
+    alert: asked ? hasQuestion(who, written) : handed ? `The teacher is needed. ${moment.reason}` : null,
     outcome: moment.outcome === "teacher" ? `Handed to the teacher. ${moment.reason}`
       : `Fixed on the ${moment.outcome === "fixed_first" ? "first" : "second"} try: picked the right pictures.${now.steps.some(x => x.id === step.id) ? " Saved for this part." : ""}`,
   });

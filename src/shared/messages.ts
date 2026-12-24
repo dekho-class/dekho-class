@@ -31,5 +31,5 @@ export type Msg =
   | { t: "key"; key: string }                                        // keys pressed while the board has focus
   | { t: "tap"; itemId: string }                                     // student chose a part
   | { t: "go"; dir: -1 | 1 }                                         // student looks at the step before or after, among the steps already shown
-  | { t: "ask"; meaning: "dont_understand" | "question"; input: "button" | "sign" }
+  | { t: "ask"; meaning: "dont_understand" | "question"; input: "button" | "sign"; text?: string } // text: the student's own words for the teacher. Never saved, never sent to the AI
   | { t: "answer"; questionId: string; choice: string };

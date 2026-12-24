@@ -20,6 +20,7 @@ const sameLaptop: Link = onState => {
 export function Board({ link = sameLaptop }: { link?: Link }) {
   const [s, setS] = useState<BoardState>({ view: "blank", showLabels: true });
   const [hint, setHint] = useState(0); // presses of "I don't understand" with no part chosen
+  const [writing, setWriting] = useState<string | null>(null); // a question in the student's own words. null: the box is closed
   const open = useRef<ReturnType<Link> | null>(null);
   const send = (m: FromStudent) => open.current?.send(m);
 
@@ -60,10 +61,20 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
   if (s.view === "done") return (
     <div className="board center good"><div className="huge">✓</div><p className="ur big">ٹھیک جواب</p><p>Right answers. Back to the lesson.</p></div>
   );
-  // "I have a question" works on every screen that has a lesson on it: it calls the teacher, with no AI.
-  const callTeacher = <button className="help" disabled={s.view === "blank"} onClick={() => send({ t: "ask", meaning: "question", input: "button" })}><span className="ur">میرا سوال ہے</span><small>I have a question</small></button>;
+  // "I have a question" works on every screen that has a lesson on it. It opens a box for the student's own words, at the
+  // top of the screen so that a phone's keyboard does not cover it. Sent with or without words, it calls the teacher, with no AI.
+  const callTeacher = <button className="help" disabled={s.view === "blank"} onClick={() => setWriting(writing ?? "")}><span className="ur">میرا سوال ہے</span><small>I have a question</small></button>;
+  const askBox = writing !== null && s.view !== "blank" && (
+    <form className="askbox" onSubmit={e => { e.preventDefault(); send({ t: "ask", meaning: "question", input: "button", text: writing.trim() || undefined }); setWriting(null); }}>
+      <label><span className="ur">اپنا سوال لکھیں (لکھنا ضروری نہیں)</span><small>Write your question. You can also send it empty.</small>
+        <input type="text" dir="auto" maxLength={200} autoFocus autoComplete="off" value={writing} onChange={e => setWriting(e.target.value)} />
+      </label>
+      <button className="help"><span className="ur">استاد کو بلائیں</span><small>Call the teacher</small></button>
+      <button type="button" className="help all" onClick={() => setWriting(null)}><span className="ur">بند کریں</span><small>Close</small></button>
+    </form>
+  );
   if (s.view === "question" && s.question) return (
-    <QuestionView key={s.question.id} s={s} callTeacher={callTeacher} answer={choice => send({ t: "answer", questionId: s.question!.id, choice })} />
+    <QuestionView key={s.question.id} s={s} askBox={askBox} callTeacher={callTeacher} answer={choice => send({ t: "answer", questionId: s.question!.id, choice })} />
   );
 
   const live = s.view === "scene" && !s.explain;
@@ -96,6 +107,7 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
     : ["جو حصہ سمجھ نہ آئے، اسے چھوئیں", "Tap the part you did not understand"];
   return (
     <div className="board">
+      {askBox}
       {s.explain ? ( // which kind of explanation is playing, and which picture of it
         <div className="top how"><p><span className="ur">{HOW[s.explain.way][0]}</span><small>{HOW[s.explain.way][1]} · {s.explain.n} / {s.explain.of}</small></p></div>
       ) : s.nav?.n ? ( // the student may look back at any step the class was shown
@@ -136,12 +148,12 @@ const ASK = {
   before: ["اس سے پہلے کیا ہوا؟", "What happened before this?"],
 };
 
-function QuestionView({ s, answer, callTeacher }: { s: BoardState; answer: (choice: string) => void; callTeacher: React.ReactNode }) {
+function QuestionView({ s, answer, askBox, callTeacher }: { s: BoardState; answer: (choice: string) => void; askBox: React.ReactNode; callTeacher: React.ReactNode }) {
   const q = s.question!;
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="board question">
-      <div className="corner">{callTeacher}</div>
+      {askBox || <div className="corner">{callTeacher}</div>}
       <div className="boardScene"><SceneView scene={q.scene} hide={q.hide} showLabels={s.showLabels} numbers={false} /></div>
       <p className="ask"><span className="ur">{ASK[q.kind][0]}</span><small>{ASK[q.kind][1]}</small></p>
       <div className="options">

@@ -48,6 +48,7 @@ The status column says what has been reported to this plan. If one of us has alr
 | 16 | Notes as a Word file, with the explanation that worked under its step | **Built, not proven** | Open one in Word itself, after one fixed moment |
 | 17 | The teacher's own pictures and text | **Built** | Try it once by hand |
 | 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Built** on Thursday night, tried in Chrome with a stand-in for the AI | Say a sentence, fix one word, and press "Draw again" with the real key |
+| 19 | "I have a question" with the student's own words | **Built** on Thursday night, tried in Chrome on the board and at a phone's screen size | Try it by hand, and on a real phone with an Urdu keyboard |
 
 All 51 automatic tests pass. That does not prove the demo works with real AI.
 
@@ -65,7 +66,7 @@ Nothing is left to build. This is the list of checks, the most important first. 
 4. Run one confused moment by hand with the real model, on one part. Run another on two parts, and one on the whole drawing. Then run the first again with Wi-Fi off and Chrome restarted.
 5. Record the signs on `/signs` and do the 10 tries in daylight.
 6. Download the notes after a fixed moment and open them in Word: the explanation that worked is under its step. Download a lesson and open it on a second laptop.
-7. Try a class with two real devices on a hotspot.
+7. Try a class with two real devices on a hotspot. Write a question on one of them.
 8. Record the three clips. One of us reads all the Urdu once.
 9. Run the people test if it has not been run (section 8).
 10. Write the slides and rehearse once with a timer.
@@ -116,7 +117,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 **Not building:** PDF notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
 
-**Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing. The human also asked for "Fix words".
+**Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing. The human also asked for "Fix words" and for a question in the student's own words.
 
 **Talked about and not built:** filler sounds such as "uhh" shown on the board (the subtitle is cleaned instead), the AI explaining with new text of its own (it may only reuse the lesson's pictures and examples), a teaching mode in English, and notes that a student downloads on their own device.
 
@@ -145,7 +146,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 ### A confused moment
 
-1. The student taps a part, then presses "I don't understand" or signs it. "I have a question" goes straight to the teacher, with no AI.
+1. The student taps a part, then presses "I don't understand" or signs it. "I have a question" goes to the teacher, with no AI. Its button opens a box where the student may write the question, and "Call the teacher" sends it, with or without words. The sign calls the teacher at once. The words are shown to the teacher only. They are not saved and not sent to the AI.
    The student may tap several parts, or choose the whole drawing with its button or with a tap on the sentence. A word of the sentence that names a part chooses that part. The agent is told everything that was chosen and the explanation lights up all of it.
 2. If this choice has a saved fix, that is offered first. It counts as try 1.
 3. Otherwise the agent starts. It asks one question about the step before, or explains now.

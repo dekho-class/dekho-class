@@ -77,10 +77,14 @@ test("a board goes only to the student it is for, and a student cannot act as th
   sara.send({ t: "end" });
   sara.send({ t: "key", key: "Enter" });
   sara.send({ t: "answer", questionId: "q", choice: "sun", id: ali.id });
+  const ask = { t: "ask", meaning: "question", input: "button" };
+  sara.send({ ...ask, text: "x".repeat(201) }); // too long: it is not passed on
   const from = await t.until(m => m.t === "from");
   expect(from).toEqual({ t: "from", id: sara.id, msg: { t: "answer", questionId: "q", choice: "sun" } }); // the server says who it is
   expect(sara.got.some(m => m.t === "state")).toBe(false);
   expect(t.got.filter(m => m.t === "from")).toHaveLength(1);
+  sara.send({ ...ask, text: " پانی اوپر کیوں جاتا ہے؟ " });
+  await t.until(m => m.msg?.text === "پانی اوپر کیوں جاتا ہے؟"); // a question in her own words reaches the teacher
 });
 
 test("a refresh keeps the place, and a removed student is out", async () => {

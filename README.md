@@ -82,7 +82,8 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
    For part 2 of step 2 (the vapour) the first explanation is an everyday example: a teapot with vapour rising, with its own sentence, then the step itself. The lesson file has two examples for the vapour and one of them also for the sun. A part with no example in the lesson file is never offered this way.
 7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
 8. Start again and press `T` at any time. The agent stops.
-9. "I have a question" works at any time, also in the middle of a moment and on a picture question (top right). It stops the agent and calls the teacher, with no AI. Any key gives the board back.
+9. "I have a question" works at any time, also in the middle of a moment and on a picture question (top right). It opens a box at the top of the board. The student may write the question there, in any language, or leave it empty. "Call the teacher" sends it: the agent stops and the teacher's side shows the words, with no AI. "Close" sends nothing. Any key gives the board back.
+   The words are shown on the teacher's side only while the question is open. They are not saved and not sent to the AI. On the class board everyone can see what is being written; on a student's own device only that student can.
 
 **3. The agent with a real model**
 
@@ -178,10 +179,11 @@ After this run the drawing prompt was changed so that it uses a library picture 
 
 - The sorting of sentences has only been run against a stand-in for the AI. What a real model leaves out as classroom talk is not known.
 - "Fix words" has only been run with typed sentences and a stand-in for the AI, not after real speech.
+- The question box has been tried in Chrome on the board and at a phone's screen size, not on a real phone with its own Urdu keyboard.
 - Choosing several parts or the whole drawing has only been run with the fake model. The picture questions and the saved fix for such a choice work there. What a real model does with it is not known.
 - The notes with an explanation under a step have been read as a file and their pictures looked at, not opened in Word.
 - The board with its three buttons on a phone has only been looked at in Chrome at a phone's screen size.
-- The new Urdu words on the board and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا") were not written by an Urdu reader.
+- The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
 - Nobody has reported what the three pictures made by the real model look like. "Make again" has only been run against the stand-in.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
 - Whether the first drawing of a day is always the slow one has not been measured.
