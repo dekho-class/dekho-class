@@ -20,6 +20,8 @@ Updated Thursday 24 December 2026, night. This is the only plan. If another docu
 
 Every feature in this plan is built and on `main`. What is left is checking by people: with a real key, a real voice, a real hand and real devices.
 
+Three things were built on Thursday night, after the one real run: the AI sorts each sentence, the notes show the explanation that worked, and a student can choose several parts or the whole drawing. They are rows 2b, 4b and 16 below. They have run with the fake model and a stand-in for the AI only, so the first check on Friday is `npm run real`.
+
 One run with a real Claude key was made on Thursday evening (`npm run real`). The student and the teacher in it followed a plan: no person took part. Its numbers are in the README.
 
 The status column says what has been reported to this plan. If one of us has already tried something by hand, change the row.
@@ -69,7 +71,7 @@ Nothing is left to build. This is the list of checks, the most important first. 
 
 One person can record clips, check the Urdu and write slides while another tests.
 
-The mentors also review us today. We do not know the time yet.
+The mentors were due to review us on Thursday. This plan has no record of it.
 
 **Friday**
 
@@ -87,6 +89,8 @@ Nothing is cut automatically. At these times we look at what works and decide to
 - **After the checks above:** what did not work, and is it worth Friday morning?
 - **Fri 11 a.m.:** if something still does not work, do we hide it so the demo is safe?
 - **Before the demo:** do we teach with "Ask me first" ticked or not? (section 9)
+- **Before the demo:** does the judge choose one part only, or may they choose several? Several is allowed only if it passed `npm run real` and a test by hand.
+- **Still open:** the yellow notices on the teacher's side are in English only. Do we want Urdu there too? The board already shows Urdu first.
 - **Always keep:** the model's decision, the log, the limits, the teacher's key, the impact screen.
 
 ---
@@ -100,6 +104,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Class devices | Optional. The teacher signs in and starts a class on her laptop, and students join with a code. No cloud, no database, no student accounts. Names are not saved |
 | Who taps | The student sits at the laptop, or uses their own device in a class. The projector copies it, because a projector cannot be tapped |
 | Input | Two buttons always work: "I don't understand" and "I have a question". Two signs do the same job once they pass their test |
+| What the student chooses | Before "I don't understand", the student chooses what was unclear: one part, several parts, or the whole drawing. A tap adds a part and a second tap takes it out. "Whole drawing" or a tap on the sentence chooses everything. A word of the sentence that names a part chooses that part |
 | Speech | Chrome speech recognition in Urdu. A typed box does the same job |
 | AI | Gemini, or Claude when there is no Gemini key. Called only by our server. The model names are in `.env`. Gemini default: `gemini-3.1-flash-lite`. Claude: `claude-haiku-5-5` for everything live, and `claude-opus-5-6` only to draw a new picture |
 | Drawing | The AI picks a picture name and a grid square. It never chooses coordinates. For a thing the library has no picture of, the heavier model draws one small picture. Code lets through plain shapes only. The picture is kept on the laptop and inside the lesson |
@@ -110,7 +115,9 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 **Not building:** PDF notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
 
-**Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, and the teacher's own pictures and text.
+**Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing.
+
+**Talked about and not built:** filler sounds such as "uhh" shown on the board (the subtitle is cleaned instead), the AI explaining with new text of its own (it may only reuse the lesson's pictures and examples), a teaching mode in English, and notes that a student downloads on their own device.
 
 ---
 
@@ -122,7 +129,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
    The same call sorts the sentence. One with something to see is drawn. One with nothing to see, such as a rule or a number, goes on the board as text. Classroom talk, such as "open your books", is left out, and the teacher sees that it was: `Enter` shows it as text after all.
 2. Code checks the scene. One that passes goes straight to the board as a new step. One that fails is never shown, and the teacher sees why.
 3. `Backspace` takes the drawing off again. With "Ask me first" ticked, the teacher sees each drawing first, and `Enter` sends it to the board.
-4. Every part on the board has a number, and the two buttons are always visible.
+4. Every part on the board has a number, and the two buttons are always visible. A third button, "Whole drawing", chooses every part at once.
 5. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file: each step is the teacher's sentence and its drawing, and where a student was confused and then got it right, the explanation that worked is under that step.
 
 | Key | What it does |
@@ -156,7 +163,9 @@ With three pictures each and two tries, guessing alone would succeed about 21% o
 
 ## 5. The agent
 
-**Goal:** get this student to pick the right pictures for the part they tapped, using at most two explanations. If that is unlikely, hand over early and say why.
+**Goal:** get this student to pick the right pictures for what they tapped, using at most two explanations. If that is unlikely, hand over early and say why.
+
+The agent is told what was chosen: one part, several parts, or the whole drawing. For several parts it is asked to show how they belong together. For the whole drawing it is asked to build the step up in smaller steps, or to start from the step before.
 
 The model decides. Code runs the tools, asks the questions, applies the limits, saves the fix and writes the log.
 
@@ -185,7 +194,7 @@ The model decides. Code runs the tools, asks the questions, applies the limits, 
 
 When a limit is reached, the teacher is called. After a slow or failed AI call, a saved fix is offered first if there is one.
 
-Every decision needs a reason of 15 words or fewer. Those reasons are the log we read aloud on stage. The agent remembers what was tried on a part, never which child.
+Every decision needs a reason of 15 words or fewer. The model is asked for 12, because in the real run it wrote 16 or more twice. Those reasons are the log we read aloud on stage. The agent remembers what was tried on a choice of parts, never which child.
 
 **What it may do when:** at the start, all three tools (on step 1 it cannot check the step before, because there is none). After that, only `propose_fix` with a way not used yet, or `call_teacher`.
 
@@ -227,7 +236,8 @@ Repo: https://github.com/dekho-class/dekho-class. The code is the truth for form
 | --- | --- |
 | `server/` | The server, the AI calls (Gemini or Claude), the drawing prompt, the picture prompt and its check |
 | `src/agent/` | The agent loop, tools, prompt and tests |
-| `src/teacher/`, `src/board/`, `src/impact/` | The three screens |
+| `src/teacher/`, `src/board/`, `src/impact/` | The three screens. The notes as a Word file are in `src/teacher/notes.ts` |
+| `src/student/`, `src/store/` | The page on a student's own device, and the lessons kept in the browser |
 | `src/drawing/`, `public/pictures/` | Pictures and drawing checks |
 | `src/shared/` | Lesson format, picture questions, limits |
 | `lessons/` | The two lessons |
@@ -248,7 +258,7 @@ Eight hearing adults who have not seen the lesson, six at least. About 12 minute
 
 1. A real AI key in, "Fake model" unticked. Fake runs are not counted.
 2. **Open `/board` and `/teacher` in two separate windows. Testers see only `/board`.** On `/stage` the teacher panel shows the sentence and labels beside the board, so they could read the answers.
-3. Choose `test-lesson`, untick "Labels", and set the tag to `hearing_adult`.
+3. Choose `test-lesson`, untick "Words on the board", and set "Who is watching" to `hearing_adult`.
 4. Press **"Load clean lesson" before each person**, or they get the last person's saved fixes.
 5. The keys also work while the board window is in front.
 
@@ -277,6 +287,8 @@ Eight hearing adults who have not seen the lesson, six at least. About 12 minute
 ## 9. The demo, about 3 minutes
 
 We do not know the slot length. Before going on stage: press "Load clean lesson", then fix one part in rehearsal so a saved fix exists as a backup. Turn the hotspot on and keep a spare laptop ready.
+
+The judge picks one part. Choosing several parts or the whole drawing goes into the demo only if it has passed `npm run real` and a test by hand (section 2).
 
 | Time | What happens | If it breaks |
 | --- | --- | --- |

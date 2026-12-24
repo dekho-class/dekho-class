@@ -73,7 +73,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 **2. A confused moment, with the fake model**
 
 1. Tick "Fake model" (it is always ticked when `.env` has no key).
-2. Show step 2. The line beside the two buttons on the board always says what to do next, in Urdu and English.
+2. Show step 2. The line beside the buttons on the board always says what to do next, in Urdu and English.
 3. Press "I don't understand" before choosing a part. Nothing starts: the line shakes and asks for a part.
 4. Click part 2, then "I don't understand". Answer the picture question on the board.
    A student can also choose more than one part. A click on another part adds it, and a second click on a part takes it out again. "Whole drawing" chooses every part. A click on the sentence under the drawing does the same, and a word of the sentence with dots under it is the name of a part: a click on it chooses that part, and the word lights up with it. The line beside the buttons says what is chosen. The explanation then lights up everything that was chosen, each chosen part gets its own picture question before any other, and the fix is saved for that choice.
@@ -170,10 +170,15 @@ One run of `npm run real` on 24 December 2026, with `claude-haiku-5-5` for the l
 - New pictures: three were made (hot water, a piece of iron, an elephant). Each of those sentences took 8.5 to 9.7 seconds for the drawing and the picture together. Two of the three were not needed, because the library has water and an iron bolt.
 - The whole run cost about $0.06.
 
-After this run the drawing prompt was changed so that it uses a library picture when one covers the thing, and the agent is now asked for a reason of 12 words. Neither change has been run with a real key.
+After this run the drawing prompt was changed so that it uses a library picture when one covers the thing, and the agent is now asked for a reason of 12 words. Then three things were built: the AI sorts each sentence into a drawing, text or classroom talk, the notes show the explanation that worked, and a student can choose several parts or the whole drawing, which also changed what the agent is told. None of this has been run with a real key. `npm run real` tries all of it except the notes.
 
 ## Not checked yet
 
+- The sorting of sentences has only been run against a stand-in for the AI. What a real model leaves out as classroom talk is not known.
+- Choosing several parts or the whole drawing has only been run with the fake model. The picture questions and the saved fix for such a choice work there. What a real model does with it is not known.
+- The notes with an explanation under a step have been read as a file and their pictures looked at, not opened in Word.
+- The board with its three buttons on a phone has only been looked at in Chrome at a phone's screen size.
+- The new Urdu words on the board and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا") were not written by an Urdu reader.
 - Nobody has reported what the three pictures made by the real model look like. "Make again" has only been run against the stand-in.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
 - Whether the first drawing of a day is always the slow one has not been measured.

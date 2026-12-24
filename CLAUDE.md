@@ -2,7 +2,7 @@
 
 One Claude Code session is building the whole app. You may work in every folder.
 
-**The product in one line:** the teacher speaks and the lesson draws itself, the student taps a confusing part, an AI agent explains it again and checks, and the app counts the result.
+**The product in one line:** the teacher speaks and the lesson draws itself, the student taps what was confusing (one part, several, or the whole drawing), an AI agent explains it again and checks, and the app counts the result.
 
 Drawings and explanations reach the class with no approval stop. Code checks each one, `Backspace` takes a drawing off, `T` stops the agent, and the switch "Ask me first" brings the approval back.
 
@@ -24,6 +24,11 @@ Also built, because real tests asked for it:
 - A picture made by the AI for a thing the library has no picture of.
 - Notes as a Word file, and the teacher's own pictures and text.
 - A class with students' own devices.
+- The AI sorts each sentence: a drawing, text only, or classroom talk that is left out.
+- The notes show the explanation that worked, under the step it was for.
+- A student can choose several parts, the whole drawing, or a word of the sentence that names a part.
+
+The last three were built on Thursday night, after the one run with a real key. They have run with the fake model and a stand-in for the AI only.
 
 What is left is checking by people, not building. The list is in section 2 of `PLAN.md`.
 
