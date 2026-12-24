@@ -162,7 +162,7 @@ These are the class's own signs. They are not Pakistan Sign Language.
 
 One run of `npm run real` on 24 December 2026, with `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for new pictures. The student and the teacher in it follow a plan: no person took part.
 
-- The agent: all 5 planned moments ended as planned. It made 13 calls, and the slowest moment's slowest call took 2.8 seconds. In all 3 moments about the vapour it chose the everyday example first, and said the pupil may not know what vapour is. Twice its reason was longer than 15 words: the check refused it, and its next call was right.
+- The agent: all 5 planned moments ended as planned. It made 13 calls, and the slowest took 2.8 seconds. In all 3 moments about the vapour it chose the everyday example first, and said the pupil may not know what vapour is. Twice its reason was longer than 15 words: the check refused it, and its next call was right.
 - Drawing: 9 of 10 sentences came out as the script wanted. A drawing with no new picture took 1.4 to 7.2 seconds. The 7.2 seconds was the first call of the run, close to the 8 second limit.
 - Speech with no full stop was cut after its first sentence. The chlorophyll sentence was drawn as sun and leaf, with chlorophyll named as left out.
 - New pictures: three were made (hot water, a piece of iron, an elephant). Each of those sentences took 8.5 to 9.7 seconds for the drawing and the picture together. Two of the three were not needed, because the library has water and an iron bolt.
