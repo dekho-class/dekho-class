@@ -246,7 +246,7 @@ export function Teacher() {
                 <input type="checkbox" checked={s.useCache} onChange={e => set({ useCache: e.target.checked })} />Cache: reuse a saved drawing for the same sentence
               </label>
               <p>{!s.health ? "Server not reached." : s.health.hasKey ? `AI: ${s.health.model}. New pictures: ${s.health.pictureModel}. ${s.health.callsToday} calls today.` : "No AI key in .env: fake model only."}{" "}
-                <a href="/impact" target="_blank">Impact</a></p>
+                <a className="btn" href="/impact" target="_blank">Impact</a></p>
             </section>
           </div>
         ) : s.proposal ? (
