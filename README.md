@@ -24,7 +24,7 @@ npm start
 
 Open `http://localhost:3000/stage`. The board is on the left for the student, the teacher is on the right.
 
-With a Claude key there are two models, and the header shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
+With a Claude key there are two models, and "Files and class" shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
 
 - `npm run dev` runs the app with live reload.
 - `npm run check` runs the type check and the tests. Run it before each commit.
@@ -74,20 +74,20 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 
 1. Tick "Fake model" (it is always ticked when `.env` has no key).
 2. Show step 2. The line beside the buttons on the board always says what to do next, in Urdu and English.
-3. Press "I don't understand" before choosing a part. Nothing starts: the line shakes and asks for a part.
+3. Press "I don't understand" before choosing a part. Nothing starts: the line turns yellow and asks for a part.
 4. Click part 2, then "I don't understand". Answer the picture question on the board.
    A student can also choose more than one part. A click on another part adds it, and a second click on a part takes it out again. "Whole drawing" chooses every part. A click on the sentence under the drawing does the same, and a word of the sentence with dots under it is the name of a part: a click on it chooses that part, and the word lights up with it. The line beside the buttons says what is chosen. The explanation then lights up everything that was chosen, each chosen part gets its own picture question before any other, and the fix is saved for that choice.
-5. The explanation plays at once, with no key from the teacher. The log says "not_asked". Tick "Ask me first" to change that: the teacher's side then says "Your turn" and shows what is proposed, the board says "Please wait", and `Enter` approves.
-6. The board plays the explanation, then asks two picture questions. A yellow strip at the top names the kind of explanation and counts its pictures.
+5. The explanation plays at once, with no key from the teacher. The log says "without asking the teacher". Tick "Ask me first" to change that: the teacher's side then says "Your turn" and shows what is proposed, the board says "Please wait", and `Enter` approves.
+6. The board plays the explanation, then asks two picture questions. The line under the drawing names the kind of explanation and counts its pictures.
    For part 2 of step 2 (the vapour) the first explanation is an everyday example: a teapot with vapour rising, with its own sentence, then the step itself. The lesson file has two examples for the vapour and one of them also for the sun. A part with no example in the lesson file is never offered this way.
 7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
 8. Start again and press `T` at any time. The agent stops.
-9. "I have a question" works at any time, also in the middle of a moment and on a picture question (top right). It opens a box at the top of the board. The student may write the question there, in any language, or leave it empty. "Call the teacher" sends it: the agent stops and the teacher's side shows the words, with no AI. "Close" sends nothing. Any key gives the board back.
+9. "I have a question" works at any time, also in the middle of a moment and on a picture question. It opens a box at the top of the board. The student may write the question there, in any language, or leave it empty. "Call the teacher" sends it: the agent stops and the teacher's side shows the words, with no AI. "Close" sends nothing. Any key gives the board back.
    The words are shown on the teacher's side only while the question is open. They are not saved and not sent to the AI. On the class board everyone can see what is being written; on a student's own device only that student can.
 
 **3. The agent with a real model**
 
-1. Put the key in `.env` and restart. The header shows the model name and the calls made today.
+1. Put the key in `.env` and restart. "Files and class" shows the model name and the calls made today.
 2. Untick "Fake model" and repeat test 2. The log now shows the model's own reasons.
 
 **4. A sentence becomes a drawing**
@@ -101,7 +101,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 7. A thing the library has no picture of gets a new picture, made by the AI: one more call, to the heavier model, which may take up to 45 seconds the first time. The teacher's side says "The AI made a new picture". The picture is kept in `server/.data/pictures.json`, so the next sentence about the same thing uses it with no new call and no internet.
 8. A made picture passes a check first: plain shapes only, with no text, script, link or image inside. One that fails is left out and named. "Make again" under the drawing asks for another try and replaces the picture everywhere in the lesson. There is a limit of 30 new pictures a day.
 9. A made picture is inside the lesson: it is in the picture questions, in the notes and in the lesson file, and it works on another laptop with Wi-Fi off.
-10. The AI sorts each sentence. One with something to see is drawn. One that is part of the lesson but has nothing to draw goes on the board as the sentence alone, in large words, and into the notes. Classroom talk such as "open your books" is left out: the teacher sees that, and `Enter` shows it as text anyway. In a passage, a sentence that was left out or failed goes to a list under the box, "The class did not get these sentences". "Into the box" puts it back, to draw it or show it as text only.
+10. The AI sorts each sentence. One with something to see is drawn. One that is part of the lesson but has nothing to draw goes on the board as the sentence alone, in large words, and into the notes. Classroom talk such as "open your books" is left out: the teacher sees that, and `Enter` shows it as text anyway. In a passage, a sentence that was left out or failed goes to a list above the box, "The class did not get these sentences". "Into the box" puts it back, to draw it or show it as text only.
 11. A whole passage can be typed or pasted at once, of any length. Each sentence becomes its own step, one after the other.
 12. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both go into the notes and the lesson file.
 13. On a step with no drawing there are no parts to choose, so only "I have a question" works there.

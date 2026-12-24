@@ -142,7 +142,7 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
             <button className="btn step" disabled={!live || s.nav.n <= 1} onClick={() => go(-1)}><Chevron back /><span className="ur">پچھلا</span><small>Back</small></button>
           ) : null}
           {s.showLabels && (s.scene || s.image) ? (
-            <p className={live && parts ? "said ur tap" : "said ur"} onClick={live && parts ? () => tap(ALL) : undefined}>
+            <p className={"said ur" + (live && parts ? " tap" : "") + (pieces.join("").length > 110 ? " long" : "")} onClick={live && parts ? () => tap(ALL) : undefined}>
               {pieces.map((w, i) => {
                 const it = named.find(x => x.label === w);
                 return it ? <span key={i} className={lit.includes(it.id) ? "word hl" : "word"} onClick={live ? e => { e.stopPropagation(); tap(it.id); } : undefined}>{w}</span> : w;
