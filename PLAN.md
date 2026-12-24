@@ -86,7 +86,7 @@ Nothing is left to build. What a script on one laptop could check is checked, an
 5. Try a class with two real phones on a hotspot. Write a question on one of them.
 6. Download a lesson and open it on a second laptop.
 7. Record the three clips. One of us reads all the Urdu once.
-8. Run the people test (section 8). It has not been run yet.
+8. Run the people test if it has not been run (section 8).
 9. Take the open decisions (below).
 10. A first version of the slides exists: 9 slides, made only from sections 9 and 10. The organisers want 10 to 12 and six areas, so technology, "built and planned", and privacy each need a slide. Correct them, add the names of the team, and rehearse with a timer.
 
