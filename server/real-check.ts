@@ -1,0 +1,142 @@
+// Real AI calls with the key in .env: 8 sentences to draw and 5 confused moments.
+// It costs money, so it is never part of `npm run check`.
+//   npm run real                                         the model named in .env
+//   npm run real -- claude-haiku-5-5 claude-sonnet-5-6   one run per model, to compare them
+//   npm run real -- cap=3                                stop before 3 US dollars (default 1.50 for each model)
+// The report is also saved in server/.cache/real-check.txt. The key is never printed.
+import type { Content } from "@google/genai";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { runMoment } from "../src/agent/loop.ts";
+import { PICTURES } from "../src/drawing/pictures.ts";
+import { checkScene } from "../src/drawing/rules.ts";
+import type { Question } from "../src/shared/checks.ts";
+import type { Scene } from "../src/shared/contract.ts";
+import { LIMITS } from "../src/shared/limits.ts";
+import { cleanLesson } from "../src/store/lessons.ts";
+import { draw } from "./draw.ts";
+import { agentTurn, hasKey, modelName, tokens } from "./model.ts";
+
+try { process.loadEnvFile(); } catch { /* no .env */ }
+
+// ponytail: US dollars per million tokens (input, output), typed in from Anthropic's price list in December 2026.
+// A model that is not listed is reported in tokens only, and the cap cannot stop it.
+const PRICE: Record<string, [number, number]> = {
+  "claude-haiku-5-5": [0.1, 0.5], "claude-sonnet-5-6": [2, 10], "claude-opus-5-6": [4, 20],
+};
+
+const args = process.argv.slice(2);
+const cap = Number(args.find(a => a.startsWith("cap="))?.slice(4) ?? 1.5);
+const models = args.filter(a => !a.startsWith("cap="));
+
+const report: string[] = [];
+const say = (line = "") => { console.log(line); report.push(line); };
+const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+
+// want: pictures a right drawing must have. null: we have no picture for it, so the right answer is "no picture yet".
+const SENTENCES: { said: string; english: string; want: string[] | null; after?: number }[] = [
+  { said: "سورج سمندر کے پانی کو گرم کرتا ہے", english: "The sun heats the water of the sea", want: ["sun", "sea"] },
+  { said: "گرم پانی بھاپ بن کر اوپر اٹھتا ہے", english: "The warm water turns to vapour and rises (drawn after sentence 1)", want: ["vapour"], after: 0 },
+  { said: "بادل سے بارش گرتی ہے", english: "Rain falls from the cloud", want: ["cloud", "rain"] },
+  { said: "بیج سے پودا اگتا ہے", english: "A plant grows from a seed", want: ["seed", "sprout"] },
+  { said: "مچھلی دریا میں رہتی ہے", english: "The fish lives in the river", want: ["fish", "river"] },
+  { said: "مقناطیس لوہے کو کھینچتا ہے", english: "A magnet pulls iron", want: ["magnet", "iron_bolt"] },
+  { said: "شہد کی مکھی پھول پر بیٹھتی ہے", english: "The bee sits on the flower", want: ["bee", "flower"] },
+  { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (we have no elephant)", want: null },
+];
+
+// A student who follows a plan. shown = explanations seen so far: 0 while the agent is still checking the step before.
+const right = (q: Question) => q.answer;
+const wrong = (q: Question) => q.options.find(o => o !== q.answer)!;
+const MOMENTS: { name: string; stepId: string; itemId: string; expect: string; student: (shown: number) => typeof right; approve: boolean }[] = [
+  { name: "The student gets it after the first explanation", stepId: "s2", itemId: "vapour", expect: "fixed_first", student: () => right, approve: true },
+  { name: "The student is still wrong after the first explanation, right after the second", stepId: "s2", itemId: "vapour", expect: "fixed_second", student: n => (n === 1 ? wrong : right), approve: true },
+  { name: "The student is wrong every time, on the step before too", stepId: "s3", itemId: "cloud", expect: "teacher", student: () => wrong, approve: true },
+  { name: "The teacher rejects every explanation", stepId: "s2", itemId: "vapour", expect: "teacher", student: () => right, approve: false },
+  { name: "The first step: there is no step before to check", stepId: "s1", itemId: "sea", expect: "fixed_first", student: () => right, approve: true },
+];
+
+async function run(model: string | undefined) {
+  if (model) process.env[model.startsWith("gemini") ? "GEMINI_MODEL" : "ANTHROPIC_MODEL"] = model;
+  const name = modelName();
+  if (model && name !== model) return say(`\n${model}: skipped. The key in .env makes the app use ${name}.`);
+  const price = PRICE[name];
+  tokens.in = tokens.out = 0;
+  const times: number[] = [];
+  let failed = 0;
+  const cost = () => (price ? (tokens.in * price[0] + tokens.out * price[1]) / 1e6 : 0);
+  const guard = () => { if (cost() >= cap) throw new Error(`spending cap of $${cap} reached, after about $${cost().toFixed(2)}`); };
+  // Every real call goes through here: it is timed, and no call starts once the cap is passed.
+  const call = async <T,>(f: () => Promise<T>): Promise<T> => {
+    guard();
+    const began = Date.now();
+    try { return await f(); } catch (e) { failed++; throw e; } finally { times.push(Date.now() - began); }
+  };
+
+  say(`\n=== ${name} ===  spending cap $${cap}${price ? "" : " (no price known for this model: tokens only, no cap)"}`);
+
+  say(`\nDRAWING: ${SENTENCES.length} sentences. One AI call each, limit ${secs(LIMITS.callMs)}.`);
+  const scenes: (Scene | null)[] = [];
+  let asWanted = 0;
+  for (const [n, s] of SENTENCES.entries()) {
+    say(` ${n + 1}. ${s.said}   (${s.english})`);
+    guard();
+    try {
+      const a = await call(() => draw(s.said, s.after === undefined ? null : scenes[s.after] ?? null, false));
+      const took = secs(times.at(-1)!);
+      scenes.push(a.scene ?? null);
+      if (!a.scene) {
+        if (!s.want) asWanted++;
+        say(`    ${took}  no picture yet, missing: ${a.missing}   ${s.want ? "NOT as wanted: we have these pictures" : "as wanted"}`);
+        continue;
+      }
+      const { errors, warnings } = checkScene(s.said, a.scene);
+      const has = !!s.want && s.want.every(p => a.scene!.items.some(i => i.pic === p));
+      if (has && !errors.length) asWanted++;
+      say(`    ${took}  ${a.scene.items.map(i => `${i.pic} in ${i.slot}${i.move !== "none" ? ` (${i.move})` : ""} "${i.label}"`).join(", ")}`);
+      say(`          arrows: ${a.scene.arrows.map(x => `${x.from} to ${x.to}`).join(", ") || "none"}   ${has ? "has the wanted pictures" : s.want ? `NOT as wanted: ${s.want.join(", ")}` : "NOT as wanted: it should say no picture"}`);
+      for (const e of errors) say(`          REJECTED by the checks: ${e}`);
+      for (const w of warnings) say(`          warning for the teacher: ${w}`);
+    } catch (e) {
+      scenes.push(null);
+      say(`    ${secs(times.at(-1) ?? 0)}  FAILED: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+  say(` ${asWanted} of ${SENTENCES.length} as this script wanted. A person must still look at each drawing on the board.`);
+
+  say(`\nAGENT: ${MOMENTS.length} confused moments on the water cycle lesson. The student and the teacher follow a plan.`);
+  let asExpected = 0;
+  for (const [n, m] of MOMENTS.entries()) {
+    guard();
+    say(` ${n + 1}. ${m.name} (step ${m.stepId}, part ${m.itemId})`);
+    const first = times.length;
+    let shown = 0;
+    const { moment } = await runMoment({
+      lesson: cleanLesson("water-cycle"), stepId: m.stepId, itemId: m.itemId, allPics: Object.keys(PICTURES),
+      input: "button", tag: "rehearsal", modelName: name,
+      model: req => call(() => agentTurn(req.history as Content[], req.allowed, req.ways)),
+      askTeacher: async () => m.approve,
+      showFix: async () => { shown++; },
+      askStudent: async q => m.student(shown)(q),
+      onLog: l => say(`    ${l.who.padEnd(7)} ${l.action}: ${l.why ? `"${l.why}" ` : ""}${l.result}`),
+    });
+    const mine = times.slice(first);
+    if (moment.outcome === m.expect) asExpected++;
+    say(`    => ${moment.outcome}${moment.outcome === m.expect ? "" : `, NOT the planned ${m.expect}`}. ${mine.length} AI calls, slowest ${secs(Math.max(0, ...mine))}, AI time ${secs(mine.reduce((a, b) => a + b, 0))}.`);
+  }
+  say(` ${asExpected} of ${MOMENTS.length} ended as planned.`);
+
+  say(`\nTOTAL for ${name}: ${times.length} AI calls, ${failed} failed or too slow, slowest ${secs(Math.max(0, ...times))} (limit ${secs(LIMITS.callMs)}).`);
+  say(` Tokens: ${tokens.in} in, ${tokens.out} out.${price ? ` About $${cost().toFixed(3)}.` : ""}${failed ? " Failed calls are not in these numbers: check the provider's usage page." : ""}`);
+}
+
+if (!hasKey()) {
+  say("No AI key in .env. Put GEMINI_API_KEY or ANTHROPIC_API_KEY there first.");
+} else {
+  say(`Dekho Class: real AI check, ${new Date().toISOString()}`);
+  for (const m of models.length ? models : [undefined]) {
+    try { await run(m); } catch (e) { say(`STOPPED: ${e instanceof Error ? e.message : e}`); }
+  }
+}
+mkdirSync("server/.cache", { recursive: true });
+writeFileSync("server/.cache/real-check.txt", report.join("\n") + "\n");
+console.log("\nSaved in server/.cache/real-check.txt");

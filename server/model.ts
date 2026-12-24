@@ -41,6 +41,10 @@ function begin() {
     ? { claude: claude ??= new Anthropic({ timeout: LIMITS.callMs, maxRetries: 0 }) } // reads ANTHROPIC_API_KEY
     : { gemini: gemini ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) };
 }
+// Tokens used since the start. `npm run real` works out the cost from them.
+export const tokens = { in: 0, out: 0 };
+const count = (i = 0, o = 0) => { tokens.in += i; tokens.out += o; };
+
 // Claude: the 8 second limit matters more than long thought. Thinking counts in max_tokens.
 const CLAUDE = { max_tokens: 16000, effort: "low" } as const;
 
@@ -58,6 +62,7 @@ export async function agentTurn(history: Content[], allowed: ToolName[], ways: W
         abortSignal: AbortSignal.timeout(LIMITS.callMs),
       },
     });
+    count(out.usageMetadata?.promptTokenCount, (out.usageMetadata?.candidatesTokenCount ?? 0) + (out.usageMetadata?.thoughtsTokenCount ?? 0));
     // The whole content object goes back: it can hold a thoughtSignature that the next call needs.
     return out.candidates?.[0]?.content ?? {};
   }
@@ -73,6 +78,7 @@ export async function agentTurn(history: Content[], allowed: ToolName[], ways: W
     tool_choice: { type: "auto", disable_parallel_tool_use: true },
     messages: toClaude(history),
   });
+  count(out.usage.input_tokens, out.usage.output_tokens);
   if (out.stop_reason === "refusal") throw new Error("The model refused to answer");
   return {
     role: "model",
@@ -118,6 +124,7 @@ export async function askJson(system: string, user: string, schema: z.ZodType): 
       contents: user,
       config: { systemInstruction: system, responseMimeType: "application/json", responseJsonSchema: z.toJSONSchema(schema), abortSignal: AbortSignal.timeout(LIMITS.callMs) },
     });
+    count(out.usageMetadata?.promptTokenCount, (out.usageMetadata?.candidatesTokenCount ?? 0) + (out.usageMetadata?.thoughtsTokenCount ?? 0));
     return out.text ?? "";
   }
   const out = await ai.claude.messages.create({
@@ -128,6 +135,7 @@ export async function askJson(system: string, user: string, schema: z.ZodType): 
     system,
     messages: [{ role: "user", content: user }],
   });
+  count(out.usage.input_tokens, out.usage.output_tokens);
   if (out.stop_reason !== "end_turn") throw new Error(`The model stopped early: ${out.stop_reason}`);
   return out.content.findLast(b => b.type === "text")?.text ?? "";
 }

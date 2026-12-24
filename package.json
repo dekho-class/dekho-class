@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "tsx watch server/index.ts --dev",
     "start": "vite build && tsx server/index.ts",
-    "check": "tsc --noEmit && vitest run"
+    "check": "tsc --noEmit && vitest run",
+    "real": "tsx server/real-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

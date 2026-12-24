@@ -89,6 +89,16 @@ Keys are ignored while the typed box has focus.
 
 With one laptop: download in a normal Chrome window, then open the file in an Incognito window, which starts with nothing saved.
 
+**7. The real AI, in one command**
+
+```bash
+npm run real
+```
+
+This makes real AI calls with the key in `.env`, so it costs money. It draws 8 sentences and runs 5 confused moments with a student and a teacher who follow a plan. It prints every decision of the agent, the time of each call, the tokens and the rough cost, and saves the report in `server/.cache/real-check.txt`. It stops before 1.50 US dollars for each model.
+
+To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-6`. To change the cap: `npm run real -- cap=3`. A person must still look at the drawings on the board (test 4).
+
 ## Not built yet
 
 - Signs. The two buttons are the only input.
