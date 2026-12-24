@@ -13,6 +13,8 @@ RULES
 - When the pupil picks a wrong picture, that picture is your best clue. Say in mixUp what they
   probably confused, and choose the way that fixes that exact mix-up.
 - Never repeat a way that failed in this moment. Prefer ways that have not failed here before.
+- An example from daily life shows the same thing in a place the pupil knows from home. Use it when
+  the pupil does not seem to know what the part is, not when they mixed up the order of the steps.
 - If nothing useful is left, call the teacher early. Handing over is a good result.
 - "why" is one plain English sentence, 15 words or fewer, that a teacher could read.`;
 
@@ -38,7 +40,8 @@ export function firstMessage(lesson: Lesson, stepId: string, itemId: string, way
         wrongPictures: m.log.map(l => l.result).filter(r => r.includes("wanted")),
       })),
     },
-    examples: [], // everyday_example is not built yet
+    // Only examples the lesson file lists for this part. With none, everyday_example is not offered.
+    examples: lesson.examples.filter(e => e.helpsWith.includes(itemId)).map(e => ({ id: e.id, said: e.said, parts: brief({ scene: e.scene } as Step)!.parts })),
     waysAvailable: ways,
   };
 }

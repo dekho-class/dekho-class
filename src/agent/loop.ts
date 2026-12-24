@@ -59,7 +59,10 @@ export async function runMoment(d: Deps): Promise<{ moment: Moment; lesson: Less
   const questions = questionsFor(d.lesson, d.stepId, d.itemId, d.allPics);
   const used: string[] = [];                 // question ids asked in this moment, the probe included
   const tries: Moment["tries"] = [];
-  let ways = (["replay_slower", "go_back_one_step", "smaller_steps"] as WayName[]).filter(w => before || w !== "go_back_one_step");
+  // An example from daily life is offered only when the lesson file has one for this part.
+  const examples = d.lesson.examples.filter(e => e.helpsWith.includes(d.itemId));
+  let ways = (["everyday_example", "replay_slower", "go_back_one_step", "smaller_steps"] as WayName[])
+    .filter(w => (before || w !== "go_back_one_step") && (examples.length || w !== "everyday_example"));
   let shown = 0, calls = 0, failed = 0, rejected = 0, aiMs = 0;
   const saved: Lesson["steps"][number]["savedFixes"][string] | undefined = step.savedFixes[d.itemId];
   let savedShown = false;
@@ -157,7 +160,7 @@ export async function runMoment(d: Deps): Promise<{ moment: Moment; lesson: Less
         : `${parsed.error.issues[0].path.join(".")}: ${parsed.error.issues[0].message}`;
       let fix: Fix | undefined;
       if (!problem && name === "propose_fix") {
-        const built = buildFix(parsed!.data as ProposeArgs, scene, before?.scene ?? undefined, d.itemId, ways);
+        const built = buildFix(parsed!.data as ProposeArgs, scene, before?.scene ?? undefined, d.itemId, ways, examples);
         if (typeof built === "string") problem = built; else fix = built;
       }
       if (problem) {

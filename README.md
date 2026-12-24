@@ -78,6 +78,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 4. Click part 2, then "I don't understand". Answer the picture question on the board.
 5. The explanation plays at once, with no key from the teacher. The log says "not_asked". Tick "Ask me first" to change that: the teacher's side then says "Your turn" and shows what is proposed, the board says "Please wait", and `Enter` approves.
 6. The board plays the explanation, then asks two picture questions. A yellow strip at the top names the kind of explanation and counts its pictures.
+   For part 2 of step 2 (the vapour) the first explanation is an everyday example: a teapot with vapour rising, with its own sentence, then the step itself. The lesson file has two examples for the vapour and one of them also for the sun. A part with no example in the lesson file is never offered this way.
 7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
 8. Start again and press `T` at any time. The agent stops.
 9. "I have a question" works at any time, also in the middle of a moment and on a picture question (top right). It stops the agent and calls the teacher, with no AI. Any key gives the board back.
@@ -142,7 +143,6 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 ## Not built yet
 
 - Signs. The two buttons are the only input.
-- The `everyday_example` way of explaining.
 - The three Urdu clips for the teacher. Until they are recorded, the teacher hears a beep. Put them in `public/audio/` as `dont-understand.mp3`, `question.mp3` and `teacher.mp3`.
 
 ## Not checked yet
@@ -150,6 +150,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 - The agent and the drawing call have only been run against stand-ins for the Gemini and Claude endpoints, not with a real key.
 - With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit.
 - No picture has been made by a real model yet: making, checking, keeping and "Make again" have only been run against the stand-in. Nobody has seen what such a picture looks like, how long it takes or what it costs. `npm run real` makes two and reports the time and the tokens.
+- No real model has chosen the everyday example yet. It has been run with the fake model and in the tests.
 - The microphone has not been tried with a real voice.
 - A class has been tried with several browser windows on one machine and the fake model, not with real phones or laptops on a Wi-Fi.
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.

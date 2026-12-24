@@ -25,6 +25,7 @@ export const Fix = z.object({
   way: Way,
   frames: z.array(Scene).min(1).max(3), // shown one after another
   slow: z.boolean().default(false),
+  example: z.string().optional(),       // everyday_example: the id of the example in the first frame
 });
 export const SavedFix = z.object({ fix: Fix, worked: z.number(), tried: z.number() });
 
@@ -64,4 +65,5 @@ export const Lesson = z.object({
 export type Item = z.infer<typeof Item>;   export type Scene = z.infer<typeof Scene>;
 export type Step = z.infer<typeof Step>;   export type Fix = z.infer<typeof Fix>;
 export type Lesson = z.infer<typeof Lesson>; export type Moment = z.infer<typeof Moment>;
+export type Example = z.infer<typeof Example>;
 export type LogLine = z.infer<typeof LogLine>;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Way, type Fix, type Scene } from "../shared/contract";
+import { Way, type Example, type Fix, type Scene } from "../shared/contract";
 
 export type WayName = z.infer<typeof Way>;
 
@@ -9,7 +9,7 @@ const Frame = z.object({ show: z.array(z.string()).min(1), highlight: z.string()
 
 export const Args = {
   probe_student: z.object({ why }),
-  propose_fix: z.object({ why, mixUp: z.string().trim().min(1), way: Way, frames: z.array(Frame).nullish() }),
+  propose_fix: z.object({ why, mixUp: z.string().trim().min(1), way: Way, frames: z.array(Frame).nullish(), example: z.string().nullish() }),
   call_teacher: z.object({ why }),
 };
 export type ToolName = keyof typeof Args;
@@ -20,7 +20,7 @@ const WAYS: Record<WayName, string> = {
   replay_slower: "replay_slower: the same scene again, slowly, with the tapped part highlighted.",
   go_back_one_step: "go_back_one_step: the step before, then this step, with the shared part highlighted.",
   smaller_steps: "smaller_steps: this scene built up in 2 or 3 frames. You choose which part ids of this step are in each frame.",
-  everyday_example: "everyday_example: an approved example from daily life, then this scene.",
+  everyday_example: "everyday_example: one of the examples from daily life you were given, then this scene. Give its id in example.",
 };
 
 // What Gemini is told about the tools. `ways` changes every turn, so a way that was used cannot be picked again.
@@ -40,6 +40,7 @@ export const declarations = (ways: WayName[]) => [
         why: WHY,
         mixUp: { type: "string", description: "What the pupil probably confused, in a few words." },
         way: { type: "string", enum: ways, description: ways.map(w => WAYS[w]).join(" ") },
+        example: { type: "string", description: "Only for everyday_example: the id of one of the examples you were given." },
         frames: {
           type: "array", minItems: 2, maxItems: 3,
           description: "Only for smaller_steps: the frames, shown one after another.",
@@ -62,8 +63,15 @@ export const declarations = (ways: WayName[]) => [
 ];
 
 // Code builds every explanation from scenes the teacher already approved. Returns the reason when a check fails.
-export function buildFix(a: ProposeArgs, scene: Scene, before: Scene | undefined, itemId: string, ways: WayName[]): Fix | string {
+// examples: the examples of the lesson file that list this part in helpsWith.
+export function buildFix(a: ProposeArgs, scene: Scene, before: Scene | undefined, itemId: string, ways: WayName[], examples: Example[] = []): Fix | string {
   if (!ways.includes(a.way)) return `way "${a.way}" is not offered now`;
+  if (a.way === "everyday_example") {
+    const ex = a.example ? examples.find(e => e.id === a.example) : examples[0];
+    if (!ex) return `unknown example "${a.example}"`;
+    // The part has the same id in the example, so the pupil sees the same thing light up at home and in the lesson.
+    return { way: a.way, slow: false, example: ex.id, frames: [{ ...ex.scene, highlight: ex.scene.items.find(x => x.id === itemId)?.id }, { ...scene, highlight: itemId }] };
+  }
   if (a.way === "replay_slower") return { way: a.way, slow: true, frames: [{ ...scene, highlight: itemId }] };
   if (a.way === "go_back_one_step" && before) {
     const shared = before.items.find(x => scene.items.some(y => y.id === x.id))?.id;

@@ -398,9 +398,9 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
     showFix: async fix => {
       for (const [i, scene] of fix.frames.entries()) {
         if (key.signal.aborted) return;
-        // The subtitle is always a sentence the teacher approved: this step's on the last picture, the step before on its own picture.
+        // The subtitle is always a sentence the teacher approved: this step's on the last picture, the step before or the example on its own picture.
         const last = i === fix.frames.length - 1;
-        const said = last ? step.said : fix.way === "go_back_one_step" ? before.lesson.steps.slice(0, stepIndex).findLast(x => x.approved && x.scene)?.said : undefined;
+        const said = last ? step.said : fix.example ? before.lesson.examples.find(e => e.id === fix.example)?.said : fix.way === "go_back_one_step" ? before.lesson.steps.slice(0, stepIndex).findLast(x => x.approved && x.scene)?.said : undefined;
         set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, said, explain: { way: fix.way, n: i + 1, of: fix.frames.length } }, now: `${who === HERE ? "The class" : "The student"} is watching the explanation.` });
         await sleep(fix.slow ? 7500 : 4500);
       }

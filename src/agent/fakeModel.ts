@@ -21,6 +21,7 @@ function plan({ history, allowed, ways }: ModelRequest): Call {
     args: {
       why: `Fake model: try ${ways[0]}.`, mixUp: "not known, this is the fake model", way: ways[0],
       frames: [{ show: [tapped], highlight: tapped }, { show: all, highlight: tapped }], // only read for smaller_steps
+      example: first.examples[0]?.id,                                                    // only read for everyday_example
     },
   };
 }

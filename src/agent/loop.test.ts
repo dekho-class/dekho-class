@@ -3,6 +3,7 @@ import { PICTURES } from "../drawing/pictures";
 import type { Question } from "../shared/checks";
 import { cleanLesson } from "../store/lessons";
 import { fakeModel, type Call } from "./fakeModel";
+import type { Fix } from "../shared/contract";
 import { runMoment, type Deps, type ModelFn, type ModelRequest } from "./loop";
 
 // Scripted tool calls
@@ -62,7 +63,7 @@ test("3. two tries, still wrong: teacher (limit: 2 explanations)", async () => {
 test("4. teacher rejects once: a different way is offered. Rejects twice: teacher (limit: 2 rejections)", async () => {
   const once = moment([fix("replay_slower"), fix("go_back_one_step")], { approve: [false] });
   expect((await once.run).moment.outcome).toBe("fixed_first");
-  expect(once.seen.requests[1].ways).toEqual(["go_back_one_step", "smaller_steps"]);
+  expect(once.seen.requests[1].ways).toEqual(["everyday_example", "go_back_one_step", "smaller_steps"]);
   expect(once.seen.requests[1].allowed).toEqual(["propose_fix", "call_teacher"]);
 
   const twice = moment([fix("replay_slower"), fix("go_back_one_step"), fix("smaller_steps")], { approve: [false, false] });
@@ -151,7 +152,7 @@ test("9. a way already used is never offered again", async () => {
 });
 
 test("10. six calls without an ending: teacher (limit: 6 model calls)", async () => {
-  const bad = fix("everyday_example");
+  const bad = ghost;
   const { run, seen } = moment([probe, bad, fix("replay_slower"), bad, fix("go_back_one_step"), bad, fix("smaller_steps")],
     { approve: [false, true], answers: [right, wrong, wrong] });
   const m = (await run).moment;
@@ -209,4 +210,25 @@ test("16. the teacher is not asked: the explanation is shown at once, and the lo
   expect(seen.shown).toEqual(["replay_slower"]);
   expect(m.log.filter(l => l.who === "teacher")).toEqual([]);
   expect(m.log.find(l => l.action === "not_asked")?.result).toMatch(/replay_slower: shown without asking/);
+});
+
+test("17. an everyday example: offered only for a part the lesson file has one for, then shown before this step", async () => {
+  const shown: Fix[] = [];
+  const { run, seen } = moment([fix("everyday_example", { example: "ghost" }), fix("everyday_example", { example: "wet_shirt" })], { showFix: async f => { shown.push(f); } });
+  const { moment: m, lesson } = await run;
+  const told = JSON.parse((seen.requests[0].history[0] as { parts: { text: string }[] }).parts[0].text);
+  expect(told.examples.map((e: { id: string }) => e.id)).toEqual(["teapot", "wet_shirt"]);
+  expect(seen.requests[0].ways).toContain("everyday_example");
+  expect(m.log.find(l => l.action === "failed_check")?.result).toBe('unknown example "ghost"');
+  expect(shown[0]).toMatchObject({ way: "everyday_example", example: "wet_shirt" });
+  expect(shown[0].frames.map(f => f.items.map(x => x.pic))).toEqual([["sun", "shirt", "vapour"], lesson.steps[1].scene!.items.map(x => x.pic)]);
+  expect(shown[0].frames.map(f => f.highlight)).toEqual(["vapour", "vapour"]);
+  expect(m.outcome).toBe("fixed_first");
+  expect(lesson.steps[1].savedFixes.vapour.fix.example).toBe("wet_shirt");
+
+  // The cloud has no example in the lesson file: the way is not offered, and asking for it fails the check.
+  const none = moment([fix("everyday_example"), fix("replay_slower")], { stepId: "s3", itemId: "cloud" });
+  const m2 = (await none.run).moment;
+  expect(none.seen.requests[0].ways).not.toContain("everyday_example");
+  expect(m2.log.find(l => l.action === "failed_check")?.result).toMatch(/not offered/);
 });
