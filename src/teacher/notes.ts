@@ -96,7 +96,7 @@ export function docx(title: string, steps: NoteStep[]): Uint8Array {
 }
 
 // The few rules of style.css that a drawing needs when it stands alone as a picture.
-const STYLE = `<style>.cell{fill:none}.hl{fill:#ffe066}.arrow{stroke:#111;stroke-width:3;stroke-linecap:round}.num{fill:#fff;font:bold 15px sans-serif;text-anchor:middle}</style>`;
+const STYLE = `<style>.edge{fill:none;stroke:#b87a00;stroke-width:5.5}.hl{fill:#fff0c9;stroke:#ffb81c;stroke-width:3}.arrow{stroke:#111;stroke-width:3;stroke-linecap:round}.num{fill:#fff;font:bold 15px sans-serif;text-anchor:middle}</style>`;
 const dataUrl = (b: Blob) => new Promise<string>(done => { const r = new FileReader(); r.onload = () => done(r.result as string); r.readAsDataURL(b); });
 
 // Any picture as PNG bytes on white, with its shape (height / width).
@@ -123,6 +123,15 @@ async function drawing(scene: Scene, mark = false): Promise<string> {
     svg = svg.replaceAll(`/pictures/${file}`, () => url);
   }
   return "data:image/svg+xml," + encodeURIComponent(svg.replace("<svg ", `<svg width="1200" height="900" `).replace("<defs>", STYLE + "<defs>"));
+}
+
+// Hands a file to the browser's own download.
+export function save(file: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
 export async function notesFile(lesson: Lesson): Promise<Blob> {

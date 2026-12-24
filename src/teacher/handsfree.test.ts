@@ -112,3 +112,21 @@ test("the microphone stays on through a silence and a lost connection, and stops
   expect([starts, getState().mic]).toEqual([7, false]);
   expect(getState().micNote).toContain("not-allowed");
 });
+
+test("the microphone does not take the clip from the laptop's own speaker for a sentence of the lesson", async () => {
+  let mic: any;
+  vi.stubGlobal("window", { SpeechRecognition: class { constructor() { mic = this; } start() {} stop() { mic.onend(); } } });
+  const says = (transcript: string) => mic.onresult({ results: [Object.assign([{ transcript }], { isFinal: true })] });
+  submit("سورج گرم ہے");
+  await wait(1_000);
+  toggleMic();
+  seen.from("ali", { t: "ask", meaning: "question", input: "button" });
+  says("میرا سوال ہے");
+  key("other"); // the board is given back
+  await wait(6_000);
+  expect(steps()).toHaveLength(1);
+  says("میرا سوال ہے بادل بنتے ہیں");
+  await wait(6_000);
+  expect(getState().lesson.steps.map(x => x.said)).toEqual(["سورج گرم ہے", "بادل بنتے ہیں"]);
+  toggleMic();
+});
