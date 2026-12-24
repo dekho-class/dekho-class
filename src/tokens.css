@@ -1,0 +1,32 @@
+/* Dekho Class: every colour, size and space. The app copies this file. */
+:root {
+  /* colours */
+  --safaid: #FFFFFF;      /* the drawing surface, always */
+  --pista: #E4EFD8;       /* the page around the drawing */
+  --green: #0B4A3F;       /* structure, main buttons, numbers, arrows, "fixed" */
+  --ink: #10251F;         /* text on light colours */
+  --muted: #4A5F57;       /* secondary text, edges of controls */
+  --rani: #C8105F;        /* a student is stuck here. Nothing else, ever */
+  --rani-tint: #FBDCE8;   /* the fill inside the ring */
+  --sarson: #F2B705;      /* the teacher should check something, or wait. Ink text only */
+
+  /* type: five sizes, no others. --t-board is in drawing units, about 25px on a 1366 x 768 stage */
+  --t-small: 15px;        /* English under Urdu, times, key names. Never something a student needs */
+  --t-body: 18px;
+  --t-lead: 24px;         /* Urdu on buttons, the agent's reasons, the strip */
+  --t-said: 32px;         /* the teacher's sentence, the picture question */
+  --t-huge: 56px;         /* one-word screens: right answers, the teacher is coming */
+  --urdu: "Noto Nastaliq Urdu", serif;
+  --latin: "Atkinson Hyperlegible Next", "Noto Nastaliq Urdu", system-ui, sans-serif; /* an Urdu word inside an English line stays Nastaliq */
+  --urdu-line: 2.1;
+
+  /* space */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+
+  /* shape */
+  --r-surface: 4px; --r-button: 6px;
+  --hit-teacher: 44px; --hit-student: 56px;
+
+  /* motion: the ring closing, the ring becoming a tick, the next explanation picture */
+  --quick: 260ms;
+}

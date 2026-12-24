@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/noto-nastaliq-urdu";
+import "@fontsource/atkinson-hyperlegible-next/latin-400.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-700.css";
+import "./tokens.css";
 import "./style.css";
 import { Board } from "./board/Board";
 import { Impact } from "./impact/Impact";

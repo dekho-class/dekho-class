@@ -1,124 +1,182 @@
+/* Colours, sizes and space come from tokens.css. Pink (--rani) means "a student is stuck here" and nothing else. */
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { font: 15px/1.4 system-ui, sans-serif; color: #111; background: #fff; }
-.ur { font-family: "Noto Nastaliq Urdu", serif; line-height: 2.2; direction: rtl; }
-button, select, input { font: inherit; }
-kbd { border: 1px solid #999; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #f4f4f4; font-size: 12px; }
+body { font: var(--t-body)/1.35 var(--latin); color: var(--ink); background: var(--pista); font-synthesis: none; }
+h1, h2, p { margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+small { font-size: var(--t-small); line-height: 1.2; color: var(--muted); }
+.ur { font-family: var(--urdu); line-height: var(--urdu-line); direction: rtl; font-weight: 400; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+kbd { font: 700 var(--t-small)/1 var(--latin); background: var(--safaid); color: var(--ink); border: 2px solid var(--muted); border-radius: var(--r-surface); padding: 3px 7px; display: inline-block; }
+.surface { background: var(--safaid); border-radius: var(--r-surface); }
+.btn { min-height: var(--hit-teacher); border: 2px solid var(--muted); border-radius: var(--r-button); background: var(--safaid); color: var(--ink); padding: 0 var(--s4); cursor: pointer; }
+.btn.main { background: var(--green); border-color: var(--green); color: var(--safaid); }
+.btn.main small { color: var(--safaid); }
+.btn:disabled { border-color: transparent; background: transparent; color: var(--muted); opacity: .6; cursor: default; }
+.btn:disabled small { color: inherit; }
+/* mustard: wait, or check something. Always with ink text */
+.plate { background: var(--sarson); color: var(--ink); border-radius: var(--r-surface); padding: var(--s2) var(--s3); }
+.plate small { color: var(--ink); }
 
 /* /stage: the board on the left, the teacher on the right */
 .stage { display: flex; height: 100%; }
-.stage iframe { border: 0; height: 100%; flex: 3; }
-.stage iframe + iframe { flex: 2; border-left: 3px solid #111; }
+.stage iframe { border: 0; height: 100%; flex: 3; min-width: 0; }
+.stage iframe + iframe { flex: 2; }
 
-/* a scene */
+/* a drawing */
 .scene { display: block; width: 100%; height: 100%; }
-.scene .cell { fill: none; }
-.scene .cell.hl { fill: #fff3bf; stroke: #f08c00; stroke-width: 3; animation: glow 1s ease-in-out infinite alternate; }
-.scene .arrow { stroke: #111; stroke-width: 3; stroke-linecap: round; }
-.scene .label { font-family: "Noto Nastaliq Urdu", serif; font-size: 13px; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
-.scene .num { fill: #fff; font: bold 15px system-ui, sans-serif; text-anchor: middle; }
-.scene .qmark { fill: #f08c00; font: bold 58px system-ui, sans-serif; text-anchor: middle; }
+.scene .arrow { stroke: var(--green); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.scene .tip { fill: var(--green); }
+.scene .ring { fill: var(--rani-tint); stroke: var(--rani); stroke-width: 5; stroke-dasharray: 1; animation: close var(--quick) ease-out; }
+.scene .label { font-family: var(--urdu); text-anchor: middle; fill: var(--ink); }
+.scene .badge { fill: var(--green); stroke: var(--safaid); stroke-width: 3; }
+.scene .num { fill: var(--safaid); font: 700 13px var(--latin); text-anchor: middle; }
+.scene .qmark { fill: var(--rani); font: 700 60px var(--latin); text-anchor: middle; }
 .scene .tap { cursor: pointer; }
+@keyframes close { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* the pictures move because the movement is the lesson. Nothing else does, but the ring and its tick */
 .mv { transform-box: fill-box; transform-origin: center; animation: var(--dur, 2.6s) ease-in-out infinite; }
 .mv-rise { animation-name: rise; } .mv-fall { animation-name: fall; }
 .mv-left { animation-name: left; } .mv-right { animation-name: right; }
 .mv-grow { animation-name: grow; } .mv-shrink { animation-name: shrink; }
 .mv-pulse { animation-name: pulse; }
-@keyframes rise { from { transform: translateY(10px); opacity: .3; } to { transform: translateY(-12px); opacity: 1; } }
-@keyframes fall { from { transform: translateY(-12px); opacity: .3; } to { transform: translateY(10px); opacity: 1; } }
-@keyframes left { from { transform: translateX(12px); } to { transform: translateX(-12px); } }
-@keyframes right { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
-@keyframes grow { from { transform: scale(.5); } to { transform: scale(1.1); } }
-@keyframes shrink { from { transform: scale(1.1); } to { transform: scale(.5); } }
-@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
-@keyframes glow { from { fill: #fff9db; } to { fill: #ffe066; } }
+@keyframes rise { from { transform: translateY(2px); opacity: .3; } to { transform: translateY(-8px); opacity: 1; } }
+@keyframes fall { from { transform: translateY(-8px); opacity: .3; } to { transform: translateY(1px); opacity: 1; } }
+@keyframes left { from { transform: translateX(8px); } to { transform: translateX(-8px); } }
+@keyframes right { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
+@keyframes grow { from { transform: scale(.5); } to { transform: scale(1.02); } }
+@keyframes shrink { from { transform: scale(1.02); } to { transform: scale(.5); } }
+@keyframes pulse { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.04); } }
+
+/* the ring on its own: pink while a student is stuck, green with a tick when it is fixed */
+.mark { width: 60px; height: 60px; flex: none; }
+.mark circle { fill: var(--safaid); stroke: var(--rani); stroke-width: 11; }
+.mark text { font: 700 50px var(--latin); fill: var(--ink); text-anchor: middle; }
+.mark text.small { font-size: 28px; }
+.tick circle { fill: var(--safaid); stroke: var(--green); stroke-width: 10; }
+.tick path { fill: none; stroke: var(--green); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.tick.second circle { fill: var(--green); } .tick.second path { stroke: var(--safaid); }
 
 /* the board */
-.board { height: 100%; display: flex; flex-direction: column; }
-.board.center { align-items: center; justify-content: center; font-size: 22px; background: #fff3bf; }
-.huge { font-size: 120px; line-height: 1; }
-.big { font-size: 40px; margin: 0; }
-.boardScene { flex: 1; min-height: 0; padding: 8px; }
-.top { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 6px 14px; border-bottom: 1px solid #ccc; }
-.top p { margin: 0; display: flex; flex-direction: column; align-items: center; font-size: 20px; font-weight: 700; line-height: 1.2; }
-.top small { font-size: 12px; font-weight: 400; color: #555; }
-.top button { display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 17px; background: #fff; border: 2px solid #111; border-radius: 10px; cursor: pointer; }
-.top button:disabled { opacity: .3; cursor: default; }
-.top.how { background: #fff3bf; }
+.board { height: 100%; background: var(--pista); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
+.board .surface { flex: 1; min-height: 0; padding: 7px; }
 .own { display: block; width: 100%; height: 100%; object-fit: contain; }
-.words { margin: 0; height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 44px; padding: 0 30px; }
-.sub { margin: 0; padding: 0 14px 12px; text-align: center; font-size: 26px; border-top: 1px solid #ccc; }
-.sub.tap { cursor: pointer; }
-.sub .word { padding: 0 4px; border-radius: 6px; }
-.sub.tap .word { text-decoration: underline dotted; text-underline-offset: 8px; }
-.sub .word.hl { background: #fff3bf; outline: 3px solid #f08c00; }
-.bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 2px solid #111; }
-.board.good { background: #d3f9d8; }
-.ack { flex: 1; margin: 0; font-size: 22px; text-align: center; display: flex; flex-direction: column; }
-.ack small { font-size: 14px; color: #555; }
-.ack.nudge { color: #d9480f; font-weight: 700; animation: nudge .35s 3; }
-.ack.nudge small { color: #d9480f; }
-@keyframes nudge { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
-.dots { animation: blink 1s steps(2) infinite; }
-@keyframes blink { 50% { opacity: .2; } }
-.help { display: flex; flex-direction: column; align-items: center; padding: 4px 22px; font-size: 22px; background: #fff; border: 3px solid #111; border-radius: 14px; cursor: pointer; }
-.help:disabled { opacity: .35; cursor: default; }
-.help small, .ask small { font-size: 13px; color: #555; }
-.help.all { padding: 4px 14px; font-size: 18px; border-width: 2px; }
-.help.all[aria-pressed="true"] { background: #fff3bf; border-color: #f08c00; }
-.question { position: relative; }
-.question .boardScene { flex: 3; }
-.askbox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: #fff3bf; border-bottom: 3px solid #111; }
-.askbox label { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; font-size: 20px; }
-.askbox label small { font-size: 13px; color: #555; }
-.askbox input { width: 100%; font-size: 22px; padding: 6px 10px; border: 2px solid #111; border-radius: 10px; }
-.corner { position: absolute; top: 8px; right: 8px; }
-.corner .help { font-size: 15px; padding: 0 12px; border-width: 2px; }
-.ask { margin: 0; text-align: center; font-size: 24px; display: flex; flex-direction: column; border-top: 2px solid #111; }
-.options { flex: 2; min-height: 0; display: flex; gap: 14px; padding: 10px 14px 14px; }
-.options button { flex: 1; min-width: 0; background: #fff; border: 3px solid #111; border-radius: 14px; padding: 6px; cursor: pointer; }
-.options button.picked { background: #d0ebff; border-color: #1971c2; }
-.options img { height: 100%; max-width: 100%; }
+.words { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: var(--t-huge); line-height: 2.2; padding: 0 40px; text-wrap: balance; overflow: auto; }
+.saidRow { display: flex; align-items: center; gap: var(--s3); min-height: var(--hit-student); }
+.said { flex: 1; min-width: 0; text-align: center; font-size: var(--t-said); line-height: 2; text-wrap: balance; }
+.said.tap { cursor: pointer; }
+.word { position: relative; z-index: 0; }
+.said.tap .word { text-decoration: underline dotted 3px var(--muted); text-underline-offset: 10px; }
+.said .word.hl { margin: 0 8px; text-decoration: none; }
+.word.hl::before { content: ""; position: absolute; z-index: -1; inset: 16px -12px 8px; border: 4px solid var(--rani); background: var(--rani-tint); border-radius: 40px; }
+.board .btn { min-height: var(--hit-student); display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; }
+.board .btn .ur { font-size: var(--t-lead); line-height: 50px; height: 54px; white-space: nowrap; }
+.board .btn small { white-space: nowrap; }
+.board .step { flex-direction: row; gap: var(--s2); padding: 0 var(--s3); }
+.board .step .ur { font-size: var(--t-body); line-height: 36px; height: 44px; }
+.step svg { width: 14px; height: 22px; } .step path { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.how { text-align: center; line-height: 1.2; } .how .ur { display: block; font-size: var(--t-lead); line-height: 2; white-space: nowrap; }
+.pips { display: flex; gap: 6px; align-items: center; } .pips i { width: 20px; height: 20px; border-radius: var(--r-surface); border: 2px solid var(--green); } .pips i.on { background: var(--green); }
+.bar { display: flex; align-items: center; gap: var(--s3); min-height: 84px; }
+.bar .btn { height: 84px; padding-bottom: 6px; }
+.btn.dont:not(:disabled) { background: transparent; }
+.btn.dont.stuck { background: var(--rani); border-color: var(--rani); color: var(--safaid); padding-inline: 26px; } .btn.stuck small { color: var(--safaid); }
+.btn[aria-pressed="true"]:not(:disabled) { outline: 3px solid var(--rani); outline-offset: -3px; background: var(--rani-tint); }
+.ack { flex: 1; text-align: right; line-height: 1.2; } .ack .ur { display: block; font-size: var(--t-body); line-height: 2; }
+.ack.plate { flex: 0 1 auto; margin-left: auto; text-align: center; padding: 2px var(--s4) var(--s2); }
+.one { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.one svg { width: 300px; height: 300px; max-height: 45%; flex: none; }
+.one .ur { font-size: var(--t-huge); line-height: 2; }
+.one .tick path { stroke-dasharray: 1; animation: close var(--quick) ease-out; }
 
-/* the teacher window */
-.teacher { padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
-.teacher header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.teacher header b { font-size: 20px; margin-right: auto; }
-.alert { background: #ffe3e3; border: 2px solid #c92a2a; border-radius: 8px; padding: 10px 12px; font-size: 19px; font-weight: 600; }
-.alert { white-space: pre-line; }
-.alert small { display: block; font-weight: 400; font-size: 13px; }
-.preview { border: 2px dashed #888; border-radius: 8px; padding: 8px 10px; }
-.preview.shown { border: 2px solid #2b8a3e; }
-.status { font-size: 13px; color: #555; }
-.said { font-size: 22px; margin: 0; }
-.mini { aspect-ratio: 4 / 3; max-height: 38vh; margin: 0 auto; }
-.teacher footer { margin-top: auto; font-size: 13px; color: #444; }
-.need { background: #fff3bf; border: 2px solid #f08c00; border-radius: 8px; padding: 10px 12px; font-size: 19px; font-weight: 600; }
-.need small { display: block; font-weight: 400; font-size: 13px; }
-.need .now { font-size: 16px; }
-.turn { font-size: 17px; font-weight: 700; background: #1971c2; color: #fff; padding: 6px 10px; border-radius: 6px; margin-bottom: 4px; }
-.turn kbd { color: #111; }
-.proposal { border: 2px solid #1971c2; background: #f1f8ff; }
-.proposal p { margin: 4px 0; }
-.frames { display: flex; gap: 6px; }
-.frames .mini { flex: 1; min-width: 0; max-height: 30vh; background: #fff; border: 1px solid #bbb; }
-.outcome { border-left: 5px solid #2b8a3e; padding: 4px 10px; font-weight: 600; }
-.log { border-collapse: collapse; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; width: 100%; }
-.log td { padding: 1px 8px 1px 0; vertical-align: top; }
-.log .by-model td { color: #1864ab; }
-.log .by-teacher td { color: #2b8a3e; }
-.log .by-code td { color: #555; }
-.say { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.say input[type=text] { flex: 1 1 100%; min-width: 0; font-size: 18px; padding: 0 8px; }
-.fix { border: 2px solid #1971c2; border-radius: 8px; padding: 8px 10px; background: #f1f8ff; }
-.missed { border: 1px solid #e0a800; border-radius: 8px; padding: 8px 10px; }
-.missed p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; }
-.missed small { flex: 1 1 200px; color: #555; }
-img.mini { display: block; max-width: 100%; object-fit: contain; }
-.say button.on { background: #c92a2a; color: #fff; }
-.warn, .bad { margin: 4px 0; padding: 3px 8px; border-radius: 4px; background: #fff3bf; }
-.bad { background: #ffe3e3; }
+/* a question in the student's own words: at the top, so that a phone's keyboard does not cover it */
+.askbox { background: var(--safaid); border-radius: var(--r-surface); padding: var(--s2) var(--s3) var(--s3); display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); }
+.askbox label { flex: 1 1 300px; min-width: 0; } .askbox label .ur { display: block; font-size: var(--t-lead); line-height: 2; }
+.askbox input { width: 100%; height: 72px; border: 2px solid var(--muted); border-radius: var(--r-button); background: var(--safaid); padding: 0 var(--s3); margin-top: var(--s1); font: var(--t-lead)/2.2 var(--urdu); }
+.askbox .btn { height: 76px; }
 
+/* the picture question: the drawing with a hole in it on one side, three pictures on the other */
+.board.question { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) 244px; column-gap: var(--s4); }
+.board.question.steps { grid-template-columns: minmax(0, 1fr) 330px; }
+.question .askbox { grid-column: 1 / -1; grid-row: 1; }
+.question > .surface { grid-area: 2 / 1; } .question .ask { grid-area: 3 / 1; } .question .bar { grid-area: 4 / 1; }
+.ask { text-align: center; } .ask .ur { display: block; font-size: var(--t-said); line-height: 2; }
+.options { grid-area: 2 / 2 / 5; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--s3); min-height: 0; }
+.options button { min-height: 0; min-width: 0; background: var(--safaid); border: 3px solid var(--green); border-radius: var(--r-button); padding: var(--s2); cursor: pointer; }
+.options button:disabled { opacity: .35; cursor: default; } .options button.picked { opacity: 1; border: 8px solid var(--ink); padding: 3px; }
+.options img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* the teacher */
+.teacher { height: 100%; background: var(--green); color: var(--safaid); display: flex; flex-direction: column; }
+.teacher > * { flex: none; }
+.teacher header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); padding: 5px var(--s4); min-height: 64px; font-size: var(--t-small); }
+.title { font-size: var(--t-lead); margin-right: auto; white-space: nowrap; }
+.check { display: flex; align-items: center; gap: var(--s2); min-height: var(--hit-teacher); cursor: pointer; }
+.check input { appearance: none; width: 22px; height: 22px; flex: none; margin: 0; border: 2px solid currentColor; border-radius: var(--r-surface); display: grid; place-items: center; cursor: inherit; }
+.check input:checked::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.teacher header .btn, .lesson .btn, .where .btn { background: transparent; color: var(--safaid); border-color: var(--safaid); }
+.teacher header .btn { padding: 0 var(--s3); } .teacher header .btn[aria-expanded="true"] { background: var(--safaid); color: var(--ink); }
+.teacher :focus-visible { outline-color: var(--sarson); } .say :focus-visible, .menu :focus-visible, .strip :focus-visible { outline-color: var(--ink); }
+.strip { background: var(--safaid); color: var(--ink); display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); min-height: 92px; }
+.strip + .strip { border-top: 4px solid var(--green); }
+.strip.stuck { background: var(--rani-tint); } .strip.plate { background: var(--sarson); border-radius: 0; min-height: 0; }
+.strip .txt { flex: 1; min-width: 0; } .strip h2 { font-size: var(--t-lead); line-height: 1.25; white-space: pre-line; overflow-wrap: anywhere; } .strip.plate h2 { line-height: 1.7; }
+.over { display: flex; flex-direction: column; align-items: center; gap: var(--s1); font-size: var(--t-small); line-height: 1.2; } .over kbd { font-size: var(--t-lead); padding: 6px 14px; }
+.quiet { padding: 0 var(--s4); }
+.teacher .middle { flex: 1; min-height: 0; overflow: auto; }
+.lesson, .proposal { padding: var(--s4); }
+.lesson { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.lesson section { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); } .lesson .wide { grid-column: 1 / -1; }
+.lesson h2 { font-size: var(--t-body); line-height: 1.3; }
+.lesson .surface, .lesson .empty, .frames .surface { width: 100%; aspect-ratio: 492 / 372; padding: var(--s1); }
+.lesson .wide .surface { max-width: 330px; }
+.lesson .empty { border: 2px dashed var(--safaid); border-radius: var(--r-surface); display: grid; place-items: center; text-align: center; padding: var(--s3); }
+.lesson .said { flex: none; width: 100%; font-size: var(--t-lead); line-height: 2.1; text-align: right; }
+.lesson .plate, .note { font-size: var(--t-small); line-height: 1.35; }
+.note .btn { display: block; margin-top: var(--s1); }
+.middle > .note { padding: 0 var(--s4); }
+.reason { font-size: var(--t-lead); font-weight: 700; line-height: 1.25; margin-bottom: var(--s1); }
+.frames { display: flex; gap: var(--s3); margin: var(--s3) 0; } .frames .surface { flex: 1; min-width: 0; } .proposal .log { padding: 0; }
+.where { position: sticky; top: 0; background: var(--green); display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4) var(--s1); } .where span { flex: 1; }
+/* the agent's decisions, read aloud on stage: the reason is the largest text */
+.log { margin: 0; padding: var(--s3) var(--s4); list-style: none; display: grid; gap: var(--s3); }
+.log li { display: grid; grid-template-columns: 52px minmax(0, 1fr); font-size: var(--t-small); line-height: 1.35; }
+.log .why time { padding-top: 9px; }
+.log q { display: block; font-size: var(--t-lead); font-weight: 700; line-height: 1.25; quotes: none; margin-bottom: 2px; overflow-wrap: anywhere; }
+.say { background: var(--pista); color: var(--ink); padding: var(--s3) var(--s4); display: grid; gap: var(--s2); }
+.say.fix { border-bottom: 4px solid var(--green); }
+.row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; } .row > span { flex: 1; min-width: 150px; }
+.say input[type=text] { flex: 1; min-width: 0; height: 56px; border: 2px solid var(--muted); border-radius: var(--r-button); background: var(--safaid); padding: 0 var(--s3); font-size: var(--t-body); line-height: 2; }
+.say input::placeholder { color: var(--muted); opacity: 1; }
+.say .btn { flex: 1; white-space: nowrap; padding: 0 var(--s2); } .say .row input + .btn { flex: none; padding: 0 var(--s5); font-weight: 700; min-height: 56px; }
+.say > .plate { font-size: var(--t-small); }
+.say footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s2); font-size: var(--t-small); white-space: nowrap; }
+.menu { min-height: 100%; background: var(--pista); color: var(--ink); padding: var(--s4); display: grid; gap: var(--s5); align-content: start; }
+.menu h2 { font-size: var(--t-lead); line-height: 1.2; } .menu section, .menu form { display: grid; gap: var(--s2); } .menu a { color: inherit; }
+.field { border: 2px solid var(--muted); border-radius: var(--r-button); background: var(--safaid); padding: 0 var(--s3); height: var(--hit-teacher); min-width: 0; } input.field { flex: 1 1 120px; }
+.join { display: flex; gap: var(--s4); align-items: center; overflow-wrap: anywhere; } .qr { background: var(--safaid); padding: var(--s1); } .qr svg { width: 150px; height: 150px; display: block; }
+.code { display: block; font-size: var(--t-huge); line-height: 1.1; letter-spacing: 6px; }
+.pupils { display: grid; gap: var(--s1); } .pupils div { display: flex; align-items: center; justify-content: space-between; background: var(--safaid); border-radius: var(--r-surface); padding-left: var(--s3); } .pupils .btn { border-color: transparent; }
+
+/* a narrow board: a phone, or a zoomed browser */
+@media (max-width: 800px) { .bar { flex-wrap: wrap; } .ack, .ack.plate { order: -1; flex: 1 0 100%; text-align: center; } .bar .btn { flex: 1; padding-inline: var(--s2); } .question .bar .btn { flex: none; padding-inline: var(--s4); } }
+/* a short window, such as a laptop zoomed in: the drawing keeps the space, the words around it get smaller */
+@media (max-height: 640px) {
+  .said { font-size: var(--t-lead); line-height: 1.9; } .bar { min-height: 0; } .bar .btn, .question .bar .btn { height: 72px; } .bar .btn .ur { height: 44px; line-height: 42px; }
+  .ack small, .step small, .how small { display: none; } .ack .ur { line-height: 1.8; } .ask .ur { font-size: var(--t-lead); }
+}
+/* a full screen on a large display: everything a size larger, for the back of the room */
+@media (min-width: 750px) and (min-height: 900px) { html { zoom: 1.25; } }
+@media (max-width: 600px) and (min-height: 641px) {
+  .board { padding: var(--s2); }
+  .saidRow { flex-wrap: wrap; justify-content: space-between; } .saidRow .said { flex: 1 0 100%; order: 3; font-size: var(--t-lead); } .saidRow span.said { display: none; }
+  .bar { gap: var(--s2); } .bar .btn, .question .bar .btn { height: 72px; flex: 1; } .bar .btn.dont { order: -1; flex: 1 0 100%; } .ack .ur, .ask .ur { font-size: var(--t-lead); } .ack { order: -2 !important; }
+  .board.question, .board.question.steps { display: flex; } .options { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-auto-rows: 150px; gap: var(--s2); flex: none; }
+  .one svg { width: 200px; height: 200px; } .one .ur { font-size: var(--t-said); } .words { font-size: var(--t-said); padding: 0 var(--s3); }
+}
+@media (prefers-reduced-motion: reduce) { *, .mv { animation: none !important; } }
+
+/* ==== old, until the steps for these pages ==== */
 /* /impact */
 .impact { max-width: 900px; margin: 0 auto; padding: 20px; }
 .counts { border-collapse: collapse; font-size: 20px; }
@@ -128,20 +186,9 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
 .impact details { border-top: 1px solid #ccc; padding: 8px 0; }
 .impact summary { cursor: pointer; }
 
-/* the class: students' own devices */
-.class { border: 1px solid #bbb; border-radius: 8px; padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.class > div { width: 100%; }
-.class input { padding: 3px 8px; min-width: 0; width: 150px; }
-.class .bad { width: 100%; }
+.warn, .bad { margin: 4px 0; padding: 3px 8px; border-radius: 4px; background: #fff3bf; }
 .go { background: #1971c2; color: #fff; border: 0; border-radius: 6px; padding: 5px 14px; cursor: pointer; }
 .go:disabled { opacity: .4; }
-.join { display: flex; gap: 12px; align-items: center; }
-.qr svg { width: 110px; height: 110px; display: block; }
-.code { font-size: 30px; letter-spacing: 4px; margin-left: 6px; }
-.ask-in { background: #d0ebff; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; }
-.pupil { display: inline-block; background: #ebfbee; border-radius: 12px; padding: 2px 4px 2px 10px; margin: 2px 6px 2px 0; }
-.pupil.away { background: #f1f3f5; color: #666; }
-.pupil button { border: 0; background: none; cursor: pointer; }
 .student { height: 100dvh; display: flex; flex-direction: column; }
 .student .board { flex: 1; min-height: 0; }
 .center-text { text-align: center; }
@@ -151,8 +198,6 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
 .joinForm .go { font-size: 22px; padding: 6px; }
 .home a { border: 3px solid #111; border-radius: 14px; padding: 10px 18px; color: #555; text-decoration: none; display: flex; flex-direction: column; }
 .home b { font-size: 24px; color: #111; }
-@media (max-width: 600px) { .help, .help.all { flex: 1; padding: 2px 6px; font-size: 17px; } .bar { flex-wrap: wrap; gap: 6px; padding: 6px; } .ack, .askbox label { flex-basis: 100%; } .ack { font-size: 15px; } }
-
 /* /signs: the class's own signs */
 .signs { max-width: 720px; margin: 0 auto; padding: 16px; font: 16px/1.5 system-ui, sans-serif; }
 .signs h1 small { font-size: 16px; font-weight: normal; color: #555; }
