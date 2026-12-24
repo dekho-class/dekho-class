@@ -219,6 +219,17 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - A student who pressed "I don't understand" while a newer drawing had come was helped with the drawing they had tapped.
 - In Chrome 159, with a computer voice in place of the microphone, the internet was cut twice and given back once. The microphone stayed on, tried again by itself, and heard the voice again with no key pressed. The voice was an English one, so the words it heard say nothing about Urdu.
 
+**The new look on 25 December 2026**, after `new-ui` was merged into `main`, with the real model. A test script moved the mouse and pressed the keys in Chrome 159 on this laptop. No student and no teacher took part.
+
+- Confused moments: 6 of 6 that were answered right were fixed on the first try. With a wrong answer in both tries, the teacher was called after two different explanations. `T` stopped the agent. With "Ask me first", a rejected explanation was followed by a different one.
+- With the way to the AI cut, the saved explanation came first and fixed the same part, and the prepared steps went on. A new sentence was not drawn, and the teacher's side said why.
+- Sentences: a new one was on the board after 4.0 seconds. In a passage of three, the classroom talk was left out and stood in the list. "Text only", "Add picture", both kinds of "Fix words" and "Take off the board" worked. A giraffe was made in 12.6 seconds with its drawing.
+- The clip for "I don't understand" played in the browser. The microphone, with a stand-in, came back after a silence and after a lost connection.
+- A class with two student pages through the laptop's Wi-Fi address, on the teacher's page and on `/stage`: let in, private help, the line, loading the page again, a written question, removed, class ended.
+- The notes opened in Microsoft Word with the explanation that worked under its step. A downloaded lesson was opened again and its explanation was back.
+- Four things were wrong and are corrected. With all five steps shown, the row at the top of the board was up to 328 pixels too wide on many screens, so the lesson's name and a part of the notes button were hidden. The agent's log was below the edge of a 1366 x 768 screen. On a phone held sideways the drawing was only 76 pixels high. After a click on the small letter inside a button, the space bar pressed that button again.
+- Then the board was measured with five steps and with seven at ten sizes of `/stage`, from 1280 x 600 to 1920 x 1080, with five steps at eight sizes of `/board`, and at six sizes of a phone. Nothing is cut off, except that on a phone 320 pixels wide one button's words are 7 pixels wider than the button.
+
 **Hand shapes on 25 December 2026**, with Google's sample photos of hands in place of the webcam, in Chrome on this laptop. No AI call is used.
 
 - Six of the seven shapes were tried, each with one photo, and each added its own sentence after 1.0 to 1.4 seconds. A photo of a hand in none of these shapes added nothing.
