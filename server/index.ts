@@ -7,7 +7,8 @@ import { STUDENT_PORT } from "../src/shared/classroom.ts";
 import { accountRoutes, isTeacher } from "./account.ts";
 import { createClassroom } from "./classroom.ts";
 import { draw } from "./draw.ts";
-import { agentTurn, callsToday, hasKey, modelName } from "./model.ts";
+import { agentTurn, callsToday, hasKey, modelName, pictureModel } from "./model.ts";
+import { remake } from "./picture.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with the fake model */ }
 
@@ -21,7 +22,7 @@ const fail = (res: express.Response, e: unknown) => {
   res.status(502).json({ error: (e instanceof z.ZodError ? e.issues[0].message : e instanceof Error ? e.message : String(e)).slice(0, 200) });
 };
 
-app.get("/api/health", (_req, res) => { res.json({ ok: true, hasKey: hasKey(), model: modelName(), callsToday: callsToday() }); });
+app.get("/api/health", (_req, res) => { res.json({ ok: true, hasKey: hasKey(), model: modelName(), pictureModel: pictureModel(), callsToday: callsToday() }); });
 
 // One sentence to one scene. This is a single AI call, not an agent.
 // The limit only stops a whole pasted document from being sent to the AI. A scene still has 5 parts at most.
@@ -30,6 +31,15 @@ app.post("/api/draw", async (req, res) => {
   try {
     const { sentence, previous, useCache } = DrawRequest.parse(req.body);
     res.json(await draw(sentence, previous, useCache));
+  } catch (e) { fail(res, e); }
+});
+
+// "Make again": a new try at a picture the AI made. One call to the heavier model.
+const PictureRequest = z.object({ name: z.string().max(40), urdu: z.string().max(60) });
+app.post("/api/picture", async (req, res) => {
+  try {
+    const { name, urdu } = PictureRequest.parse(req.body);
+    res.json({ src: await remake(name, urdu) });
   } catch (e) { fail(res, e); }
 });
 

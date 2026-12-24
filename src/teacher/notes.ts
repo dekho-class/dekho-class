@@ -107,7 +107,7 @@ async function drawing(scene: Scene): Promise<string> {
   flushSync(() => root.render(createElement(SceneView, { scene: { ...scene, highlight: undefined }, showLabels: false })));
   let svg = new XMLSerializer().serializeToString(host.firstElementChild!);
   root.unmount();
-  for (const file of new Set(scene.items.map(it => PICTURES[it.pic].file))) { // a picture drawn as an image cannot fetch others: put them inside
+  for (const file of new Set(scene.items.filter(it => !it.src).map(it => PICTURES[it.pic].file))) { // a picture drawn as an image cannot fetch others: put them inside
     const url = await dataUrl(await (await fetch(`/pictures/${file}`)).blob());
     svg = svg.replaceAll(`/pictures/${file}`, () => url);
   }

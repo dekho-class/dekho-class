@@ -36,7 +36,9 @@ export type TeacherState = {
   showLabels: boolean;
   askFirst: boolean;          // the teacher approves each new drawing and each explanation with Enter before the class sees it
   tag: Moment["tag"];
-  health: { hasKey: boolean; model: string; callsToday: number } | null; // from the server
+  health: { hasKey: boolean; model: string; pictureModel: string; callsToday: number } | null; // from the server
+  remaking: string | null;  // the made picture that is being made again
+  notice: string | null;    // what the last drawing left out or added, when it went to the board with no stop
   fake: boolean;              // use the fake model instead of Gemini
   draft: Draft | null;
   queue: string[];                    // the sentences of a passage that are still to be drawn
@@ -54,7 +56,7 @@ export type TeacherState = {
 
 let state: TeacherState = {
   lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true, askFirst: false,
-  tag: "rehearsal", health: null, fake: true, draft: null, queue: [], useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
+  tag: "rehearsal", health: null, fake: true, draft: null, queue: [], remaking: null, notice: null, useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
 const onStage = new URLSearchParams(location.search).has("stage");
@@ -236,8 +238,9 @@ export async function submit(text: string, spoken = false) {
     if (body.rest) rest = [body.rest];
     const clean: string = body.caption || first; // the subtitle: the same sentence without repeats and fillers
     const base = { ...empty, said: clean, heard: clean === first ? null : first };
+    const made = body.made?.length ? `The AI made a new picture: ${body.made.join(", ")}. It is kept for next time. ` : "";
     draft = body.canDraw
-      ? { ...base, scene: body.scene, ...checkScene(first, body.scene), note: body.missing ? `Left out of the drawing, no picture yet: ${body.missing}` : null, fromCache: body.fromCache }
+      ? { ...base, scene: body.scene, ...checkScene(first, body.scene), note: made + (body.missing ? `Left out of the drawing, no picture yet: ${body.missing}` : "") || null, fromCache: body.fromCache }
       : { ...base, note: `No picture yet. Missing: ${body.missing}` };
   } catch (e) {
     draft = { ...empty, note: `The AI did not draw this (${e instanceof Error ? e.message : e}). Try again, or use a prepared step.` };
@@ -248,8 +251,25 @@ export async function submit(text: string, spoken = false) {
   if (state.askFirst) return;                  // it waits for Enter or Backspace
   // Straight to the board. A sentence with nothing to draw, or a drawing the checks rejected, is not shown:
   // the teacher sees why, and the lesson goes on.
-  if (draft.scene && !draft.errors.length) approve(draft, false);
+  if (draft.scene && !draft.errors.length) { approve(draft, false); set({ notice: draft.note }); }
   advance();
+}
+
+// "Make again": the teacher does not like a picture the AI made. One call to the heavier model, then every
+// place in this lesson that shows the old picture shows the new one, saved explanations included.
+export async function remakePicture(name: string) {
+  const item = state.lesson.steps.flatMap(x => x.scene?.items ?? []).find(x => x.pic === name && x.src);
+  if (!item || state.remaking) return;
+  set({ remaking: name, alert: null });
+  try {
+    const r = await fetch("/api/picture", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, urdu: item.label }) });
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error);
+    set({ remaking: null, lesson: JSON.parse(JSON.stringify(state.lesson).replaceAll(item.src!, () => body.src)) });
+  } catch (e) {
+    set({ remaking: null, alert: `The picture was not made again (${e instanceof Error ? e.message : e}).` });
+  }
+  checkHealth();
 }
 
 // The teacher's own picture or text, with no AI. It goes straight to the board, or waits for Enter with "Ask me first".

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { PICTURES } from "../src/drawing/pictures.ts";
 import { Arrow, Item, Move, type Scene } from "../src/shared/contract.ts";
 import { askJson } from "./model.ts";
+import { goodName, keptPicture, keptPictures, makePicture } from "./picture.ts";
 
 export const DRAW_PROMPT = `Turn one Urdu sentence from a primary science lesson into one simple scene.
 Return JSON only, matching the schema.
@@ -10,8 +11,12 @@ Return JSON only, matching the schema.
 - The text can hold more than one sentence, and spoken text has no full stops. Draw only the first
   sentence. first is that sentence, copied word for word from the start of the text. When the text is
   one sentence, first is the whole text.
-- Use only picture names from the list. Never use a picture that is only similar.
-- If a thing in the sentence has no picture, leave that thing out and draw the rest. Name what you
+- Use a picture name from the list whenever one fits. Never use a picture that is only similar.
+- A thing the sentence is about that has no picture, and that can be drawn as one simple object: ask
+  for a new picture. Put it in newPictures with a short English name in snake_case that is not in the
+  list, its Urdu word, and one plain English line that says what to draw. Use that name as the pic
+  of its part. At most 2 new pictures in one scene.
+- A thing that cannot be drawn as one simple object is left out: draw the rest, and name what you
   left out in missing, in English, with commas between the names. Return canDraw=false only when
   nothing the sentence is about can be drawn.
 - Show only what the sentence says. 2 to 4 parts is best, 5 is the most.
@@ -26,13 +31,15 @@ Return JSON only, matching the schema.
   already clean, return it unchanged.`;
 
 // The AI never chooses coordinates. It picks a picture name and a grid square.
-const names = Object.keys(PICTURES) as [string, ...string[]];
+const Part = Item.omit({ src: true }); // the picture itself is never the drawing model's to give
+const NewPicture = z.object({ name: z.string(), urdu: z.string(), meaning: z.string() });
 const Asked = z.object({
   canDraw: z.boolean(),
   first: z.string(),
   caption: z.string(),
   missing: z.string().optional(),
-  scene: z.object({ items: z.array(Item.extend({ pic: z.enum(names), move: Move })).min(1).max(5), arrows: z.array(Arrow).max(4) }).optional(),
+  newPictures: z.array(NewPicture).max(2),
+  scene: z.object({ items: z.array(Part.extend({ move: Move })).min(1).max(5), arrows: z.array(Arrow).max(4) }).optional(),
 });
 // What we accept is looser, so that src/drawing/rules.ts can tell the teacher exactly what is wrong.
 const Got = z.object({
@@ -40,32 +47,59 @@ const Got = z.object({
   first: z.string().nullish(),
   caption: z.string().nullish(),
   missing: z.string().nullish(),
-  scene: z.object({ items: z.array(Item).min(1), arrows: z.array(Arrow).nullish().transform(a => a ?? []) }).nullish(),
+  newPictures: z.array(NewPicture).nullish(),
+  scene: z.object({ items: z.array(Part).min(1), arrows: z.array(Arrow).nullish().transform(a => a ?? []) }).nullish(),
 });
 const pictures = Object.entries(PICTURES).map(([name, p]) => ({ name, urdu: p.urdu, meaning: p.meaning }));
 
 // first and rest: set when the text held more than one sentence. The drawing is for first; rest is drawn next.
-type Answer = { canDraw: boolean; first?: string; rest?: string; caption?: string; missing?: string; scene?: Scene };
+// made: the new pictures that were drawn for this scene just now.
+type Answer = { canDraw: boolean; first?: string; rest?: string; caption?: string; missing?: string; made?: string[]; scene?: Scene };
 
 // Answers are kept on disk by sentence, so repeated tests cost no AI calls.
 const FILE = "server/.cache/draw.json";
 const readCache = (): Record<string, Answer> => { try { return JSON.parse(readFileSync(FILE, "utf8")); } catch { return {}; } };
 
 export async function draw(sentence: string, previous: Scene | null, useCache: boolean): Promise<Answer & { fromCache: boolean }> {
-  const key = JSON.stringify([sentence, previous]);
+  // A picture itself is never sent to the model, and is not part of the cache key.
+  const bare = previous && { ...previous, items: previous.items.map(({ src: _, ...x }) => x) };
+  const key = JSON.stringify([sentence, bare]);
   const cache = readCache();
-  if (useCache && cache[key]) return { ...cache[key], fromCache: true };
+  const hit = useCache && cache[key];
+  // A made picture may have been made again since this answer was kept.
+  if (hit) return { ...hit, scene: hit.scene && { ...hit.scene, items: hit.scene.items.map(x => (x.src ? { ...x, src: keptPicture(x.pic) ?? x.src } : x)) }, fromCache: true };
 
-  const text = await askJson(DRAW_PROMPT, JSON.stringify({ sentence, previousScene: previous, pictures }), Asked);
+  // The pictures made earlier on this laptop are offered like library pictures.
+  const text = await askJson(DRAW_PROMPT, JSON.stringify({ sentence, previousScene: bare, pictures: [...pictures, ...keptPictures()] }), Asked);
   const got = Got.parse(JSON.parse(text));
+
+  // A part whose picture is not in the library gets the kept picture of that name, or a new one is made now.
+  // A part that ends with no picture leaves the scene and is named to the teacher.
+  const made: string[] = [], gone: string[] = [];
+  let scene: Scene | undefined;
+  if (got.canDraw && got.scene) {
+    const src: Record<string, string> = {};
+    await Promise.all([...new Set(got.scene.items.map(x => x.pic))].filter(pic => !Object.hasOwn(PICTURES, pic)).map(async pic => {
+      const want = got.newPictures?.slice(0, 2).find(p => p.name === pic && goodName(pic));
+      const kept = keptPicture(pic);
+      try {
+        if (kept) src[pic] = kept;
+        else if (want) { src[pic] = await makePicture(want, sentence); made.push(pic); }
+        else gone.push(pic);
+      } catch (e) { gone.push(`${pic} (${e instanceof Error ? e.message : e})`); }
+    }));
+    const items = got.scene.items.filter(x => Object.hasOwn(PICTURES, x.pic) || src[x.pic]).map(x => (src[x.pic] ? { ...x, src: src[x.pic] } : x));
+    const ids = items.map(x => x.id);
+    if (items.length) scene = { items, arrows: got.scene.arrows.filter(a => ids.includes(a.from) && ids.includes(a.to)) };
+  }
   // The text is cut after as many words as "first" has, so one changed letter in it does no harm.
   // ponytail: a count of words. A model that leaves words out of "first" moves the cut; compare the words if that shows up.
   const words = sentence.trim().split(/\s+/), n = got.first?.trim().split(/\s+/).filter(Boolean).length ?? 0;
   const split = n >= 3 && words.length - n >= 3 ? { first: words.slice(0, n).join(" "), rest: words.slice(n).join(" ") } : {};
   // Cleaning only takes words out. A caption longer than the sentence is not used.
   const caption = got.caption?.trim() && got.caption.trim().length <= (split.first ?? sentence).length + 5 ? got.caption.trim() : undefined;
-  const missing = got.missing?.trim() || undefined; // with a scene: the things that were left out of it
-  const answer: Answer = got.canDraw && got.scene ? { ...split, canDraw: true, caption, missing, scene: got.scene } : { ...split, canDraw: false, caption, missing: missing ?? "not said" };
+  const missing = [got.missing?.trim(), ...gone].filter(Boolean).join(", ") || undefined; // with a scene: the things that were left out of it
+  const answer: Answer = scene ? { ...split, canDraw: true, caption, missing, made, scene } : { ...split, canDraw: false, caption, missing: missing ?? "not said" };
 
   mkdirSync("server/.cache", { recursive: true });
   writeFileSync(FILE, JSON.stringify({ ...cache, [key]: answer }, null, 1));

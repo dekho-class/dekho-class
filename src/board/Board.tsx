@@ -109,7 +109,7 @@ function QuestionView({ s, answer, callTeacher }: { s: BoardState; answer: (choi
         {q.options.map(o => (
           <button key={o} className={picked === o ? "picked" : ""} disabled={!!picked} onClick={() => { setPicked(o); answer(o); }}>
             {q.kind === "gap"
-              ? <img src={`/pictures/${PICTURES[o]?.file}`} alt="" />
+              ? <img src={q.srcs?.[o] ?? `/pictures/${PICTURES[o]?.file}`} alt="" />
               : s.stepScenes?.[o] && <SceneView scene={s.stepScenes[o]} showLabels={s.showLabels} numbers={false} />}
           </button>
         ))}

@@ -14,7 +14,7 @@ import type { Scene } from "../src/shared/contract.ts";
 import { LIMITS } from "../src/shared/limits.ts";
 import { cleanLesson } from "../src/store/lessons.ts";
 import { draw } from "./draw.ts";
-import { agentTurn, hasKey, modelName, tokens } from "./model.ts";
+import { agentTurn, hasKey, modelName, pictureModel, tokens } from "./model.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env */ }
 
@@ -32,8 +32,8 @@ const report: string[] = [];
 const say = (line = "") => { console.log(line); report.push(line); };
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
-// want: pictures a right drawing must have. null: we have no picture for its main thing, so the right answer is
-// "no picture yet", or a drawing of the rest that names what it left out.
+// want: pictures a right drawing must have. null: the library has no picture for its main thing, so the right answer
+// is a new picture made for it, or "no picture yet", or a drawing of the rest that names what it left out.
 const SENTENCES: { said: string; english: string; want: string[] | null; after?: number }[] = [
   { said: "سورج سمندر کے پانی کو گرم کرتا ہے", english: "The sun heats the water of the sea", want: ["sun", "sea"] },
   { said: "گرم پانی بھاپ بن کر اوپر اٹھتا ہے", english: "The warm water turns to vapour and rises (drawn after sentence 1)", want: ["vapour"], after: 0 },
@@ -42,9 +42,9 @@ const SENTENCES: { said: string; english: string; want: string[] | null; after?:
   { said: "مچھلی دریا میں رہتی ہے", english: "The fish lives in the river", want: ["fish", "river"] },
   { said: "مقناطیس لوہے کو کھینچتا ہے", english: "A magnet pulls iron", want: ["magnet", "iron_bolt"] },
   { said: "شہد کی مکھی پھول پر بیٹھتی ہے", english: "The bee sits on the flower", want: ["bee", "flower"] },
-  { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (we have no elephant)", want: null },
+  { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (the library has no elephant: a new picture is made)", want: null },
   { said: "سورج سمندر کے پانی کو گرم کرتا ہے پھر بادل سے بارش گرتی ہے", english: "Speech with no full stop, two sentences: it must draw the first (sun, sea) and leave the rain for the next drawing", want: ["sun", "sea"] },
-  { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (we have no chlorophyll: it must draw the rest and say so)", want: ["leaf", "sun"] },
+  { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (the library has no chlorophyll: a new picture is made, or it draws the rest and says so)", want: ["leaf", "sun"] },
 ];
 
 // A student who follows a plan. shown = explanations seen so far: 0 while the agent is still checking the step before.
@@ -62,11 +62,11 @@ async function run(model: string | undefined) {
   if (model) process.env[model.startsWith("gemini") ? "GEMINI_MODEL" : "ANTHROPIC_MODEL"] = model;
   const name = modelName();
   if (model && name !== model) return say(`\n${model}: skipped. The key in .env makes the app use ${name}.`);
-  const price = PRICE[name];
-  tokens.in = tokens.out = 0;
+  const price = PRICE[name], picturePrice = PRICE[pictureModel()] ?? [0, 0];
+  tokens.in = tokens.out = tokens.pictureIn = tokens.pictureOut = 0;
   const times: number[] = [];
   let failed = 0;
-  const cost = () => (price ? (tokens.in * price[0] + tokens.out * price[1]) / 1e6 : 0);
+  const cost = () => (price ? (tokens.in * price[0] + tokens.out * price[1] + tokens.pictureIn * picturePrice[0] + tokens.pictureOut * picturePrice[1]) / 1e6 : 0);
   const guard = () => { if (cost() >= cap) throw new Error(`spending cap of $${cap} reached, after about $${cost().toFixed(2)}`); };
   // Every real call goes through here: it is timed, and no call starts once the cap is passed.
   const call = async <T,>(f: () => Promise<T>): Promise<T> => {
@@ -77,7 +77,7 @@ async function run(model: string | undefined) {
 
   say(`\n=== ${name} ===  spending cap $${cap}${price ? "" : " (no price known for this model: tokens only, no cap)"}`);
 
-  say(`\nDRAWING: ${SENTENCES.length} sentences. One AI call each, limit ${secs(LIMITS.callMs)}.`);
+  say(`\nDRAWING: ${SENTENCES.length} sentences. One AI call each, limit ${secs(LIMITS.callMs)}. A new picture is one more call, to ${pictureModel()}, and its time is in the sentence's time.`);
   const scenes: (Scene | null)[] = [];
   let asWanted = 0;
   for (const [n, s] of SENTENCES.entries()) {
@@ -94,9 +94,12 @@ async function run(model: string | undefined) {
       }
       const { errors, warnings } = checkScene(s.said, a.scene);
       const has = !!s.want && s.want.every(p => a.scene!.items.some(i => i.pic === p));
-      if ((s.want ? has : !!a.missing) && !errors.length) asWanted++;
+      const madeNow = a.made ?? [], kept = a.scene.items.filter(i => i.src && !madeNow.includes(i.pic)).map(i => i.pic);
+      if ((s.want ? has : !!a.missing || a.scene.items.some(i => i.src)) && !errors.length) asWanted++;
       say(`    ${took}  ${a.scene.items.map(i => `${i.pic} in ${i.slot}${i.move !== "none" ? ` (${i.move})` : ""} "${i.label}"`).join(", ")}`);
-      say(`          arrows: ${a.scene.arrows.map(x => `${x.from} to ${x.to}`).join(", ") || "none"}   ${has ? "has the wanted pictures" : s.want ? `NOT as wanted: ${s.want.join(", ")}` : a.missing ? "as wanted" : "NOT as wanted: it should say what has no picture"}${a.missing ? `   left out: ${a.missing}` : ""}${a.rest ? `   drawn next: "${a.rest}"` : ""}`);
+      say(`          arrows: ${a.scene.arrows.map(x => `${x.from} to ${x.to}`).join(", ") || "none"}   ${has ? "has the wanted pictures" : s.want ? `NOT as wanted: ${s.want.join(", ")}` : a.missing || madeNow.length || kept.length ? "as wanted" : "NOT as wanted: it should say what has no picture"}${a.missing ? `   left out: ${a.missing}` : ""}${a.rest ? `   drawn next: "${a.rest}"` : ""}`);
+      if (madeNow.length) say(`          new picture made now: ${madeNow.join(", ")}. Look at it on the board (test 4).`);
+      if (kept.length) say(`          picture made earlier and kept on this laptop: ${kept.join(", ")}`);
       for (const e of errors) say(`          REJECTED by the checks: ${e}`);
       for (const w of warnings) say(`          warning for the teacher: ${w}`);
     } catch (e) {
@@ -129,6 +132,7 @@ async function run(model: string | undefined) {
   say(` ${asExpected} of ${MOMENTS.length} ended as planned.`);
 
   say(`\nTOTAL for ${name}: ${times.length} AI calls, ${failed} failed or too slow, slowest ${secs(Math.max(0, ...times))} (limit ${secs(LIMITS.callMs)}).`);
+  if (tokens.pictureOut) say(` New pictures (${pictureModel()}): ${tokens.pictureIn} tokens in, ${tokens.pictureOut} out${PRICE[pictureModel()] ? "" : ", no price known for this model: not in the cost"}.`);
   say(` Tokens: ${tokens.in} in, ${tokens.out} out.${price ? ` About $${cost().toFixed(3)}.` : ""}${failed ? " Failed calls are not in these numbers: check the provider's usage page." : ""}`);
 }
 

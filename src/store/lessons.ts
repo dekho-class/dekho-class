@@ -20,8 +20,10 @@ export function readLessonFile(text: string): Lesson | string {
   const got = Lesson.safeParse(data);
   if (!got.success) return "This file is not a lesson file.";
   if (!LESSON_IDS.includes(got.data.id)) return `This app has no lesson called "${got.data.id}".`;
-  // Every picture named anywhere in the file: steps, saved fixes and examples.
-  const missing = [...JSON.stringify(got.data).matchAll(/"pic":"([^"]*)"/g)].map(m => m[1]).find(p => !(p in PICTURES));
+  // Every picture named anywhere in the file: steps, saved fixes and examples. A picture the AI made is inside the file.
+  type Part = { pic: string; src?: string };
+  const parts = (v: unknown): Part[] => Array.isArray(v) ? v.flatMap(parts) : v && typeof v === "object" ? ("pic" in v ? [v as Part] : Object.values(v).flatMap(parts)) : [];
+  const missing = parts(got.data).find(x => !x.src && !(x.pic in PICTURES))?.pic;
   if (missing) return `This lesson needs the picture "${missing}", which this app does not have.`;
   return got.data;
 }

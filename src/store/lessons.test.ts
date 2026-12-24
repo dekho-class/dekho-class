@@ -32,4 +32,7 @@ test("a downloaded lesson opens again, and a wrong file is refused with a reason
   const own = (image: string) => JSON.stringify({ ...lesson, steps: [...lesson.steps, { id: "own", said: "", scene: null, image, approved: true, madeBy: "hand" }] });
   expect(readLessonFile(own("data:image/jpeg;base64,AAAA"))).toMatchObject({ id: "water-cycle" });
   expect(readLessonFile(own("https://example.com/a.png"))).toBe("This file is not a lesson file.");
+  // A picture the AI made travels inside the file too, under its own name. A link in its place is refused.
+  expect(readLessonFile(text.replace('"pic":"sun"', '"pic":"unicorn","src":"data:image/svg+xml;base64,AAAA"'))).toMatchObject({ id: "water-cycle" });
+  expect(readLessonFile(text.replace('"pic":"sun"', '"pic":"unicorn","src":"https://example.com/a.svg"'))).toBe("This file is not a lesson file.");
 });

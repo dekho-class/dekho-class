@@ -24,7 +24,7 @@ export function checkScene(sentence: string, scene: Scene): { errors: string[]; 
   if (new Set(ids).size < ids.length) errors.push("Two parts have the same id.");
   if (new Set(scene.items.map(x => x.slot)).size < ids.length) errors.push("A grid square is used twice.");
   for (const x of scene.items) {
-    if (!(x.pic in PICTURES)) errors.push(`The picture "${x.pic}" is not in the library.`);
+    if (!(x.pic in PICTURES) && !x.src) errors.push(`The picture "${x.pic}" is not in the library.`);
     if (words(x.label).length > 3) errors.push(`The label "${x.label}" is longer than 3 words.`);
   }
   if (scene.arrows.some(a => !ids.includes(a.from) || !ids.includes(a.to))) errors.push("An arrow points to a part that is not there.");

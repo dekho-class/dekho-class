@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
 import type { LogLine, Moment } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
-import { addOwn, downloadLesson, downloadNotes, getState, key, loadClean, openFile, openSaved, set, start, submit, subscribe, toggleMic } from "./controller";
+import { addOwn, downloadLesson, downloadNotes, getState, key, loadClean, openFile, openSaved, remakePicture, set, start, submit, subscribe, toggleMic } from "./controller";
 import { ClassPanel } from "./ClassPanel";
 import { teacherKey } from "./keys";
 
@@ -79,7 +79,7 @@ export function Teacher() {
         </label>
         <a href="/impact" target="_blank">Impact</a>
         <span className="status">
-          {!s.health ? "Server not reached." : s.health.hasKey ? `AI: ${s.health.model} · ${s.health.callsToday} calls today` : "No AI key in .env: fake model only."}
+          {!s.health ? "Server not reached." : s.health.hasKey ? `AI: ${s.health.model} · new pictures: ${s.health.pictureModel} · ${s.health.callsToday} calls today` : "No AI key in .env: fake model only."}
         </span>
       </header>
 
@@ -122,6 +122,15 @@ export function Teacher() {
           {step && <p className="ur said">{step.said}</p>}
           {step?.scene && <div className="mini"><SceneView scene={step.scene} /></div>}
           {step?.image && <img className="mini" src={step.image} alt="" />}
+          {s.notice && shown && s.cursor === s.lesson.steps.length - 1 && <p className="warn">{s.notice}</p>}
+          {step?.scene?.items.filter(x => x.src).map(x => (
+            <div key={x.id} className="status">
+              The AI made the picture of part {step.scene!.items.indexOf(x) + 1} (<span className="ur">{x.label}</span>), because the library has none.{" "}
+              <button type="button" disabled={!!s.remaking} title="One more AI call. The new picture replaces this one everywhere in the lesson." onClick={() => remakePicture(x.pic)}>
+                {s.remaking === x.pic ? "Making…" : "Make again"}
+              </button>
+            </div>
+          ))}
           {step?.scene && Object.entries(step.savedFixes).map(([id, f]) => (
             <div key={id} className="status">Part {step.scene!.items.findIndex(x => x.id === id) + 1} has an explanation that worked before ({WAYS[f.fix.way]}): {f.worked} of {f.tried} times. It is offered first, with no AI call.</div>
           ))}

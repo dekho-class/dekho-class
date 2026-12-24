@@ -24,6 +24,8 @@ npm start
 
 Open `http://localhost:3000/stage`. The board is on the left for the student, the teacher is on the right.
 
+With a Claude key there are two models, and the header shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
+
 - `npm run dev` runs the app with live reload.
 - `npm run check` runs the type check and the tests. Run it before each commit.
 
@@ -93,10 +95,13 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 4. Tick "Ask me first" and the drawing appears for the teacher only: `Enter` shows the class, `Backspace` rejects. The same switch makes each explanation wait for `Enter`.
 5. The same AI call cleans the sentence for the subtitle: repeated words and filler sounds are taken out. A version that adds words is not used.
 6. Speech is never dropped. Keep talking: each sentence waits in a line and is drawn in turn. Speech has no full stops, so the AI takes the first sentence of a longer stretch and the rest is drawn next.
-7. A sentence with nothing to draw is not shown. The teacher sees "No picture yet", and `Enter` shows the sentence alone, in large words.
-8. A whole passage can be typed or pasted at once, of any length. Each sentence becomes its own step, one after the other.
-9. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both go into the notes and the lesson file.
-10. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
+7. A thing the library has no picture of gets a new picture, made by the AI: one more call, to the heavier model, which may take up to 45 seconds the first time. The teacher's side says "The AI made a new picture". The picture is kept in `server/.data/pictures.json`, so the next sentence about the same thing uses it with no new call and no internet.
+8. A made picture passes a check first: plain shapes only, with no text, script, link or image inside. One that fails is left out and named. "Make again" under the drawing asks for another try and replaces the picture everywhere in the lesson. There is a limit of 30 new pictures a day.
+9. A made picture is inside the lesson: it is in the picture questions, in the notes and in the lesson file, and it works on another laptop with Wi-Fi off.
+10. A sentence with nothing to draw is not shown. The teacher sees "No picture yet", and `Enter` shows the sentence alone, in large words.
+11. A whole passage can be typed or pasted at once, of any length. Each sentence becomes its own step, one after the other.
+12. "Text only" adds the typed sentence with no drawing and no AI call. "Add picture" adds the teacher's own picture or diagram (an image file), with the typed sentence as its subtitle. Both go into the notes and the lesson file.
+13. On a step with no drawing there are no parts to choose, so only "I have a question" works there.
 
 **5. Offline, saved fixes and impact**
 
@@ -123,7 +128,7 @@ With one laptop: download in a normal Chrome window, then open the file in an In
 npm run real
 ```
 
-This makes real AI calls with the key in `.env`, so it costs money. It draws 8 sentences and runs 5 confused moments with a student and a teacher who follow a plan. It prints every decision of the agent, the time of each call, the tokens and the rough cost, and saves the report in `server/.cache/real-check.txt`. It stops before 1.50 US dollars for each model.
+This makes real AI calls with the key in `.env`, so it costs money. It draws 10 sentences, two of them about a thing the library has no picture of, and runs 5 confused moments with a student and a teacher who follow a plan. It prints every decision of the agent, the time of each call, the tokens and the rough cost, and saves the report in `server/.cache/real-check.txt`. It stops before 1.50 US dollars for each model.
 
 To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-6`. To change the cap: `npm run real -- cap=3`. A person must still look at the drawings on the board (test 4).
 
@@ -143,7 +148,8 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 ## Not checked yet
 
 - The agent and the drawing call have only been run against stand-ins for the Gemini and Claude endpoints, not with a real key.
-- With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit. If they do not, set `ANTHROPIC_MODEL=claude-haiku-5-5` in `.env`.
+- With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit.
+- No picture has been made by a real model yet: making, checking, keeping and "Make again" have only been run against the stand-in. Nobody has seen what such a picture looks like, how long it takes or what it costs. `npm run real` makes two and reports the time and the tokens.
 - The microphone has not been tried with a real voice.
 - A class has been tried with several browser windows on one machine and the fake model, not with real phones or laptops on a Wi-Fi.
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
@@ -156,7 +162,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 ## Limits
 
 - It does not replace sign language or trained teachers.
-- New topics need new pictures.
+- A picture made by the AI is checked for safety by code, not for whether it is right. The teacher must look at it.
 - Speech is Urdu only, and needs internet.
 - "Fixed" means the student picked the right pictures. It does not show that they understood.
 
@@ -166,6 +172,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 server/         Express server, the two AI calls (Gemini or Claude), the drawing call, the teacher account, the class
 src/shared/     data formats, picture questions, window messages, limits
 src/drawing/    pictures, scene drawing, checks on AI scenes
+server/.data/   on this laptop only, never committed: the teacher account, the pictures the AI made
 src/agent/      the loop, the three tools, the prompt, the fake model, tests
 src/teacher/    teacher window: preview, keys, speech, log, notes as a Word file
 src/board/      board: scene, buttons, question screen
@@ -181,5 +188,6 @@ public/pictures SVG pictures
 ## Credits
 
 - All pictures are from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), except the ones in the next line.
+- A picture made by the AI while teaching is not part of this repository. It stays on the teacher's laptop and inside the lessons that use it.
 - `vapour`, `rain`, `river`, `seed`, `roots`, `soil`, `carbon_dioxide`, `oxygen`, `sugar`, `solid`, `liquid` and `gas` are our own, drawn in the same style.
 - The Urdu font is Noto Nastaliq Urdu, licensed under the SIL Open Font License.

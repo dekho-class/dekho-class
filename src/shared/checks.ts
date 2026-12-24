@@ -6,6 +6,7 @@ export type Question = {
   scene: Scene;                 // shown above the options
   hide?: string;                // gap: draw this item as "?" and hide its label
   options: string[];            // gap: picture names; next/before: step ids
+  srcs?: Record<string, string>; // gap: the options that are pictures the AI made, by name
   answer: string;
 };
 const shuffle = <T,>(a: T[]) => a.map(v => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(x => x[1]);
@@ -15,6 +16,7 @@ export function questionsFor(lesson: Lesson, stepId: string, itemId: string, all
   const steps = lesson.steps.filter(s => s.approved && s.scene);
   const i = steps.findIndex(s => s.id === stepId);
   const lessonPics = [...new Set(steps.flatMap(s => s.scene!.items.map(x => x.pic)))];
+  const made = Object.fromEntries(steps.flatMap(s => s.scene!.items).filter(x => x.src).map(x => [x.pic, x.src!]));
 
   const gap = (n: number, id: string): Question | null => {
     const scene = steps[n]?.scene; const item = scene?.items.find(x => x.id === id);
@@ -23,8 +25,9 @@ export function questionsFor(lesson: Lesson, stepId: string, itemId: string, all
     const near = shuffle(lessonPics.filter(p => !seen.has(p)));
     const far  = shuffle(allPics.filter(p => !seen.has(p) && !near.includes(p)));
     const wrong = [...near, ...far].slice(0, 2);
+    const options = shuffle([item.pic, ...wrong]);
     return wrong.length < 2 ? null :
-      { id: `gap:${steps[n].id}:${id}`, kind: "gap", scene, hide: id, options: shuffle([item.pic, ...wrong]), answer: item.pic };
+      { id: `gap:${steps[n].id}:${id}`, kind: "gap", scene, hide: id, options, srcs: Object.fromEntries(options.filter(o => made[o]).map(o => [o, made[o]])), answer: item.pic };
   };
   const order = (kind: "next" | "before"): Question | null => {
     const right = steps[kind === "next" ? i + 1 : i - 1]; if (!right) return null;

@@ -12,8 +12,13 @@ import { LIMITS } from "../src/shared/limits.ts";
 const useClaude = () => !process.env.GEMINI_API_KEY && !!process.env.ANTHROPIC_API_KEY;
 export const hasKey = () => !!process.env.GEMINI_API_KEY || useClaude();
 export const modelName = () => useClaude()
-  ? process.env.ANTHROPIC_MODEL || "claude-opus-5-6"
+  ? process.env.ANTHROPIC_MODEL || "claude-haiku-5-5" // the light model: every live call must answer in 8 seconds
   : process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+
+// A new picture is drawn by a heavier model: it is paid for once and kept. Everything live uses the light model above.
+export const pictureModel = () => useClaude()
+  ? process.env.ANTHROPIC_PICTURE_MODEL || "claude-opus-5-6"
+  : process.env.GEMINI_PICTURE_MODEL || modelName();
 
 // Real calls are limited each day, so every call is counted. The count survives a restart.
 const FILE = "server/.cache/calls.json";
@@ -42,7 +47,7 @@ function begin() {
     : { gemini: gemini ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) };
 }
 // Tokens used since the start. `npm run real` works out the cost from them.
-export const tokens = { in: 0, out: 0 };
+export const tokens = { in: 0, out: 0, pictureIn: 0, pictureOut: 0 };
 const count = (i = 0, o = 0) => { tokens.in += i; tokens.out += o; };
 
 // Claude: the 8 second limit matters more than long thought. Thinking counts in max_tokens.
@@ -113,6 +118,28 @@ export function toClaude(history: Content[]): Anthropic.MessageParam[] {
     ids = content.flatMap(b => b.type === "tool_use" ? [b.id] : []);
     return content.length ? [{ role: "assistant", content }] : []; // Claude does not accept an empty turn
   });
+}
+
+// One new picture, as the model's text. It may take longer than the other calls: no confused student waits for it.
+export async function askPicture(system: string, user: string, ms: number): Promise<string> {
+  const ai = begin();
+  if (ai.gemini) {
+    const out = await ai.gemini.models.generateContent({ model: pictureModel(), contents: user, config: { systemInstruction: system, abortSignal: AbortSignal.timeout(ms) } });
+    tokens.pictureIn += out.usageMetadata?.promptTokenCount ?? 0;
+    tokens.pictureOut += (out.usageMetadata?.candidatesTokenCount ?? 0) + (out.usageMetadata?.thoughtsTokenCount ?? 0);
+    return out.text ?? "";
+  }
+  const out = await ai.claude.messages.create({
+    model: pictureModel(),
+    max_tokens: CLAUDE.max_tokens,
+    output_config: { effort: "medium" }, // a picture is made once and kept, so it may think longer than a live call
+    system,
+    messages: [{ role: "user", content: user }],
+  }, { timeout: ms });
+  tokens.pictureIn += out.usage.input_tokens;
+  tokens.pictureOut += out.usage.output_tokens;
+  if (out.stop_reason !== "end_turn") throw new Error(`The model stopped early: ${out.stop_reason}`);
+  return out.content.findLast(b => b.type === "text")?.text ?? "";
 }
 
 // One question, one answer as JSON text that follows the schema.

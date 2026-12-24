@@ -7,10 +7,12 @@ export const Way  = z.enum(["replay_slower","go_back_one_step","smaller_steps","
 
 export const Item = z.object({
   id: z.string(),            // unique inside its scene; keep the same id for the same thing across steps
-  pic: z.string(),           // must be a key in src/drawing/pictures.ts
+  pic: z.string(),           // a key in src/drawing/pictures.ts, or the name of the picture in src
   slot: Slot,
   label: z.string(),         // Urdu, 1-3 words
   move: Move.default("none"),
+  // A picture the AI made because the library has none: the picture itself, kept inside the scene. Never a link.
+  src: z.string().startsWith("data:image/svg+xml;base64,").max(40_000).optional(),
 });
 export const Arrow = z.object({ from: z.string(), to: z.string() }); // item ids in the same scene
 export const Scene = z.object({

@@ -43,7 +43,7 @@ export function SceneView({ scene, slow, showLabels = true, numbers = true, hide
             <rect x={x} y={y} width="100" height="100" fill="transparent" />
             {hidden
               ? <text x={x + 50} y={y + 62} className="qmark">?</text>
-              : <image href={`/pictures/${PICTURES[it.pic]?.file}`} x={x + 20} y={y + 8} width="60" height="60" className={`mv mv-${it.move}`} />}
+              : <image href={it.src ?? `/pictures/${PICTURES[it.pic]?.file}`} x={x + 20} y={y + 8} width="60" height="60" className={`mv mv-${it.move}`} />}
             {showLabels && !hidden && <text x={x + 50} y={y + 86} className="label">{it.label}</text>}
             {numbers && <><circle cx={x + 15} cy={y + 15} r="11" /><text x={x + 15} y={y + 20.5} className="num">{n + 1}</text></>}
           </g>
