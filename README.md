@@ -98,6 +98,8 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 4. Tick "Ask me first" and the drawing appears for the teacher only: `Enter` shows the class, `Backspace` rejects. The same switch makes each explanation wait for `Enter`.
 5. The same AI call cleans the sentence for the subtitle: repeated words and filler sounds are taken out. A version that adds words is not used.
 6. Speech is never dropped. Keep talking: each sentence waits in a line and is drawn in turn. Speech has no full stops, so the AI takes the first sentence of a longer stretch and the rest is drawn next.
+   `M` is pressed once, at the start. After a silence the microphone goes on by itself. When the internet drops, a line says that it does not hear you, it tries again every 2 seconds, and the line goes away when it hears again. What was said while the internet was gone is not in the lesson.
+   Each drawing stays on the board for at least 5 seconds before the next one takes its place. A student who has tapped a part keeps that drawing, on the class board or on their own device, while the lesson goes on. When they were helped, took the tap back, or pressed no button for 20 seconds, their screen shows the newest drawing again. The teacher's own `Enter` on a step always brings everyone to it.
 7. A thing the library has no picture of gets a new picture, made by the AI: one more call, to the heavier model, which may take up to 45 seconds the first time. The teacher's side says "The AI made a new picture". The picture is kept in `server/.data/pictures.json`, so the next sentence about the same thing uses it with no new call and no internet.
 8. A made picture passes a check first: plain shapes only, with no text, script, link or image inside. One that fails is left out and named. "Make again" under the drawing asks for another try and replaces the picture everywhere in the lesson. There is a limit of 30 new pictures a day.
 9. A made picture is inside the lesson: it is in the picture questions, in the notes and in the lesson file, and it works on another laptop with Wi-Fi off.
@@ -197,6 +199,12 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - Loading the student's page again kept their place. A removed student was told so. The teacher's page and the AI calls could not be opened from the students' address.
 - One thing was wrong: the QR code held the address of a virtual machine, which no phone can reach. It now holds the laptop's own hotspot, or the network that the laptop is on.
 
+**Teaching with no key pressed, on 25 December 2026.** The sentences came from a stand-in for the microphone, with the real model.
+
+- Three sentences said one after the other: the first was on the board after 3.6 seconds. A student tapped a part of it, and the board kept it while the other two went into the lesson. With no button pressed, the board showed the newest drawing 20 seconds after the first of the two. The same was seen on a student's page.
+- A student who pressed "I don't understand" while a newer drawing had come was helped with the drawing they had tapped.
+- In Chrome 159, with a computer voice in place of the microphone, the internet was cut twice and given back once. The microphone stayed on, tried again by itself, and heard the voice again with no key pressed. The voice was an English one, so the words it heard say nothing about Urdu.
+
 **A fresh copy from GitHub on 25 December 2026**, on the same laptop, with no key and an empty browser storage: it installed, passed the tests and started. A downloaded lesson opened in it, and its saved explanation came first with no AI. A lesson with a picture made by the AI kept that picture. A file that is not a lesson was refused with a clear message.
 
 **`npm run real` on 24 December 2026**, before several changes: 9 of 10 sentences and 5 of 5 moments, about $0.06.
@@ -210,7 +218,8 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
 - The signs page and the signs on the board have only been run with test photos of hands played as the webcam: recording, matching, "not sure", the count of the 10 tries, and a sign starting a moment work there. No real hand has been in front of it, and nobody has done the 8 of 10 in daylight. So the signs have not passed, and the board does not listen for them yet.
-- The microphone has not been tried with a real voice.
+- The microphone has not been tried with a real voice, and nobody has judged how well Chrome hears Urdu.
+- The 5 seconds that a drawing stays, and the 20 seconds that a board waits for a student, were chosen by the coder. No class has tried them.
 - A class has been tried with two student pages on one laptop, not with real phones or laptops on a Wi-Fi.
 - "Download lesson" and "Open lesson" have been tried between two copies of the app on one laptop, not with two laptops.
 - All the Urdu in the app and the two lessons was read once by the coder, which is an AI, and two mistakes were corrected. It still needs a check by a person who reads Urdu well.

@@ -73,12 +73,15 @@ test("a corrected sentence with nothing to draw becomes text in the same place",
 });
 
 test("a passage: a failed call and classroom talk stay in a list for the teacher, and the lesson goes on", async () => {
+  vi.useFakeTimers(); // a drawing stays on the board for some seconds before the next one
   loadClean("live");
   set({ askFirst: false });
   const answers = [() => { throw new Error("too slow"); }, () => ({ canDraw: false, skip: true }), () => ({ canDraw: true, scene: scene("sun"), missing: "heat" }), () => ({ canDraw: true, scene: scene("sun") })];
   answer = () => answers.shift()!();
   await submit("پہلا جملہ ہے۔ دوسرا جملہ ہے۔ تیسرا جملہ ہے۔ چوتھا جملہ ہے۔");
-  await vi.waitFor(() => expect(getState().lesson.steps).toHaveLength(2));
+  await vi.advanceTimersByTimeAsync(6_000);
+  vi.useRealTimers();
+  expect(getState().lesson.steps).toHaveLength(2);
   const s = getState();
   expect(s.missed.map(m => m.why)).toEqual([expect.stringContaining("too slow"), expect.stringContaining("classroom talk")]);
   expect(s.missed[0].said).toContain("پہلا");

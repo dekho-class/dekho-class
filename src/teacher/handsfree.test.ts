@@ -1,0 +1,114 @@
+import { beforeEach, expect, test, vi } from "vitest";
+
+// The teacher speaks and nobody presses a key: what the class board and a student's own device show, and what the microphone does.
+const seen = vi.hoisted(() => ({ from: (_who: string, _m: any) => {}, ali: null as any, board: null as any }));
+vi.mock("./room", () => ({
+  openRoom: (from: typeof seen.from) => { seen.from = from; },
+  roomState: () => ({ account: null, link: "on", error: null, info: { students: [{ id: "ali", name: "Ali", status: "in", online: true }] } }),
+  sendBoard: (_id: string, b: unknown) => { seen.ali = b; },
+}));
+vi.mock("../store/db", () => ({ openLesson: async () => cleanLesson("live"), saveLesson: vi.fn(), saveResult: vi.fn() }));
+vi.stubGlobal("location", { search: "" });
+vi.stubGlobal("localStorage", { getItem: () => "live", setItem: () => {} });
+vi.stubGlobal("Audio", class { play = async () => {}; });
+vi.stubGlobal("BroadcastChannel", class { onmessage: any; postMessage(m: any) { seen.board = m.state; } });
+vi.stubGlobal("fetch", async (url: string) => ({ ok: true, json: async () => (url === "/api/draw" ? { canDraw: true, scene: { items: [{ id: "sun", pic: "sun", slot: "A1", label: "سورج", move: "none" }], arrows: [] } } : { hasKey: true, callsToday: 0 }) }));
+
+const { cleanLesson } = await import("../store/lessons");
+const { getState, key, loadClean, start, submit, toggleMic } = await import("./controller");
+const steps = () => getState().lesson.steps.map(x => x.id);
+const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  start();
+  await wait(60_000); // what an earlier test left open is over
+  loadClean("live");
+});
+
+test("a drawing stays on the board for 5 seconds before the next one takes its place", async () => {
+  submit("پہلا جملہ ہے۔ دوسرا جملہ ہے۔");
+  await wait(4_900);
+  expect(steps()).toHaveLength(1);
+  await wait(200);
+  expect(steps()).toHaveLength(2);
+  expect([seen.board.stepId, seen.ali.stepId]).toEqual([steps()[1], steps()[1]]);
+});
+
+test("Backspace skips a drawing that waits for its turn, and the sentence after it is still drawn", async () => {
+  submit("پہلا جملہ ہے۔ دوسرا جملہ ہے۔ تیسرا جملہ ہے۔");
+  await wait(2_000);
+  key("Backspace");
+  await wait(10_000);
+  expect(getState().lesson.steps.map(x => x.said)).toEqual(["پہلا جملہ ہے۔", "تیسرا جملہ ہے۔"]);
+});
+
+test("a student who tapped a part keeps that drawing, the others go on, and a tap with no button is taken back", async () => {
+  submit("پہلا جملہ ہے۔ دوسرا جملہ ہے۔ تیسرا جملہ ہے۔");
+  await wait(1_000);
+  seen.from("ali", { t: "tap", itemId: "sun" });
+  await wait(12_000); // two more drawings came
+  const [first, , third] = steps();
+  expect(seen.ali).toMatchObject({ stepId: first, ack: "seen", nav: { n: 1, of: 3 } });
+  expect(seen.board.stepId).toBe(third);
+  await wait(20_000);
+  expect(seen.ali).toMatchObject({ stepId: third });
+  expect(seen.ali.ack).toBeUndefined();
+});
+
+test("a student who asked for help is not sent away while they wait, and is back with the lesson after it", async () => {
+  submit("پہلا جملہ ہے۔ دوسرا جملہ ہے۔");
+  await wait(1_000);
+  seen.from("board", { t: "ask", meaning: "question", input: "button" }); // somebody else is first
+  seen.from("ali", { t: "tap", itemId: "sun" });
+  seen.from("ali", { t: "ask", meaning: "dont_understand", input: "button" });
+  await wait(40_000);
+  expect(seen.ali).toMatchObject({ view: "thinking", stepId: steps()[0], place: 1 });
+  seen.from("ali", { t: "ask", meaning: "question", input: "button" });
+  key("other"); // the teacher has seen the first question
+  key("h");
+  expect(seen.ali.view).toBe("teacher_coming");
+  key("other");
+  expect(seen.ali).toMatchObject({ view: "scene", stepId: steps()[1] });
+});
+
+test("a student who went back stays there, and follows the lesson again after returning to the newest drawing", async () => {
+  submit("پہلا جملہ ہے۔ دوسرا جملہ ہے۔");
+  await wait(6_000);
+  seen.from("ali", { t: "go", dir: -1 });
+  submit("تیسرا جملہ ہے۔");
+  await wait(6_000);
+  expect(seen.ali.stepId).toBe(steps()[0]);
+  seen.from("ali", { t: "go", dir: 1 });
+  seen.from("ali", { t: "go", dir: 1 });
+  submit("چوتھا جملہ ہے۔");
+  await wait(6_000);
+  expect([steps().length, seen.ali.stepId]).toEqual([4, steps()[3]]);
+});
+
+test("the microphone stays on through a silence and a lost connection, and stops when it is refused or M is pressed", async () => {
+  let mic: any, starts = 0;
+  vi.stubGlobal("window", { SpeechRecognition: class { constructor() { mic = this; } start() { starts++; } stop() { mic.onend(); } } });
+  const ends = (error?: string) => { if (error) mic.onerror({ error }); mic.onend(); };
+  const says = (transcript: string) => mic.onresult({ results: [Object.assign([{ transcript }], { isFinal: true })] });
+  toggleMic();
+  ends("no-speech");
+  expect(starts).toBe(2);                      // at once
+  for (let i = 0; i < 3; i++) { ends("network"); await wait(2_100); }
+  expect([starts, getState().mic]).toEqual([5, true]);
+  expect(getState().micNote).toContain("No internet");
+  ends("no-speech");                           // connected again, and nobody spoke
+  expect(getState().micNote).toBeNull();
+  ends("network");
+  says("سورج گرم ہے");
+  await wait(100);
+  expect([getState().micNote, steps().length]).toEqual([null, 1]);
+  ends("network");
+  toggleMic();                                 // M while it was trying
+  await wait(5_000);
+  expect([starts, getState().mic, getState().micNote]).toEqual([6, false, null]);
+  toggleMic();
+  ends("not-allowed");
+  expect([starts, getState().mic]).toEqual([7, false]);
+  expect(getState().micNote).toContain("not-allowed");
+});

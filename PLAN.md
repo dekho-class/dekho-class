@@ -32,7 +32,7 @@ The status column says what has been reported to this plan. If one of us has alr
 | 3 | Limits that stop the agent | **Works**, each has a test | Nothing |
 | 4 | Sentence to drawing | **Works with a real Claude key**: 12 of 12 sentences as the script wanted, 5.3 seconds at most | Someone who did not write the prompt judges the drawings on the board |
 | 4b | The AI sorts each sentence: a drawing, text only, or classroom talk that is left out | **Works with a real Claude key**, in the script and in two typed passages. What is left out or fails stays in a list for the teacher | Teach a real passage by voice and see what it leaves out |
-| 5 | Urdu speech | **Built, not proven** | Try a real voice in Chrome |
+| 5 | Urdu speech, with `M` pressed once for the whole lesson | **Built, not proven**. It comes back by itself after a silence and after a lost connection: seen in Chrome with a computer voice | Try a real voice in Chrome |
 | 6 | Offline replay and saved fixes | **Works with the way to the AI cut** and the page closed and opened again | Do it once with Wi-Fi really off and Chrome restarted, before the demo |
 | 7 | Impact screen | **Works** | Needs real runs. Fake-model runs are not counted |
 | 8 | Download and open a lesson file | **Works on one laptop**: a fresh copy from GitHub, with no key, opened the file and played its saved explanation | Try it on a second laptop, with its Wi-Fi off |
@@ -41,14 +41,14 @@ The status column says what has been reported to this plan. If one of us has alr
 | 11 | Three Urdu clips for the teacher | **Still to record** | The app beeps for now. File names are in section 7 |
 | 12 | Urdu on buttons, questions and lessons | **Read once by the coder (an AI)**, two mistakes corrected | A person who reads Urdu well reads it all once |
 | 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Works with a real Claude key** and two student pages on one laptop. The QR code held a wrong address: corrected | Try it with two real phones on a hotspot. `/stage` on one laptop stays as the backup |
-| 14 | Teaching with no approval stops, and "Ask me first" | **Works with a real Claude key**, typed | Teach a passage with a real voice |
+| 14 | Teaching with no approval stops, and "Ask me first". A drawing stays at least 5 seconds, and the board waits for a student who tapped | **Works with a real Claude key**, typed and with a stand-in for the microphone | Teach a passage with a real voice |
 | 15 | A picture made by the AI | **Works with a real Claude key**: an elephant, a forest and a giraffe were made and are easy to recognise. "Make again" works | Look at each new one while teaching |
 | 16 | Notes as a Word file, with the explanation that worked under its step | **Works**: opened in Microsoft Word, with fixed moments in it | Nothing |
 | 17 | The teacher's own pictures and text | **Works**: tried on the board and in the notes | Nothing |
 | 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Works with a real Claude key**, on typed sentences | Say a sentence, fix one word, and press "Draw again" |
 | 19 | "I have a question" with the student's own words | **Works** on the board, also in the middle of a real AI moment, and at a phone's screen size | Try it on a real phone with an Urdu keyboard |
 
-All 54 automatic tests pass. That does not prove the demo works with real AI.
+All 60 automatic tests pass. That does not prove the demo works with real AI.
 
 **Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. Until signs pass their test, the two buttons are the input, and they stay on the board either way.
 
@@ -59,7 +59,7 @@ All 54 automatic tests pass. That does not prove the demo works with real AI.
 Nothing is left to build. What a script on one laptop could check is checked, and the results are in the README. These checks need a person, the most important first. The README has the steps for each one, under "Try it by hand".
 
 1. Get the newest code on the laptop that has the key: `git pull`, then `npm install`, then `npm start`.
-2. Teach a real passage on the `live` lesson with a real voice in Chrome. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
+2. Teach a real passage on the `live` lesson with a real voice in Chrome: press `M` once and touch nothing else. Say if 5 seconds for each drawing is too short or too long. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
 3. Run one confused moment by hand on the board. Then run it again with Wi-Fi off and Chrome restarted: the saved explanation must come first.
 4. Record the signs on `/signs` and do the 10 tries in daylight.
 5. Try a class with two real phones on a hotspot. Write a question on one of them.
@@ -123,9 +123,9 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 ### Teaching
 
-1. The teacher speaks or types. Each sentence is one AI call. It returns a scene and names anything it left out. Sentences wait in a line, so speech is never dropped.
+1. The teacher speaks or types. Each sentence is one AI call. It returns a scene and names anything it left out. Sentences wait in a line, so speech is never dropped. `M` is pressed once: the microphone comes back by itself after a silence or a lost connection.
    The same call sorts the sentence. One with something to see is drawn. One with nothing to see, such as a rule or a number, goes on the board as text. Classroom talk, such as "open your books", is left out, and the teacher sees that it was: `Enter` shows it as text after all.
-2. Code checks the scene. One that passes goes straight to the board as a new step. One that fails is never shown, and the teacher sees why.
+2. Code checks the scene. One that passes goes straight to the board as a new step, when the one before it has been there for 5 seconds. A student who has tapped a part keeps that drawing until they were helped, or for 20 seconds when they press no button. One that fails is never shown, and the teacher sees why.
 3. `Backspace` takes the drawing off again. With "Ask me first" ticked, the teacher sees each drawing first, and `Enter` sends it to the board.
 4. Every part on the board has a number, and the two buttons are always visible. A third button, "Whole drawing", chooses every part at once.
 5. A sentence that was heard wrong is corrected with "Fix words", beside the sentence on the teacher's side. "Words only" changes the text and keeps the drawing, with no AI. "Draw again" is one AI call for a new drawing. The step keeps its place. A new drawing starts with no saved explanations, because they showed the old one.

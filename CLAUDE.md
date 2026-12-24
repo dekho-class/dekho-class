@@ -29,6 +29,7 @@ Also built, because real tests asked for it:
 - A student can choose several parts, the whole drawing, or a word of the sentence that names a part.
 - "Fix words": the teacher corrects a sentence that was heard wrong, and its step keeps its place.
 - "I have a question" opens a box where the student may write the question in their own words. Only the teacher sees it.
+- Teaching with no key pressed: `M` once, then the microphone comes back by itself after a silence or a lost connection. A drawing stays at least 5 seconds, and the board waits for a student who has tapped a part (at most 20 seconds with no button).
 
 The real AI was run again on Friday morning: 12 of 12 sentences and 6 of 6 planned moments. A sentence the class did not get stays in a list for the teacher, and the app makes one tiny AI call when it starts, because the first call of a day is slow. A test script then played 8 confused moments, a class with two student pages, the notes in Word, offline replay and a fresh copy from GitHub: the results are in the README under "Checked with a real key".
 

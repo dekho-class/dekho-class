@@ -34,6 +34,7 @@ export type TeacherState = {
   seen: string[];             // ids of the steps the class has been shown: the student may go back to these
   at: Record<string, string>;   // who -> an earlier step they are looking back at. Showing a step brings everyone back
   taps: Record<string, string>; // who -> what they chose: one part, several, or the whole drawing (see `chosen`)
+  waits: Record<string, string>; // who -> the step they tapped on, when a newer drawing came. Their board waits there while the tap is open
   line: Ask[];                // students waiting for help, first come first served
   alert: string | null;       // a line the teacher must notice, cleared with a key
   override: Omit<BoardState, "showLabels"> | null; // shown instead of the lesson step, only to the student in overrideFor
@@ -62,13 +63,16 @@ export type TeacherState = {
 };
 
 let state: TeacherState = {
-  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true, askFirst: false,
+  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, waits: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true, askFirst: false,
   tag: "rehearsal", health: null, fake: true, draft: null, queue: [], remaking: null, notice: {}, missed: [], fixing: null, useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
 const onStage = new URLSearchParams(location.search).has("stage");
 state.useCache = !onStage; // on stage the live sentence is always drawn fresh
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const LOOK_MS = 5_000;  // a drawing stays on the board this long before the next one takes its place by itself
+const WAIT_MS = 20_000; // a board waits this long for a student who tapped a part and pressed no button
+let shownAt = 0;        // when the board last changed
 let channel: BroadcastChannel | undefined;
 let stop: AbortController | undefined;                                      // the T key
 let answerTeacher: ((ok: boolean) => void) | undefined;                     // Enter or Backspace on a proposal
@@ -77,11 +81,14 @@ let answerStudent: { id: string; done: (choice: string) => void } | undefined;
 export const getState = () => state;
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
+// The step this student's screen is on: one they went back to, one that waits for them, or the lesson.
+const placeOf = (who: string) => state.at[who] ?? state.waits[who] ?? state.onBoard;
+
 // What one screen shows. Help is private: only the student who asked sees it. Everyone else stays on the lesson step.
 function boardState(who: string): BoardState {
-  const { override, overrideFor, lesson, onBoard, seen, at, taps, line, showLabels } = state;
+  const { override, overrideFor, lesson, seen, taps, line, showLabels } = state;
   const waiting = line.findIndex(x => x.who === who);
-  const stepId = line[waiting]?.stepId ?? at[who] ?? onBoard;
+  const stepId = line[waiting]?.stepId ?? placeOf(who);
   const shown = lesson.steps.filter(x => seen.includes(x.id));
   const nav = { n: shown.findIndex(x => x.id === stepId) + 1, of: shown.length };
   if (override && overrideFor === who) return { ...override, nav, showLabels };
@@ -97,7 +104,10 @@ const without = (all: Record<string, string>, who: string) => { const { [who]: _
 
 export function set(patch: Partial<TeacherState>) {
   if (patch.lesson) saveLesson(patch.lesson); // every change to a lesson is kept on this laptop at once
+  if (patch.onBoard && patch.onBoard !== state.onBoard) shownAt = Date.now();
   state = { ...state, ...patch };
+  // A board waits only while the tap is open. When it was helped or taken back, that screen is with the lesson again.
+  state.waits = Object.fromEntries(Object.entries(state.waits).filter(([who]) => state.taps[who]));
   subs.forEach(f => f());
   channel?.postMessage({ t: "state", state: boardState(HERE) } satisfies Msg);
   for (const x of roomState().info?.students ?? []) if (x.status === "in") sendBoard(x.id, boardState(x.id));
@@ -127,6 +137,7 @@ function fromStudent(who: string, m: FromStudent) {
     // A tap on a part adds it to the choice, or takes it out again. "Whole drawing" chooses every part, or none when all were chosen.
     const now = m.itemId === ALL ? (had.length === ids.length ? [] : ids) : ids.filter(id => (id === m.itemId) !== had.includes(id));
     set({ taps: now.length ? { ...state.taps, [who]: now.join("+") } : without(state.taps, who) });
+    if (state.waits[who]) waitFor(who); // still choosing: the time starts again
   }
   // Only the student who is being helped can answer, and only the question that is open now.
   if (m.t === "answer" && who === state.overrideFor && answerStudent?.id === m.questionId) { const { done } = answerStudent; answerStudent = undefined; done(m.choice); }
@@ -207,11 +218,20 @@ export async function openFile(file: File) {
 }
 
 // A step goes on the board. The teacher's own key brings every student to it. A drawing that arrives by itself
-// leaves a student who is looking back at an earlier step where they are.
+// leaves a student who is looking back at an earlier step where they are, and one who has just tapped a part.
 const show = (id: string, everyone = true) => {
-  const stay = (all: Record<string, string>) => everyone ? {} : Object.fromEntries(Object.entries(all).filter(([who]) => who in state.at));
-  return { onBoard: id, at: stay(state.at), taps: stay(state.taps), seen: [...new Set([...state.seen, id])] };
+  const tapped = Object.keys(state.taps).filter(who => !state.at[who]).map(who => [who, placeOf(who)!]);
+  return { onBoard: id, seen: [...new Set([...state.seen, id])], ...(everyone ? { at: {}, taps: {} } : { waits: Object.fromEntries(tapped) }) };
 };
+// A tap with no button after it does not hold a screen for ever: it is taken back, and the screen is with the lesson again.
+const giveUp: Record<string, ReturnType<typeof setTimeout>> = {};
+function waitFor(who: string) {
+  clearTimeout(giveUp[who]);
+  giveUp[who] = setTimeout(() => {
+    const asked = state.line.some(x => x.who === who) || (state.running && state.overrideFor === who);
+    if (state.waits[who] && !asked) set({ taps: without(state.taps, who) });
+  }, WAIT_MS);
+}
 
 const newId = () => crypto.randomUUID().slice(0, 8);
 
@@ -221,6 +241,7 @@ function approve(d: Draft, byKey: boolean) {
   const id = newId();
   const made = { id, said, scene, ...(image ? { image } : {}), approved: true, madeBy: scene ? "ai" as const : "hand" as const, savedFixes: {} };
   set({ lesson: { ...s.lesson, steps: [...steps, made] }, cursor: steps.length, draft: s.draft === d ? null : s.draft, ...show(id, byKey) });
+  for (const who of Object.keys(state.waits)) if (!s.waits[who]) waitFor(who);
 }
 
 // Is a sentence being drawn, or waiting for the teacher's key?
@@ -273,13 +294,16 @@ export async function submit(text: string, spoken = false) {
     draft = { ...empty, note: `The AI did not draw this (${e instanceof Error ? e.message : e}). Try again, or use a prepared step.` };
   }
   checkHealth();
+  // The class first gets time to look at the drawing that is on the board now. The next one was drawn meanwhile.
+  const ready = asText || (!!draft.scene && !draft.errors.length);
+  for (let ms; ready && !state.askFirst && state.onBoard && mine === newest && (ms = shownAt + LOOK_MS - Date.now()) > 0;) await sleep(ms);
   if (mine !== newest || !state.draft) return; // replaced or rejected while it was being drawn
   set({ draft, queue: [...rest, ...state.queue] });
   if (state.askFirst) return;                  // it waits for Enter or Backspace
   // Straight to the board: a drawing, or the sentence alone when it has nothing to draw. Classroom talk, a failed
   // call and a drawing the checks rejected are not shown: the teacher sees why, and the lesson goes on.
   // The warnings from the checks stay under the drawing, as they would have been shown before an approval.
-  if (asText || (draft.scene && !draft.errors.length)) { approve(draft, false); set({ notice: addNotice(state.lesson.steps.at(-1)!.id, [...draft.warnings.map(w => `Check: ${w}`), draft.note]) }); }
+  if (ready) { approve(draft, false); set({ notice: addNotice(state.lesson.steps.at(-1)!.id, [...draft.warnings.map(w => `Check: ${w}`), draft.note]) }); }
   advance();
 }
 
@@ -324,7 +348,7 @@ export async function fixWords(f: Fixing, text: string, redraw: boolean): Promis
   // With "Ask me first" the class goes back to the step before, until the teacher's key.
   const id = newId();
   const to = state.askFirst ? steps.slice(0, i).findLast(x => state.seen.includes(x.id))?.id : id;
-  const elsewhere = (who: string) => (state.at[who] ?? state.onBoard) !== target;
+  const elsewhere = (who: string) => placeOf(who) !== target;
   set({
     fixing: null, notice: addNotice(id, notice), cursor: state.askFirst ? i : state.cursor,
     lesson: put({ id, said, scene, approved: true, madeBy: scene ? "ai" : "hand", savedFixes: {} }),
@@ -378,19 +402,37 @@ export async function addOwn(text: string, file?: File) {
 }
 
 // Chrome speech recognition in Urdu. It needs internet. The typed box does the same job without it.
+// It stays on until M is pressed again: after a silence it starts again at once, and after a lost connection every 2 seconds.
+const RETRY_MS = 2_000;
 let recognition: { start(): void; stop(): void } | undefined;
 export function toggleMic() {
-  if (state.mic) { set({ mic: false }); recognition?.stop(); return; }
+  if (state.mic) { set({ mic: false, micNote: null }); recognition?.stop(); return; }
   const Recognition = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
   if (!Recognition) return set({ micNote: "This browser has no speech recognition. Use the typed box." });
   const r = new Recognition();
   r.lang = "ur-PK";
   r.continuous = true;
   r.interimResults = false;
-  r.onresult = (e: any) => { const last = e.results[e.results.length - 1]; if (last.isFinal) submit(last[0].transcript, true); };
-  r.onerror = (e: any) => { if (e.error !== "no-speech") set({ mic: false, micNote: `Speech failed (${e.error}). Use the typed box.` }); };
-  r.onend = () => { // Chrome stops after a silence: keep listening until M is pressed again
-    try { if (state.mic) r.start(); } catch { set({ mic: false, micNote: "Speech stopped. Press M to start it again, or use the typed box." }); }
+  let lost = false; // the last try ended because the internet was gone
+  const hears = () => { if (state.micNote && recognition === r && state.mic) set({ micNote: null }); }; // the connection is back
+  r.onresult = (e: any) => {
+    hears();
+    const last = e.results[e.results.length - 1];
+    if (last.isFinal) submit(last[0].transcript, true);
+  };
+  r.onerror = (e: any) => {
+    if (e.error === "no-speech") return hears(); // it listened, and nobody spoke
+    if (e.error !== "network") return set({ mic: false, micNote: `Speech failed (${e.error}). Use the typed box.` });
+    lost = true;
+    if (recognition === r && state.mic) set({ micNote: "No internet, so the microphone does not hear you. It keeps trying by itself: go on teaching, and this line goes away when it hears you again. What you said meanwhile is not in the lesson." });
+  };
+  r.onend = () => {
+    const again = () => {
+      if (!state.mic || recognition !== r) return; // M was pressed meanwhile
+      try { r.start(); } catch { set({ mic: false, micNote: "Speech stopped. Press M to start it again, or use the typed box." }); }
+    };
+    if (lost) setTimeout(again, RETRY_MS); else again();
+    lost = false;
   };
   recognition = r;
   r.start();
@@ -415,12 +457,13 @@ function go(who: string, dir: -1 | 1) {
   const s = state;
   if (boardState(who).view !== "scene") return; // waiting in the line, or being helped
   const shown = s.lesson.steps.filter(x => s.seen.includes(x.id));
-  const to = shown[shown.findIndex(x => x.id === (s.at[who] ?? s.onBoard)) + dir];
+  const to = shown[shown.findIndex(x => x.id === placeOf(who)) + dir];
   if (!to) return;
   const n = s.lesson.steps.indexOf(to);
   const taps = without(s.taps, who);
   // A student's own device moves alone. The class board moves for the class, unless someone is being helped just now.
-  if (who !== HERE || s.running || s.override || s.alert) return set({ at: { ...s.at, [who]: to.id }, taps });
+  // Back at the step that is on the board, it follows the lesson again.
+  if (who !== HERE || s.running || s.override || s.alert) return set({ at: to.id === s.onBoard ? without(s.at, who) : { ...s.at, [who]: to.id }, taps });
   set({ onBoard: to.id, at: without(s.at, HERE), taps, cursor: n, outcome: `The student moved the board to step ${n + 1}.` });
 }
 
