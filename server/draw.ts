@@ -11,14 +11,19 @@ Return JSON only, matching the schema.
 - The text can hold more than one sentence, and spoken text has no full stops. Draw only the first
   sentence. first is that sentence, copied word for word from the start of the text. When the text is
   one sentence, first is the whole text.
-- Use a picture name from the list whenever one fits. Never use a picture that is only similar.
-- A thing the sentence is about that has no picture, and that can be drawn as one simple object: ask
-  for a new picture. Put it in newPictures with a short English name in snake_case that is not in the
-  list, its Urdu word, and one plain English line that says what to draw. Use that name as the pic
-  of its part. At most 2 new pictures in one scene.
+- Use a picture from the list whenever its meaning covers the thing, also when the word is not the
+  same: the iron bolt for iron, the sea or a drop for water. A thing with a describing word is still
+  that thing: hot water is water. A thing that is in the previous scene keeps its picture.
+- Never use a picture of a different thing.
+- Ask for a new picture only for a thing the sentence is about that no picture in the list covers,
+  and that can be drawn as one simple object. A thing too small to see counts when school books
+  have a usual picture of it. Put it in newPictures with a short English name in snake_case that is
+  not in the list, its Urdu word, and one plain English line that says what to draw. Use that name
+  as the pic of its part. At most 2 new pictures in one scene. A new picture costs time and money.
 - A thing that cannot be drawn as one simple object is left out: draw the rest, and name what you
-  left out in missing, in English, with commas between the names. Return canDraw=false only when
-  nothing the sentence is about can be drawn.
+  left out in missing, in English, with commas between the names. missing is only for things: never
+  an action or a quality such as heat. Return canDraw=false only when nothing the sentence is about
+  can be drawn.
 - Show only what the sentence says. 2 to 4 parts is best, 5 is the most.
 - Columns A-D go left to right, rows 1-3 go top to bottom. Sky things in row 1, ground and
   water in row 3. One part per square.

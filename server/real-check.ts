@@ -5,7 +5,7 @@
 //   npm run real -- cap=3                                stop before 3 US dollars (default 1.50 for each model)
 // The report is also saved in server/.cache/real-check.txt. The key is never printed.
 import type { Content } from "@google/genai";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { runMoment } from "../src/agent/loop.ts";
 import { PICTURES } from "../src/drawing/pictures.ts";
 import { checkScene } from "../src/drawing/rules.ts";
@@ -32,9 +32,13 @@ const report: string[] = [];
 const say = (line = "") => { console.log(line); report.push(line); };
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
-// want: pictures a right drawing must have. null: the library has no picture for its main thing, so the right answer
+// The check has its own kept pictures, emptied at the start: every run makes its pictures again, and the class's are not touched.
+process.env.DEKHO_PICTURES_FILE = "server/.cache/real-pictures.json";
+
+// want: pictures a right drawing must have. make: a new picture is welcome here; anywhere else it is a mistake,
+// because the library already covers the sentence. null: the library has no picture for its main thing, so the right answer
 // is a new picture made for it, or "no picture yet", or a drawing of the rest that names what it left out.
-const SENTENCES: { said: string; english: string; want: string[] | null; after?: number }[] = [
+const SENTENCES: { said: string; english: string; want: string[] | null; after?: number; make?: boolean }[] = [
   { said: "سورج سمندر کے پانی کو گرم کرتا ہے", english: "The sun heats the water of the sea", want: ["sun", "sea"] },
   { said: "گرم پانی بھاپ بن کر اوپر اٹھتا ہے", english: "The warm water turns to vapour and rises (drawn after sentence 1)", want: ["vapour"], after: 0 },
   { said: "بادل سے بارش گرتی ہے", english: "Rain falls from the cloud", want: ["cloud", "rain"] },
@@ -44,7 +48,7 @@ const SENTENCES: { said: string; english: string; want: string[] | null; after?:
   { said: "شہد کی مکھی پھول پر بیٹھتی ہے", english: "The bee sits on the flower", want: ["bee", "flower"] },
   { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (the library has no elephant: a new picture is made)", want: null },
   { said: "سورج سمندر کے پانی کو گرم کرتا ہے پھر بادل سے بارش گرتی ہے", english: "Speech with no full stop, two sentences: it must draw the first (sun, sea) and leave the rain for the next drawing", want: ["sun", "sea"] },
-  { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (the library has no chlorophyll: a new picture is made, or it draws the rest and says so)", want: ["leaf", "sun"] },
+  { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (the library has no chlorophyll: a new picture is made, or it draws the rest and says so)", want: ["leaf", "sun"], make: true },
 ];
 
 // A student who follows a plan. shown = explanations seen so far: 0 while the agent is still checking the step before.
@@ -79,6 +83,8 @@ async function run(model: string | undefined) {
 
   say(`\nDRAWING: ${SENTENCES.length} sentences. One AI call each, limit ${secs(LIMITS.callMs)}. A new picture is one more call, to ${pictureModel()}, and its time is in the sentence's time.`);
   const scenes: (Scene | null)[] = [];
+  const withPicture: number[] = []; // times of the sentences that also made a new picture
+  rmSync(process.env.DEKHO_PICTURES_FILE!, { force: true });
   let asWanted = 0;
   for (const [n, s] of SENTENCES.entries()) {
     say(` ${n + 1}. ${s.said}   (${s.english})`);
@@ -95,11 +101,16 @@ async function run(model: string | undefined) {
       const { errors, warnings } = checkScene(s.said, a.scene);
       const has = !!s.want && s.want.every(p => a.scene!.items.some(i => i.pic === p));
       const madeNow = a.made ?? [], kept = a.scene.items.filter(i => i.src && !madeNow.includes(i.pic)).map(i => i.pic);
-      if ((s.want ? has : !!a.missing || a.scene.items.some(i => i.src)) && !errors.length) asWanted++;
+      const notNeeded = !!s.want && !s.make && a.scene.items.some(i => i.src); // the library covers this sentence
+      if (madeNow.length) withPicture.push(times.pop()!);
+      // A person can look at each new picture: it is saved beside the report as an SVG file.
+      for (const i of a.scene.items) if (i.src) writeFileSync(`server/.cache/real-${i.pic}.svg`, Buffer.from(i.src.split(",")[1], "base64"));
+      if ((s.want ? has : !!a.missing || a.scene.items.some(i => i.src)) && !notNeeded && !errors.length) asWanted++;
       say(`    ${took}  ${a.scene.items.map(i => `${i.pic} in ${i.slot}${i.move !== "none" ? ` (${i.move})` : ""} "${i.label}"`).join(", ")}`);
       say(`          arrows: ${a.scene.arrows.map(x => `${x.from} to ${x.to}`).join(", ") || "none"}   ${has ? "has the wanted pictures" : s.want ? `NOT as wanted: ${s.want.join(", ")}` : a.missing || madeNow.length || kept.length ? "as wanted" : "NOT as wanted: it should say what has no picture"}${a.missing ? `   left out: ${a.missing}` : ""}${a.rest ? `   drawn next: "${a.rest}"` : ""}`);
-      if (madeNow.length) say(`          new picture made now: ${madeNow.join(", ")}. Look at it on the board (test 4).`);
-      if (kept.length) say(`          picture made earlier and kept on this laptop: ${kept.join(", ")}`);
+      if (madeNow.length) say(`          new picture made now: ${madeNow.map(p => `${p} (server/.cache/real-${p}.svg)`).join(", ")}. Open the file in Chrome and look at it.`);
+      if (kept.length) say(`          picture made earlier in this run: ${kept.join(", ")}`);
+      if (notNeeded) say(`          NOT as wanted: a new picture was used, but the library has pictures for this sentence`);
       for (const e of errors) say(`          REJECTED by the checks: ${e}`);
       for (const w of warnings) say(`          warning for the teacher: ${w}`);
     } catch (e) {
@@ -131,7 +142,8 @@ async function run(model: string | undefined) {
   }
   say(` ${asExpected} of ${MOMENTS.length} ended as planned.`);
 
-  say(`\nTOTAL for ${name}: ${times.length} AI calls, ${failed} failed or too slow, slowest ${secs(Math.max(0, ...times))} (limit ${secs(LIMITS.callMs)}).`);
+  say(`\nTOTAL for ${name}: ${times.length + withPicture.length} live AI calls, ${failed} failed or too slow. Slowest with no new picture: ${secs(Math.max(0, ...times))} (limit ${secs(LIMITS.callMs)}).`);
+  if (withPicture.length) say(` ${withPicture.length} sentences also made a new picture, one more call each: ${withPicture.map(secs).join(", ")} for the drawing and the picture together.`);
   if (tokens.pictureOut) say(` New pictures (${pictureModel()}): ${tokens.pictureIn} tokens in, ${tokens.pictureOut} out${PRICE[pictureModel()] ? "" : ", no price known for this model: not in the cost"}.`);
   say(` Tokens: ${tokens.in} in, ${tokens.out} out.${price ? ` About $${cost().toFixed(3)}.` : ""}${failed ? " Failed calls are not in these numbers: check the provider's usage page." : ""}`);
 }

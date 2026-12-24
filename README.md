@@ -131,6 +131,8 @@ npm run real
 
 This makes real AI calls with the key in `.env`, so it costs money. It draws 10 sentences, two of them about a thing the library has no picture of, and runs 5 confused moments with a student and a teacher who follow a plan. It prints every decision of the agent, the time of each call, the tokens and the rough cost, and saves the report in `server/.cache/real-check.txt`. It stops before 1.50 US dollars for each model.
 
+Each new picture is also saved beside the report, as `server/.cache/real-<name>.svg`: open it in Chrome and look at it. The check keeps its pictures apart from the class's, and makes them again on every run.
+
 To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-6`. To change the cap: `npm run real -- cap=3`. A person must still look at the drawings on the board (test 4).
 
 **9. The class's own signs**
@@ -156,19 +158,29 @@ These are the class's own signs. They are not Pakistan Sign Language.
 
 - The three Urdu clips for the teacher. Until they are recorded, the teacher hears a beep. Put them in `public/audio/` as `dont-understand.mp3`, `question.mp3` and `teacher.mp3`.
 
+## Checked with a real key, once
+
+One run of `npm run real` on 24 December 2026, with `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for new pictures. The student and the teacher in it follow a plan: no person took part.
+
+- The agent: all 5 planned moments ended as planned. It made 13 calls, and the slowest moment's slowest call took 2.8 seconds. In all 3 moments about the vapour it chose the everyday example first, and said the pupil may not know what vapour is. Twice its reason was longer than 15 words: the check refused it, and its next call was right.
+- Drawing: 9 of 10 sentences came out as the script wanted. A drawing with no new picture took 1.4 to 7.2 seconds. The 7.2 seconds was the first call of the run, close to the 8 second limit.
+- Speech with no full stop was cut after its first sentence. The chlorophyll sentence was drawn as sun and leaf, with chlorophyll named as left out.
+- New pictures: three were made (hot water, a piece of iron, an elephant). Each of those sentences took 8.5 to 9.7 seconds for the drawing and the picture together. Two of the three were not needed, because the library has water and an iron bolt.
+- The whole run cost about $0.06.
+
+After this run the drawing prompt was changed so that it uses a library picture when one covers the thing, and the agent is now asked for a reason of 12 words. Neither change has been run with a real key.
+
 ## Not checked yet
 
-- The agent and the drawing call have only been run against stand-ins for the Gemini and Claude endpoints, not with a real key.
-- With a Claude key, nobody has measured whether the answers arrive inside the 8 second limit.
-- No picture has been made by a real model yet: making, checking, keeping and "Make again" have only been run against the stand-in. Nobody has seen what such a picture looks like, how long it takes or what it costs. `npm run real` makes two and reports the time and the tokens.
-- No real model has chosen the everyday example yet. It has been run with the fake model and in the tests.
+- Nobody has reported what the three pictures made by the real model look like. "Make again" has only been run against the stand-in.
+- With a Gemini key, the agent and the drawing call have only been run against a stand-in.
+- Whether the first drawing of a day is always the slow one has not been measured.
 - The signs page and the signs on the board have only been run with test photos of hands played as the webcam: recording, matching, "not sure", the count of the 10 tries, and a sign starting a moment work there. No real hand has been in front of it, and nobody has done the 8 of 10 in daylight. So the signs have not passed, and the board does not listen for them yet.
 - The microphone has not been tried with a real voice.
 - A class has been tried with several browser windows on one machine and the fake model, not with real phones or laptops on a Wi-Fi.
 - "Download lesson" and "Open lesson" have been tried with two separate Chrome profiles on one machine, not with two laptops.
 - The Urdu on the board buttons, the strip at the top and the question screens needs a check by an Urdu reader.
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
-- Drawing the rest of a sentence when one picture is missing, and taking the first sentence of a longer stretch of speech, have only been run against the stand-in. `npm run real` has a sentence for each.
 - Speech going into the line has been run with a fake microphone, not with a real one.
 - The notes file passes a check against the Word file format and opens in LibreOffice. Nobody has opened it in Word itself yet. It asks for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font.
 

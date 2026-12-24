@@ -4,6 +4,7 @@ import { Way, type Example, type Fix, type Scene } from "../shared/contract";
 export type WayName = z.infer<typeof Way>;
 
 // "why" is the log: one plain sentence, 15 words or fewer. A bad argument counts as a failed check.
+// The model is told 12: with a real key it wrote 16 or more twice in 13 calls, and each failed check costs the pupil a call.
 const why = z.string().trim().min(1).refine(s => s.split(/\s+/).length <= 15, "why must be 15 words or fewer");
 const Frame = z.object({ show: z.array(z.string()).min(1), highlight: z.string().nullish() });
 
@@ -15,7 +16,7 @@ export const Args = {
 export type ToolName = keyof typeof Args;
 export type ProposeArgs = z.infer<typeof Args.propose_fix>;
 
-const WHY = { type: "string", description: "One plain English sentence, 15 words or fewer, that a teacher could read." };
+const WHY = { type: "string", description: "One plain English sentence, 12 words or fewer, that a teacher could read." };
 const WAYS: Record<WayName, string> = {
   replay_slower: "replay_slower: the same scene again, slowly, with the tapped part highlighted.",
   go_back_one_step: "go_back_one_step: the step before, then this step, with the shared part highlighted.",

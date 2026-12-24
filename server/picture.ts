@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { PICTURES } from "../src/drawing/pictures.ts";
 import { askPicture } from "./model.ts";
 
@@ -9,16 +10,18 @@ export const PICTURES_PER_DAY = 30; // every new picture is a call to the heavie
 
 export type Wanted = { name: string; urdu: string; meaning: string };
 type Store = { day: string; made: number; pictures: Record<string, Wanted & { svg: string }> };
-const FILE = "server/.data/pictures.json";
+// `npm run real` keeps its pictures in a file of its own, so a test run never changes what the class sees.
+// Read at each use: that script names its file after this one is loaded.
+const file = () => process.env.DEKHO_PICTURES_FILE || "server/.data/pictures.json";
 const today = () => new Date().toISOString().slice(0, 10);
-const read = (): Store => { try { return JSON.parse(readFileSync(FILE, "utf8")); } catch { return { day: today(), made: 0, pictures: {} }; } };
+const read = (): Store => { try { return JSON.parse(readFileSync(file(), "utf8")); } catch { return { day: today(), made: 0, pictures: {} }; } };
 // Read, change and write in one go, so two pictures made at the same time both count and both stay.
 const write = (change: (s: Store) => void) => {
   const s = read();
   if (s.day !== today()) { s.day = today(); s.made = 0; }
   change(s);
-  mkdirSync("server/.data", { recursive: true });
-  writeFileSync(FILE, JSON.stringify(s, null, 1));
+  mkdirSync(dirname(file()), { recursive: true });
+  writeFileSync(file(), JSON.stringify(s, null, 1));
 };
 const url = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 

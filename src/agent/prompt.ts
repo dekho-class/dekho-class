@@ -16,7 +16,7 @@ RULES
 - An example from daily life shows the same thing in a place the pupil knows from home. Use it when
   the pupil does not seem to know what the part is, not when they mixed up the order of the steps.
 - If nothing useful is left, call the teacher early. Handing over is a good result.
-- "why" is one plain English sentence, 15 words or fewer, that a teacher could read.`;
+- "why" is one plain English sentence, 12 words or fewer, that a teacher could read.`;
 
 const brief = (s?: Step) => s?.scene
   ? { id: s.id, said: s.said, parts: s.scene.items.map(({ id, pic, label, move }) => ({ id, pic, label, move })), arrows: s.scene.arrows }
