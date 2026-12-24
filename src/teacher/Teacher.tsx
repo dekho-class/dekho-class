@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
 import { chosen, nameParts, type LogLine, type Moment, type Scene } from "../shared/contract";
 import { LESSON_IDS } from "../store/lessons";
-import { addOwn, downloadLesson, downloadNotes, fixWords, getState, key, loadClean, openFile, openSaved, remakePicture, set, start, submit, subscribe, toggleMic, type Fixing } from "./controller";
+import { addOwn, downloadLesson, downloadNotes, fixWords, getState, key, loadClean, nameOf, openFile, openSaved, remakePicture, set, start, submit, subscribe, toggleMic, type Fixing } from "./controller";
 import { ClassNotices, ClassPanel } from "./ClassPanel";
 import { Ring, Tick } from "../drawing/Ring";
 import { teacherKey } from "./keys";
@@ -75,7 +75,7 @@ function FixWords({ f }: { f: Fixing }) {
 }
 
 // A strip at the top: what needs the teacher's eyes now.
-const Strip = ({ kind, mark, title, children, side }: { kind: string; mark?: React.ReactNode; title: string; children?: React.ReactNode; side?: React.ReactNode }) => (
+const Strip = ({ kind, mark, title, children, side }: { kind: string; mark?: React.ReactNode; title: React.ReactNode; children?: React.ReactNode; side?: React.ReactNode }) => (
   <div className={`strip ${kind}`}>{mark}<div className="txt"><h2>{title}</h2>{children}</div>{side}</div>
 );
 
@@ -121,6 +121,7 @@ export function Teacher() {
   const shown = !!step && onBoard === step;
   const next = shown ? steps[s.cursor + 1] : step;
   const d = s.draft;
+  const helped = nameOf(s.overrideFor); // the student who is being helped, by name. No name on the class board
   const turn = !!d && !d.busy && !d.errors.length && !s.running; // Enter shows this draft, Backspace drops it
   const tapped = s.taps.board && onBoard?.scene ? s.taps.board : "";
   const tappedNs = chosen(tapped).map(id => onBoard!.scene!.items.findIndex(x => x.id === id) + 1);
@@ -202,7 +203,7 @@ export function Teacher() {
         <button className="btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>Files and class</button>
       </header>
 
-      {s.running && s.need && <Strip kind="stuck" mark={<Ring>{s.need.match(/part (\d+)/)?.[1]}</Ring>} title={s.need} side={<div className="over"><kbd>T</kbd>take over</div>}>{s.now}</Strip>}
+      {s.running && s.need && <Strip kind="stuck" mark={<Ring>{s.need.match(/part (\d+)/)?.[1]}</Ring>} title={helped ? <><bdi>{helped}</bdi>: {s.need.replace(/^S/, "s")}</> : s.need} side={<div className="over"><kbd>T</kbd>take over</div>}>{s.now}</Strip>}
       {s.proposal && <Strip kind="plate" title="Your turn"><kbd>Enter</kbd> shows this to the class. <kbd>Backspace</kbd> rejects it.</Strip>}
       {s.alert && <Strip kind="plate" title={s.alert}>Press any key when you have seen this.</Strip>}
       <ClassNotices />
