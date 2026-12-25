@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board, type Link } from "../board/Board";
 import { Icon } from "../shared/Icon";
 import { LangSwitch, locale, page, T, useLang } from "../shared/lang";
-import { NotesView } from "../shared/NotesView";
+import { NotesView, Preparing } from "../shared/NotesView";
 import { STUDENT_PORT, type FromStudent, type Join, type JoinStatus, type ToStudent } from "../shared/classroom";
 import type { BoardState } from "../shared/messages";
 import type { Captions } from "../shared/captions";
@@ -128,7 +128,8 @@ function JoinClass({ ended, no, join }: { ended: boolean; no: No | null; join: (
 function Home({ me, ended, no, join, out }: { me: Me; ended: boolean; no: No | null; join: (code: string) => void; out: () => void }) {
   const [open, setOpen] = useState<{ x: Taught; snapshot: NotesSnapshot } | null>(null);
   const [failed, setFailed] = useState(false);
-  const get = async (x: Taught, f: (s: NotesSnapshot) => unknown) => { const got = await ask<NotesSnapshot>(`lesson/${x.id}`); setFailed(typeof got === "string"); if (typeof got !== "string") await f(got); };
+  const [busy, setBusy] = useState<string | null>(null); // the lesson whose notes are being made
+  const get = async (x: Taught, f: (s: NotesSnapshot) => unknown) => { setBusy(x.id); const got = await ask<NotesSnapshot>(`lesson/${x.id}`); setFailed(typeof got === "string"); if (typeof got !== "string") await f(got); setBusy(null); };
   const past = me.live ? me.lessons.filter(x => x.endedAt) : me.lessons; // the lesson that is on now is not a past one yet
   const top = <header className="band"><Brand /><div><b><bdi>{me.name}</bdi></b><span><bdi>{me.level}</bdi></span></div><LangSwitch /><button className="btn" onClick={out}><T en="Sign out" ur="لاگ آؤٹ" /></button></header>;
   if (open) return (
@@ -145,8 +146,8 @@ function Home({ me, ended, no, join, out }: { me: Me; ended: boolean; no: No | n
       {failed && <p className="bad"><T en="These notes could not be opened. Try again." ur="یہ نوٹس نہیں کھلے۔ دوبارہ کوشش کریں۔" /></p>}
       {past.length ? <ul className="lessons">{past.map((x, i) => (
         <li key={x.id} className={ended && i === 0 ? "new" : ""}><time>{day(x.startedAt)}</time><div className="what"><b><bdi>{x.title}</bdi></b><span><bdi>{x.subject}</bdi></span></div>
-          <button className="btn" onClick={() => get(x, snapshot => setOpen({ x, snapshot }))}><T en="Read" ur="پڑھیں" /></button>
-          <button className="btn take" onClick={() => get(x, saveNotes)}><Icon name="download" /><T en="Word file" ur="ورڈ فائل" /></button></li>
+          {busy === x.id ? <Preparing /> : <><button className="btn" disabled={!!busy} onClick={() => get(x, snapshot => setOpen({ x, snapshot }))}><T en="Read" ur="پڑھیں" /></button>
+          <button className="btn take" disabled={!!busy} onClick={() => get(x, saveNotes)}><Icon name="download" /><T en="Word file" ur="ورڈ فائل" /></button></>}</li>
       ))}</ul> : <div className="empty"><p><T en="After each lesson, its notes are kept here." ur="ہر سبق کے بعد نوٹس یہاں ملیں گے۔" /></p></div>}
     </main></div>
   );

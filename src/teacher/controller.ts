@@ -1,5 +1,6 @@
 import { saveNotes, save } from "./notes";
-import { classNotes, teacherNotes } from "./notesSnapshot";
+import { askOutline, classNotes, teacherNotes, type NotesSnapshot } from "./notesSnapshot";
+import { Outline } from "../shared/school";
 import { fakeModel } from "../agent/fakeModel";
 import { runMoment, type ModelFn } from "../agent/loop";
 import { runText, type TextDeps, type TextWay } from "../agent/textAgent";
@@ -191,7 +192,8 @@ export function start() {
     if (m.t === "classNotes" || m.t === "captions") return;
     if (m.t === "getNotes") {
       if (m.key === localNotesKey) {
-        channel?.postMessage({ t: "classNotes", requestId: m.requestId, snapshot: classNotes(state) } satisfies Msg);
+        const snapshot = classNotes(state);
+        channel?.postMessage({ t: "classNotes", requestId: m.requestId, snapshot: snapshot && { ...snapshot, soFar: true } } satisfies Msg);
       }
       return;
     }
@@ -324,11 +326,24 @@ export function downloadLesson() {
   save(new Blob([JSON.stringify(state.lesson, null, 1)], { type: "application/json" }), `${state.lesson.id}.json`);
 }
 
+// The title, summary, key words and headings for a lesson that is still on. With no AI the notes are made without them.
+let framed: { asked: string; outline: Outline } | null = null; // asking again for the same notes costs nothing
+async function withOutline(snapshot: NotesSnapshot): Promise<NotesSnapshot> {
+  const asked = JSON.stringify(askOutline(snapshot.lesson));
+  if (framed?.asked === asked) return { ...snapshot, outline: framed.outline };
+  if (!state.health?.hasKey || state.fake) return snapshot;
+  try {
+    const r = await fetch("/api/outline", { method: "POST", headers: { "content-type": "application/json" }, body: asked, signal: AbortSignal.timeout(75_000) });
+    if (!r.ok) return snapshot;
+    framed = { asked, outline: Outline.parse(await r.json()) };
+    return { ...snapshot, outline: framed.outline };
+  } catch { return snapshot; }
+}
 // Neither export approves drafts or advances the board.
 export function downloadNotes(privateCopy = false) {
   const snapshot = privateCopy ? teacherNotes(state) : classNotes(state);
   if (!snapshot) return;
-  return saveNotes(snapshot).catch(e => set({ alert: `The notes could not be made. ${e instanceof Error ? e.message : e}` }));
+  return withOutline({ ...snapshot, soFar: true }).then(saveNotes).catch(e => set({ alert: `The notes could not be made. ${e instanceof Error ? e.message : e}` }));
 }
 
 // "Open lesson": a file made by "Download lesson" on any laptop. No internet is used.

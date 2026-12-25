@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../shared/Icon";
 import { LangSwitch, locale, page as inLang, T, t, useLang } from "../shared/lang";
-import { NotesView } from "../shared/NotesView";
+import { NotesView, Preparing } from "../shared/NotesView";
 import type { SchoolClass, Taught } from "../shared/school";
 import { say } from "../shared/urdu";
 import { LESSON_IDS } from "../store/lessons";
@@ -151,17 +151,18 @@ function LessonList({ lessons }: { lessons: Taught[] }) {
   const [open, setOpen] = useState<{ x: Taught; snapshot: NotesSnapshot } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { saving } = useLecture();
-  const get = async (x: Taught, f: (s: NotesSnapshot) => unknown) => { setError(null); try { await f(await notesOf(x.id)); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } };
+  const [busy, setBusy] = useState<string | null>(null); // the lesson whose notes are being made
+  const get = async (x: Taught, f: (s: NotesSnapshot) => unknown) => { setError(null); setBusy(x.id); try { await f(await notesOf(x.id)); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(null); } };
   return <>
     {error && <p className="bad">{say(error)}</p>}
-    {saving === "outline" && <p className="status"><T en="Writing the summary and the key words of the last lesson. Its notes can be opened already." ur="پچھلے سبق کا خلاصہ اور اہم الفاظ لکھے جا رہے ہیں۔ نوٹس ابھی بھی کھل سکتے ہیں۔" /></p>}
+    {saving === "outline" && <p className="status"><T en="The AI is writing the summary and the key words of the last lesson. This takes up to a minute." ur="اے آئی پچھلے سبق کا خلاصہ اور اہم الفاظ لکھ رہی ہے۔ ایک منٹ تک لگ سکتا ہے۔" /></p>}
     <ul className="lessons">{lessons.map(x => (
       <li key={x.id}>
         <time>{new Date(x.startedAt).toLocaleDateString(locale(), { day: "numeric", month: "short" })}<small>{time(x.startedAt)}</small></time>
         <div className="what"><b><bdi>{x.title}</bdi></b><span><bdi>{[x.subject, x.level].filter(Boolean).join(t(", ", "، ")) || t("No class", "کوئی جماعت نہیں")}</bdi></span></div>
         <span className="count"><T en={`${x.drawings} ${x.drawings === 1 ? "drawing" : "drawings"}`} ur={`${x.drawings} ${x.drawings === 1 ? "تصویر" : "تصویریں"}`} /></span>
-        <button className="btn" onClick={() => get(x, snapshot => setOpen({ x, snapshot }))}><T en="Read" ur="پڑھیں" /></button>
-        <button className="btn take" onClick={() => get(x, saveNotes)}><Icon name="download" /><T en="Word file" ur="ورڈ فائل" /></button>
+        {busy === x.id ? <Preparing /> : <><button className="btn" disabled={!!busy} onClick={() => get(x, snapshot => setOpen({ x, snapshot }))}><T en="Read" ur="پڑھیں" /></button>
+        <button className="btn take" disabled={!!busy} onClick={() => get(x, saveNotes)}><Icon name="download" /><T en="Word file" ur="ورڈ فائل" /></button></>}
         <button className="link danger" onClick={() => { if (confirm(t(`Delete the notes of "${x.title}"? The students lose them too.`, `"${x.title}" کے نوٹس حذف کر دیں؟ یہ طلبہ کے پاس سے بھی ہٹ جائیں گے۔`))) void change(`/lesson/${x.id}`, "DELETE"); }}><T en="Delete" ur="حذف کریں" /></button>
       </li>
     ))}</ul>

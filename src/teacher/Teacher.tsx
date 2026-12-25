@@ -6,6 +6,7 @@ import type { LogLine, Moment } from "../shared/contract";
 import { LangSwitch, page, place, T, t, useLang } from "../shared/lang";
 import { written } from "../shared/script";
 import { say } from "../shared/urdu";
+import { Preparing } from "../shared/NotesView";
 import { LESSON_IDS, isOwn } from "../store/lessons";
 import { AgentSteps } from "./AgentSteps";
 import { ClassPanel, ClassPin, HelpLine, Letting } from "./ClassPanel";
@@ -97,6 +98,7 @@ export function Teacher() {
   useEffect(() => { if (lecture && room.link === "on" && !room.info) openDoor(); }, [lecture, room.link, room.info]);
 
   const [panel, setPanel] = useState<"students" | "more" | null>(null);
+  const [making, setMaking] = useState(false); // the notes so far: the AI writes their summary first
   const [ending, setEnding] = useState(false);
   const lang = s.lesson.lang ?? "ur";
   const box = useRef<HTMLInputElement>(null);
@@ -113,6 +115,7 @@ export function Teacher() {
   const act = (k: string, name: string, en: string, ur: string, main = false, off = false) =>
     <button type="button" className={main ? "btn primary" : "btn"} disabled={off} onClick={() => key(k)}><T en={en} ur={ur} />{name && <kbd>{name}</kbd>}</button>;
   const helping = !!s.need || !!s.alert || s.line.length > 0;
+  const make = async (mine = false) => { setMaking(true); await downloadNotes(mine); setMaking(false); };
   const toggle = (p: "students" | "more") => setPanel(panel === p ? null : p);
 
   return (
@@ -236,8 +239,9 @@ export function Teacher() {
           <label className="switch"><input type="checkbox" checked={s.askFirst} onChange={e => set({ askFirst: e.target.checked })} /><span><b><T en="Ask me first" ur="پہلے مجھ سے پوچھیں" /></b><small><T en="You approve each drawing and explanation. The class then gets no live words." ur="ہر تصویر اور وضاحت آپ کی اجازت سے دکھائی جائے گی۔ تب کلاس کو براہ راست الفاظ نہیں ملیں گے۔" /></small></span></label>
           <label className="switch"><input type="checkbox" checked={s.showLabels} onChange={e => set({ showLabels: e.target.checked })} /><span><b><T en="Words on the students' screens" ur="طلبہ کی سکرین پر الفاظ" /></b><small><T en="Off: pictures only." ur="بند: صرف تصویریں۔" /></small></span></label>
           <h2><T en="Notes" ur="نوٹس" /></h2>
-          <button className="btn take" disabled={!notes.shared} onPointerDown={press("drop")} onClick={() => downloadNotes()}><Icon name="download" /><T en="Class notes, so far" ur="اب تک کے نوٹس" /></button>
-          <button className="btn take" disabled={!notes.privateCopy} onPointerDown={press("drop")} onClick={() => downloadNotes(true)}><Icon name="download" /><T en="My private copy" ur="میری ذاتی کاپی" /></button>
+          <button className="btn take" disabled={!notes.shared || making} onPointerDown={press("drop")} onClick={() => make()}><Icon name="download" /><T en="Class notes, so far" ur="اب تک کے نوٹس" /></button>
+          <button className="btn take" disabled={!notes.privateCopy || making} onPointerDown={press("drop")} onClick={() => make(true)}><Icon name="download" /><T en="My private copy" ur="میری ذاتی کاپی" /></button>
+          {making && <Preparing />}
           <h2><T en="Lesson file" ur="سبق کی فائل" /></h2>
           <button className="btn" onClick={downloadLesson}><T en="Save to a file" ur="فائل میں محفوظ کریں" /></button>
           <button className="btn" disabled={s.running} onClick={() => file.current?.click()}><T en="Open a file" ur="فائل کھولیں" /></button>

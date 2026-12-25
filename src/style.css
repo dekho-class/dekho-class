@@ -160,6 +160,7 @@ fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap
 .keywords dl div { padding: 8px 0; border-top: 1px solid var(--line); } .keywords dt { font-weight: 700; } .keywords dd { color: var(--soft); }
 .note { display: flex; flex-direction: column; gap: 10px; }
 .note figure { width: min(440px, 100%); height: 300px; margin-inline: auto; padding: 12px; border: 1px solid var(--line); border-radius: 10px; } .note img { width: 100%; height: 100%; object-fit: contain; }
+.beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; } .beside figure { width: auto; height: 260px; margin: 0; } .beside figure:only-child { grid-column: 1 / -1; height: 320px; } .beside .summary { display: flex; flex-direction: column; justify-content: center; gap: 4px; } .paper h3 { color: var(--peacock); font-size: 18px; } .paper h3 .ur { font-size: 20px; line-height: 2; } .note .n { margin-inline-end: 8px; }
 .note .helped { padding-inline-start: 14px; border-inline-start: 4px solid var(--leaf); }
 
 /* ---- a lesson, the teacher's side: the microphone on peacock, the board in the middle, the help beside it ---- */
@@ -308,6 +309,7 @@ fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap
   .timetable li, .lessons li { flex-wrap: wrap; gap: 8px 12px; padding-inline-end: 12px; } .timetable time, .lessons time { width: 92px; padding-inline: 14px 8px; } .lessons .count { display: none; } .on-now { flex-direction: column; align-items: stretch; padding: 20px; } .page { flex-wrap: wrap; } .band { gap: 12px; padding: 10px 14px; flex-wrap: wrap; }
 }
 @media (max-width: 520px) {
+  .beside { grid-template-columns: 1fr; } .beside figure { height: 210px; }
   .on-now .row .btn { padding: 0 14px; } .on-now .pinbox { flex-basis: 140px; font-size: 32px; } .student-desk .band { flex-wrap: wrap; } .student-desk .band > div:not(.brand, .lang) { flex: 1 1 100%; order: 3; }
   .board .press .btn, .board:not(.reading) .press .btn { padding: 0 6px 3px; justify-content: center; min-height: 64px; } .board .press .help .icon, .board:not(.reading) .press .help .icon { display: none; } .board .press .help .ur, .board:not(.reading) .press .help .ur { font-size: 18px; } .board .press .help .lt, .board:not(.reading) .press .help .lt { font-size: 16px; text-align: center; } .board .press .whole .ur { font-size: 15px; } .board .press .whole .lt { font-size: 14px; white-space: normal; } .board .press .whole { max-width: 86px; } .press .btn > span { align-items: center; }
   .top .title, .steps { display: none; } .top .btn:last-child { margin-inline-start: auto; } .notice .ur { font-size: 28px; } .in-words p { font-size: 24px; } .options { gap: 8px; } .paper { padding: 26px 18px; } .note figure { height: 210px; }

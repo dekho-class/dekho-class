@@ -6,6 +6,7 @@ import { Scene, Way } from "../src/shared/contract.ts";
 import { STUDENT_PORT } from "../src/shared/classroom.ts";
 import { accountRoutes, isTeacher } from "./account.ts";
 import { dropOld } from "../src/drawing/rules.ts";
+import { askOutline } from "../src/teacher/notesSnapshot.ts";
 import { createClassroom } from "./classroom.ts";
 import { createSchool } from "./school.ts";
 import { draw, explain, warmUp } from "./draw.ts";
@@ -17,7 +18,7 @@ try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with t
 
 const app = express();          // the teacher's app, on this laptop only
 const students = express();     // what other devices can open: the student page and nothing else
-const school = createSchool();
+const school = createSchool(undefined, hasKey() ? lesson => outline(OutlineRequest.parse(askOutline(lesson))) : undefined);
 school.addSample();
 const classroom = createClassroom(isTeacher, school.pupilOf);
 app.use("/api/school", school.teacherRoutes(isTeacher));
@@ -54,7 +55,8 @@ app.post("/api/explain", async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
-// The title, summary, key words and headings of the notes. One AI call, when a lesson ends.
+// The title, summary, key words and headings for notes that are downloaded while the lesson is still on. One AI call.
+// An ended lesson gets them from server/school.ts.
 app.post("/api/outline", async (req, res) => {
   try {
     res.json(await outline(OutlineRequest.parse(req.body)));

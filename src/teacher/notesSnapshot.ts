@@ -9,6 +9,7 @@ export type NotesSnapshot = {
   exportedAt: string;
   privateCopy: boolean;
   pending: { said: string; image?: string }[];
+  soFar?: true;      // downloaded while the lesson was still on
   outline?: Outline; // title, summary, key words, headings and what each drawing shows. Not there: the notes are the lesson alone
 };
 
@@ -61,6 +62,8 @@ export function forOutline({ id, said, scene, image }: Pick<Step, "id" | "said" 
     arrows: scene?.arrows.map(a => `${name(a.from)} -> ${name(a.to)}`) ?? [],
   } };
 }
+
+export const askOutline = ({ title, lang, level, steps }: Lesson) => ({ title, lang: lang ?? "ur" as const, ...(level ? { level } : {}), steps: steps.map(forOutline) });
 
 const usable = (s: Pick<Step, "said" | "scene" | "image">) => !!(s.said.trim() || s.scene || s.image);
 

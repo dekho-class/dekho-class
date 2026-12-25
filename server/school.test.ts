@@ -100,3 +100,35 @@ test("an explanation takes the place of the right sentence, also when the notes 
   expect(personal(steps, { "they need light": "No light, no food." })[0]).toEqual({ said: "Plants make food. No light, no food.", helped: true });
   expect(personal(steps, { "the moon is far away": "x" })).toEqual(steps);
 });
+
+test("an ended lesson gets its summary on the server, once, also when the first try fails, and whoever opens the notes waits for it", async () => {
+  let calls = 0;
+  const outline = { title: "پانی کا سفر", summary: "سورج۔", words: [], headings: [] };
+  const mine = createSchool(dir, async () => { if (++calls === 1) throw new Error("the model stopped"); await new Promise(r => setTimeout(r, 30)); return outline; });
+  const app = express();
+  app.use("/api/school", mine.teacherRoutes(() => true));
+  app.use("/api/student", mine.studentRoutes(() => null));
+  server.close();
+  await new Promise<void>(done => { server = app.listen(0, "127.0.0.1", () => done()); });
+  const on = lesson("lesson-on-now", "Class 4");
+  await call("school/lesson", "PUT", { ...on, taught: { ...on.taught, endedAt: undefined } }); // still on: saved every few seconds, and no AI is used
+  expect((await call("school/lesson/lesson-on-now")).body.outline).toBeUndefined();
+  expect(calls).toBe(0);
+  await call("school/lesson", "PUT", on);
+  const [a, b] = await Promise.all([call("school/lesson/lesson-on-now"), call("school/lesson/lesson-on-now")]);
+  expect([a.body.outline, b.body.outline, calls]).toEqual([outline, outline, 2]);
+  await add("401", "Class 4");
+  const { token } = (await signIn("401")).body;
+  expect((await call("student/lesson/lesson-on-now", "GET", undefined, as(token))).body.outline).toEqual(outline);
+  expect(calls).toBe(2); // it is kept
+});
+
+test("when the AI cannot write the summary, the notes still open", async () => {
+  const mine = createSchool(dir, async () => { throw new Error("no internet"); }), app = express();
+  app.use("/api/school", mine.teacherRoutes(() => true));
+  server.close();
+  await new Promise<void>(done => { server = app.listen(0, "127.0.0.1", () => done()); });
+  await call("school/lesson", "PUT", lesson("lesson-offline", "Class 4"));
+  const { status, body } = await call("school/lesson/lesson-offline");
+  expect([status, body.outline, body.lesson.steps.length]).toEqual([200, undefined, 1]);
+});

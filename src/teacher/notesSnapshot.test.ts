@@ -86,8 +86,7 @@ test("only released passages cross the local channel, and later releases do not 
   key("Enter");
   const file = await xml(snapshot);
   expect(file).toContain("پہلا جملہ۔");
-  expect(file).toContain("may still be in progress");
-  expect(file).toContain("نامکمل");
+  expect(file).toContain("یہ اب تک کے نوٹس ہیں"); // it says that the lesson is still on
   expect(file).not.toMatch(/PRIVATE|Unpublished|WAITING|MISSED/);
   expect((await requestClassNotes(boardKey)).lesson.steps).toHaveLength(2);
   key("Backspace");
@@ -136,7 +135,7 @@ test("if an image fails to decode, preserve the caption and warn in the file", a
   snapshot.lesson.steps[0].image = "data:image/jpeg;base64,broken";
   const file = await xml(snapshot);
   expect(file).toContain("caption");
-  expect(file).toContain("Some images could not be included");
+  expect(file).toMatch(/Some pictures could not be put in|کچھ تصویریں شامل نہیں ہو سکیں/);
 });
 
 test("a sentence cut by a pause is one sentence again, and no word is changed", () => {
