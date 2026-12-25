@@ -25,18 +25,20 @@ Turning a sentence into a drawing is one AI call, or two when a new picture has 
 ![A picture question: which picture goes in place of the question mark?](docs/question.png)
 
 1. **It looks** at the part, the lesson so far, what failed before, and the exact wrong picture the student chose.
-2. **It decides** its next step: check the step before, explain another way, or call the teacher. It can explain with an everyday example, the same again slowly, one step back, or bit by bit.
-3. **It checks.** Two new picture questions, and both must be right.
+2. **It decides** its next step: check the step before, explain another way, or call the teacher. It can explain with an everyday example, the same again slowly, one step back, or bit by bit. Beside its pictures it writes 1 to 3 short sentences of its own. The student looks as long as they like and presses "I'm ready for the question".
+3. **It checks.** Two new picture questions, and both must be right. From a question the student can go back to the explanation.
 4. **It changes its mind.** After a wrong answer it must choose a different explanation or call the teacher.
 5. **It remembers.** An explanation that worked is saved for that part. Next time it comes first, with no AI and no internet.
 6. **It stops.** After two explanations or six AI calls the teacher is called. The teacher can stop it at any time with one key.
 
 The model decides and gives a reason each time, and the log shows it (open "How the AI decided" on the teacher's side). Code sets the limits. The loop is in `src/agent/loop.ts`.
 
+A second agent does the same for words (`src/agent/textAgent.ts`): the ones a student marks in the live captions, or a sentence with no drawing. It explains in simpler words, with an example from daily life or in steps, for the class that is taught, and asks one question with three answers. After a wrong answer it must choose another way, and after two explanations it calls the teacher. It may use words of its own, so code first checks that the language, every number in digits and a "not" are kept. Code cannot check that the rest is true. The words beside a drawing are checked for the language, a "not" and their length. When they fail, the pictures are shown without them.
+
 ## What it does
 
 - **For the teacher:** start a lesson with a name and find it again in "My lessons". Speak or type Urdu or English, one sentence or a whole passage. Correct a word that was heard wrong. Add your own picture. Tick "Ask me first" to approve each drawing and explanation before the class sees it.
-- **For the student:** read the teacher's words live, also the ones that are not drawn, such as "open page 12". Choose one part, several parts, a word or the whole drawing. On a sentence with no drawing, "I don't understand" gives simpler words. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
+- **For the student:** read the teacher's words live, also the ones that are not drawn, such as "open page 12". Choose one part, several parts, a word or the whole drawing. On a sentence with no drawing, or on words marked in the live captions, "I don't understand" gives an explanation in words and one question. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
 - **For the class:** a timetable for the teacher, and an account for each student, with a roll number and a PIN. Students join from a phone, with nothing to install, or from a tab on the same laptop. Private help, and a line when several students are stuck.
 - **After the lesson:** every student finds the notes of every lesson on their own page, with the explanation that helped them in the place of the sentence they did not understand. Notes as a Word file with all that the class was taught, in order, with the drawings, a transcript of what was said, a private copy for the teacher, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
 
@@ -101,15 +103,18 @@ npm start
 Open `http://localhost:3000` and choose:
 
 - **Teacher** (`/teacher`): the first time, make the teacher account. Add a class with a subject and a time, and add the students. Then "Start lesson".
-- **Student** (`/student`): sign in with the roll number and the PIN. A second tab or window on the same laptop works like a student's own device.
+- **Student** (`/student`): sign in with the roll number and the PIN. A new laptop has one student to try it with, "Sample student": roll number **401**, PIN **1234**. Remove it before real students use the app. A second tab or window on the same laptop works like a student's own device.
 
 Two addresses are not linked anywhere. `/stage` shows a board and the teacher side by side with no sign in: it is the backup for a demo. `/board` is the class board for a projector.
 
-The colours are peacock (the frame), marigold (press this, or look here), brick (call the teacher) and leaf (a right answer). They are at the top of `src/style.css`. The Latin font is Atkinson Hyperlegible Next, under the SIL Open Font License (`src/fonts/LICENSE-atkinson.txt`). The button icons are from Tabler Icons (MIT).
+**Urdu or English.** Both sign-in pages are in two languages, with a choice for what comes after: the whole page in Urdu, or the whole page in English. The teacher and the student choose apart, and can change it later. It changes the buttons and pages, not what the teacher speaks. The reasons the AI writes for its decisions stay in English. The Urdu was written by the coder (an AI): a person who reads Urdu well must read it once.
+
+The look is by Raahim. Each colour has one job: peacock is the frame, marigold is "press this" or "look here", brick calls the teacher, leaf is a right answer. Each kind of button has its own material: a rubber key for what to do now, notebook paper for something to take home, a picture card for an answer. They are in `src/style.css`. The Latin font is Atkinson Hyperlegible Next, under the SIL Open Font License (`src/fonts/LICENSE-atkinson.txt`). The button icons are from Tabler Icons (MIT).
 
 With a Claude key there are two models, and "Testing", under the three dots in a lesson, shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
 
 - `npm run dev` runs the app with live reload.
+- `npm run fresh` starts again as on the first day: stop the app first. The old account, students and notes are moved to `server/.data/old-...`, not deleted.
 - `npm run check` runs the type check and the tests. Run it before each commit.
 
 ## Keys
@@ -130,14 +135,15 @@ Keys are ignored while the typed box has focus.
 Everything runs on the teacher's laptop. There is no cloud account. The classes, the students and the notes are files in `server/.data`.
 
 1. Open `http://localhost:3000/teacher` and sign in. "Today" shows the classes of this day, and marks the one that is on now.
-2. "Start lesson": give it a name, or begin with a ready lesson or one that was taught before. Students of that class can now join.
-3. A student opens `/student`, signs in and presses "Join the lesson". On their own device: the same Wi-Fi, then the QR code or the address under the "students" button. If the Wi-Fi blocks devices from seeing each other, use a phone hotspot. If the laptop asks whether Node may accept connections, allow it.
+2. "Start lesson": give it a name, or begin with a ready lesson or one that was taught before. The class PIN is then at the top of the lesson, and it is a new one for each lesson.
+3. A student opens `/student`, signs in with the roll number and their own PIN, presses "Join a class" and types the class PIN. The name and the roll number then show on the right of the teacher's screen, and the student waits until the teacher presses "Let in". On their own device: the same Wi-Fi, then the QR code or the address under the "students" button. If the Wi-Fi blocks devices from seeing each other, use a phone hotspot. If the laptop asks whether Node may accept connections, allow it.
 4. A student taps a part of the drawing, or a sentence of the teacher's words, and presses "I don't understand". Only that student sees the explanation and the questions. The others stay on the lesson. More students wait in a line, and `H` helps the next one.
 5. "End lesson": the notes are saved, and every student of the class finds them under "My notes", now and later. The teacher finds them under "Lessons".
 
 - The notes are saved every few seconds during the lesson, so a refresh or a crash loses nothing. A refresh goes on with the same lesson, for the teacher and for the student.
 - A student sees only the lessons of their own class. The teacher can remove a student, a class or a lesson.
-- A guest with no account can join with the class code. The teacher lets guests in, and they get no notes page.
+- Nobody is in a lesson before the teacher lets them in. After that a refresh keeps the place. A student who was removed can ask again.
+- A guest with no account can join with the class PIN too. They get no notes page.
 - Students' devices use port 3001, which has the student page only: no teacher page and no AI calls. Port 3000 answers this laptop only.
 - Passwords and PINs are saved as salted hashes. Forgotten teacher password: delete `server/.data/teacher.json` and make a new account.
 - Up to 40 students can join one class. It has been tried with two.
@@ -163,7 +169,7 @@ Everything runs on the teacher's laptop. There is no cloud account. The classes,
 4. Click part 2, then "I don't understand". Answer the picture question on the board.
    A student can also choose more than one part. A click on another part adds it, and a second click on a part takes it out again. "Whole drawing" chooses every part. A click on the sentence under the drawing does the same, and a word of the sentence with dots under it is the name of a part: a click on it chooses that part, and the word lights up with it. The line beside the buttons says what is chosen. The explanation then lights up everything that was chosen, each chosen part gets its own picture question before any other, and the fix is saved for that choice.
 5. The explanation plays at once, with no key from the teacher. The log, under "How the AI decided", says "not_asked". Tick "Ask me first" to change that: the teacher's side then says "Your turn" and shows what is proposed, the board says "Please wait", and `Enter` approves.
-6. The board plays the explanation, then asks two picture questions. A yellow strip at the top names the kind of explanation and counts its pictures.
+6. The board shows the explanation. Press "Next picture" and "I'm ready for the question", and two picture questions follow. "See the explanation again" goes back to it. A yellow strip at the top names the kind of explanation and counts its pictures.
    For part 2 of step 2 (the vapour) the first explanation is an everyday example: a teapot with vapour rising, with its own sentence, then the step itself. The lesson file has two examples for the vapour and one of them also for the sun. A part with no example in the lesson file is never offered this way.
 7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
 8. Start again and press `T` at any time. The agent stops.
@@ -225,13 +231,16 @@ This makes real AI calls with the key in `.env`, so it costs money. It draws 12 
 
 Each new picture is also saved beside the report, as `server/.cache/real-<name>.svg`: open it in Chrome and look at it. The check keeps its pictures apart from the class's, and makes them again on every run.
 
+`npm run real -- words` runs only the agent for words: 5 moments, for less than 1 US cent. Its report is `server/.cache/real-check-words.txt`.
+
 To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-6`. To change the cap: `npm run real -- cap=3`. A person must still look at the drawings on the board (test 4).
 
 **8. Notes as a Word file**
 
 1. Show at least one step to the class. Open the three dots and click "Class notes, so far". After "End lesson" they are under "Lessons" too. Chrome saves a file such as `water-cycle-notes_2026-12-25_10-30-00.docx`. It works with Wi-Fi off. It holds everything this class was given, in order: every sentence that was spoken to them, with each drawing in the place of the words it was made from. A sentence is there also when its drawing failed or had no turn yet. Classroom talk, such as "open your books", is left out. After a refresh in the middle of a class the notes go on. After two hours, a class starts new notes.
 2. Open it in Word. Each step has the teacher's sentence, its drawing with numbered parts, and the names of the parts.
-3. A picture the teacher added is in the notes at its own shape. A step with no picture has its sentence only.
+3. A picture the teacher added is in the notes at its own shape. A sentence with no picture has no number and is read as a passage.
+4. Every lesson has the same layout: title, subject, class and date, a short summary, key words with their meanings, headings, and beside each drawing what it shows. The AI writes that part in one call when the lesson ends (`server/school.ts` keeps it with the notes). Whoever opens the notes before it is ready sees "Preparing the notes". If it could not be written, it is tried again the next time somebody opens them. With no AI the layout stays: the names in the drawings are the key words, and they stand beside each drawing.
 4. "Private copy + drafts" is for the teacher only: the whole lesson, the sentences still waiting and the saved explanations. Where a student was confused and then picked the right pictures, the explanation that worked is under that step: a line that names the part and the kind of explanation, then the pictures it showed, each with its sentence. The teacher's own sentence stays above it. A part that was handed to the teacher adds nothing: what she then teaches through the app is a step of its own.
 5. The file can be edited and printed like any Word file.
 
@@ -240,7 +249,8 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 1. Click "Start lesson", give it a name, choose Urdu or English and press "Start lesson". It has its own steps and notes, and it can be taught again: choose it under "Begin with". Everything is kept in Chrome on this laptop.
 2. "اردو / English" beside the microphone changes what it listens for, also in the middle of a lesson. Chrome listens for one language at a time and cannot find out by itself which one is spoken. English words inside an Urdu sentence come out in Urdu letters.
 3. Drawings, labels, captions and notes follow the language of each sentence. The buttons are in both languages.
-4. Type a sentence and press "Text only". On the student's side press "I don't understand". One AI call says it in simpler words, with a drawing when the library has the pictures, and two picture questions check it. A second press on the same sentence calls the teacher. This is one AI call and not the agent, so it is not counted on `/impact`.
+4. Type a sentence and press "Text only". On the student's side press "I don't understand". The agent for words explains it, and then asks one question with three answers. Answer wrong: another kind of explanation comes. Wrong again: the teacher is called, and sees which words. A second press on the same sentence gives only kinds this student has not seen.
+5. Speak a sentence. On the student's side tap it in "Your teacher's words", or mark some words of it, and press "I don't understand". The same agent explains those words, also when a drawing is on the board. After a right answer the explanation is in that student's own notes, in the place of the sentence. These moments are not counted on `/impact`, which counts picture questions.
 
 **8b. Live captions**
 
@@ -351,8 +361,11 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - All the Urdu in the app and the two lessons was read once by the coder, which is an AI, and two mistakes were corrected. It still needs a check by a person who reads Urdu well.
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
 - Speech going into the line has been run with a fake microphone, not with a real one.
-- The notes ask for the font "Urdu Typesetting", an optional Windows font; on a laptop without it, Word picks another Urdu font. WPS showed boxes in numbered lines, so Arial is now named beside it. A new file has not been opened in WPS yet.
-- English, "My lessons" and simpler words have been run with made-up speech and a stand-in for the AI, not with a real key or a real voice. `npm run real` tries English and simpler words with the real AI. The microphone uses Indian English (`en-IN`), which is a guess at the nearest accent.
+- The notes ask for "Urdu Typesetting" when they are made on Windows and for "Noto Nastaliq Urdu" when they are made on a Mac, and name the other one as the stand-in. The new layout has been looked at in LibreOffice only, not yet in Microsoft Word. WPS showed boxes in numbered lines, so Arial is now named beside it. A new file has not been opened in WPS yet.
+- The agent for words has been run with the real AI: 5 of 5 planned moments (17 calls, the slowest 4.3 seconds, about 0.6 US cents), and one lesson in a browser with made-up speech and a student page. In the run before that it was 4 of 5, which led to two corrections. No real voice was used, and no Urdu reader has read its explanations.
+- The words that the agent for drawings writes beside its pictures have been run with the real AI once, on Saturday at 3:10 a.m.: 6 of 6 planned moments, each with its words, and 5 of 5 for the agent for words, with no failed or slow call (the slowest 4.7 seconds, about 4 US cents for the whole run). One of the 8 texts was not exact: it called steam "hot air". Drawings were 11 of 12: the twelfth sentence expected no elephant in the library, and there is one now, so the test was out of date.
+- One lesson on the food chain was taught at 3:20 a.m. with a real voice and the real AI on a Mac, by a member of the team. The drawings and the notes came out in their layout. Chrome heard some words wrong and cut two sentences, and the notes said that energy goes from the eagle to the snake, which is the wrong way round. Three things were changed for it: a sentence that names nothing in the drawing before is shown as text, the instructions for the notes are stricter, and words such as اج are written آج. The new instructions have not been run with the real AI yet.
+- "My lessons" and English have been run with made-up speech, not with a real voice. The microphone uses Indian English (`en-IN`), which is a guess at the nearest accent.
 - Live captions have been run with made-up speech events in Chrome, on `/stage` and on a phone-sized student page. No real voice, no real phone and no real AI key was used.
 - Offline replay has not been tried with the Wi-Fi itself turned off.
 

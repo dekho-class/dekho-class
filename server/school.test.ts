@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import express from "express";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { createSchool } from "./school.ts";
+import { createSchool, SAMPLE } from "./school.ts";
 import { personal } from "../src/shared/school.ts";
 
 let dir: string, server: Server, school: ReturnType<typeof createSchool>;
@@ -38,6 +38,19 @@ test("only the teacher reaches the school, and no PIN is ever sent or written do
   expect((await add("401", "Class 5")).body.error).toContain("taken");
 });
 
+test("a laptop with no student gets one to try the app with, once, and never beside real students", async () => {
+  school.addSample();
+  school.addSample();
+  const { body } = await call("school");
+  expect(body.pupils).toMatchObject([{ roll: SAMPLE.roll, name: SAMPLE.name, level: "Class 4" }]);
+  expect(body.classes).toHaveLength(1);
+  expect((await signIn(SAMPLE.roll, SAMPLE.pin)).status).toBe(200);
+  await call(`school/pupil/${body.pupils[0].id}`, "DELETE");
+  await add("7", "Class 5");
+  school.addSample();
+  expect((await call("school")).body.pupils).toMatchObject([{ roll: "7" }]);
+});
+
 test("a class needs a day, and a time that ends after it starts", async () => {
   const c = { subject: "Science", level: "Class 4", days: [6], from: "09:00", to: "09:40" };
   expect((await call("school/class", "POST", { ...c, days: [] })).status).toBe(400);
@@ -50,7 +63,9 @@ test("a student signs in with a roll number and a PIN, and sees the lessons of t
   await add("401", "Class 4");
   await add("501", "Class 5", "Sara");
   await call("school/lesson", "PUT", lesson("lesson-class4", "Class 4"));
-  expect((await signIn("401", "9999")).status).toBe(401);
+  expect((await signIn("401", "9999")).body).toEqual({ error: "wrong" });
+  expect((await signIn("999")).body).toEqual({ error: "no_account" }); // the teacher has not added this student
+  expect((await signIn(" ۴۰۱ ", "۱۲۳۴")).status).toBe(200);              // typed with an Urdu keyboard
   const ali = as((await signIn("401")).body.token), sara = as((await signIn("501")).body.token);
   expect((await call("student/me", "GET", undefined, ali)).body).toMatchObject({ name: "Ali", live: { title: "پانی" }, lessons: [{ id: "lesson-class4" }] });
   expect((await call("student/me", "GET", undefined, sara)).body).toMatchObject({ live: null, lessons: [] });
@@ -84,4 +99,36 @@ test("an explanation takes the place of the right sentence, also when the notes 
   expect(personal(steps, { "uh water rises as vapour": "Water becomes a gas and goes up." }).map(s => s.said)).toEqual(["Plants make food. They need light.", "Water becomes a gas and goes up."]);
   expect(personal(steps, { "they need light": "No light, no food." })[0]).toEqual({ said: "Plants make food. No light, no food.", helped: true });
   expect(personal(steps, { "the moon is far away": "x" })).toEqual(steps);
+});
+
+test("an ended lesson gets its summary on the server, once, also when the first try fails, and whoever opens the notes waits for it", async () => {
+  let calls = 0;
+  const outline = { title: "پانی کا سفر", summary: "سورج۔", words: [], headings: [] };
+  const mine = createSchool(dir, async () => { if (++calls === 1) throw new Error("the model stopped"); await new Promise(r => setTimeout(r, 30)); return outline; });
+  const app = express();
+  app.use("/api/school", mine.teacherRoutes(() => true));
+  app.use("/api/student", mine.studentRoutes(() => null));
+  server.close();
+  await new Promise<void>(done => { server = app.listen(0, "127.0.0.1", () => done()); });
+  const on = lesson("lesson-on-now", "Class 4");
+  await call("school/lesson", "PUT", { ...on, taught: { ...on.taught, endedAt: undefined } }); // still on: saved every few seconds, and no AI is used
+  expect((await call("school/lesson/lesson-on-now")).body.outline).toBeUndefined();
+  expect(calls).toBe(0);
+  await call("school/lesson", "PUT", on);
+  const [a, b] = await Promise.all([call("school/lesson/lesson-on-now"), call("school/lesson/lesson-on-now")]);
+  expect([a.body.outline, b.body.outline, calls]).toEqual([outline, outline, 2]);
+  await add("401", "Class 4");
+  const { token } = (await signIn("401")).body;
+  expect((await call("student/lesson/lesson-on-now", "GET", undefined, as(token))).body.outline).toEqual(outline);
+  expect(calls).toBe(2); // it is kept
+});
+
+test("when the AI cannot write the summary, the notes still open", async () => {
+  const mine = createSchool(dir, async () => { throw new Error("no internet"); }), app = express();
+  app.use("/api/school", mine.teacherRoutes(() => true));
+  server.close();
+  await new Promise<void>(done => { server = app.listen(0, "127.0.0.1", () => done()); });
+  await call("school/lesson", "PUT", lesson("lesson-offline", "Class 4"));
+  const { status, body } = await call("school/lesson/lesson-offline");
+  expect([status, body.outline, body.lesson.steps.length]).toEqual([200, undefined, 1]);
 });

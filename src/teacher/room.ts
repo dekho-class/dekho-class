@@ -59,6 +59,7 @@ export async function account(what: "create" | "sign-in" | "sign-out", body: { n
     const got = await r.json();
     if (!r.ok) return put({ error: got.error });
     put({ error: null });
+    if (what === "create") localStorage.removeItem("dekho-lecture"); // a new start: no lesson of an earlier account is still going on
     if (what === "sign-out") { put({ account: null, info: null }); ws?.close(); onChange(); }
     await whoAmI();
   } catch { put({ error: "The server is not running." }); }

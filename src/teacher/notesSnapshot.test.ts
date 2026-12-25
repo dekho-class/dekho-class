@@ -3,7 +3,7 @@ import { requestClassNotes } from "../board/localNotes";
 import type { Msg } from "../shared/messages";
 import { cleanLesson } from "../store/lessons";
 import { notesFile } from "./notes";
-import { classNotes, notesAvailable, notesName, teacherNotes, type NotesSnapshot } from "./notesSnapshot";
+import { classNotes, forOutline, joinCut, mended, notesAvailable, notesName, teacherNotes, type NotesSnapshot } from "./notesSnapshot";
 
 vi.mock("../store/db", () => ({
   openLesson: async () => cleanLesson("live"), saveLesson: vi.fn(), saveResult: vi.fn(),
@@ -86,8 +86,7 @@ test("only released passages cross the local channel, and later releases do not 
   key("Enter");
   const file = await xml(snapshot);
   expect(file).toContain("پہلا جملہ۔");
-  expect(file).toContain("may still be in progress");
-  expect(file).toContain("نامکمل");
+  expect(file).toContain("یہ اب تک کے نوٹس ہیں"); // it says that the lesson is still on
   expect(file).not.toMatch(/PRIVATE|Unpublished|WAITING|MISSED/);
   expect((await requestClassNotes(boardKey)).lesson.steps).toHaveLength(2);
   key("Backspace");
@@ -136,5 +135,33 @@ test("if an image fails to decode, preserve the caption and warn in the file", a
   snapshot.lesson.steps[0].image = "data:image/jpeg;base64,broken";
   const file = await xml(snapshot);
   expect(file).toContain("caption");
-  expect(file).toContain("Some images could not be included");
+  expect(file).toMatch(/Some pictures could not be put in|کچھ تصویریں شامل نہیں ہو سکیں/);
+});
+
+test("a sentence cut by a pause is one sentence again, and no word is changed", () => {
+  expect(joinCut("پانی گرم ہو کر۔ بھاپ بن جاتا ہے۔")).toBe("پانی گرم ہو کر بھاپ بن جاتا ہے۔");
+  expect(joinCut("سورج بہت گرم۔ ہے۔ بادل سفید ہیں۔")).toBe("سورج بہت گرم ہے۔ بادل سفید ہیں۔");
+  expect(joinCut("The sun heats the. water in the sea.")).toBe("The sun heats the water in the sea.");
+  // Whole sentences stay apart, also after a word that only looks unfinished
+  for (const whole of ["سورج نکلتا ہے۔ پانی گرم ہوتا ہے۔", "اس نے بات کی۔ سب نے سنا۔", "This is where it comes from. The sea is big.", "It is 3.5 metres."]) expect(joinCut(whole)).toBe(whole);
+  expect(joinCut("سورج   نکلتا  ہے ۔")).toBe("سورج نکلتا ہے۔");
+});
+
+test("a cut between two passages is mended too, and a drawing between them is not crossed", () => {
+  expect(mended([{ text: "پانی گرم ہو کر۔" }, { text: "بھاپ بنتا ہے۔ بادل آتے ہیں۔" }])).toEqual([{ text: "پانی گرم ہو کر بھاپ بنتا ہے۔" }, { text: "بادل آتے ہیں۔" }]);
+  const apart = [{ text: "پانی اور۔" }, { step: "s1" }, { text: "بادل ہیں۔" }];
+  expect(mended(apart)).toEqual(apart);
+});
+
+test("class notes keep the subject, the class and the language, and lose double spaces", async () => {
+  set({ lesson: { ...getState().lesson, subject: "Science", level: "Class 4", lang: "ur" }, askFirst: false, record: [{ said: "پانی گرم  ہو کر" }, { said: "بھاپ بن جاتا ہے" }] });
+  const { lesson } = classNotes(getState())!;
+  expect(lesson).toMatchObject({ subject: "Science", level: "Class 4", lang: "ur" });
+  expect(lesson.steps.map(s => s.said)).toEqual(["پانی گرم ہو کر بھاپ بن جاتا ہے۔"]);
+});
+
+test("the AI is told the parts and arrows of a drawing, and nothing about a step with none", () => {
+  const items = [{ id: "a", pic: "sun", slot: "A1" as const, label: "سورج", move: "none" as const }, { id: "b", pic: "vapour", slot: "A3" as const, label: "بھاپ", move: "rise" as const }];
+  expect(forOutline({ id: "1", said: "x", scene: { items, arrows: [{ from: "a", to: "b" }] } }).drawing).toEqual({ parts: ["سورج (1)", "بھاپ (2), moves: rise"], arrows: ["سورج (1) -> بھاپ (2)"] });
+  expect(forOutline({ id: "1", said: "x", scene: null })).toEqual({ id: "1", said: "x" });
 });

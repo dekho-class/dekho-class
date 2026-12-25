@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { nameParts } from "../shared/contract";
+import { T, t } from "../shared/lang";
+import { say } from "../shared/urdu";
+import { AddStudent } from "./AddStudent";
 import { getState, helpNext, nameOf, quote, subscribe } from "./controller";
 import { connect, tellRoom, useRoom } from "./room";
 
@@ -9,49 +12,46 @@ export function HelpLine() {
   const s = useSyncExternalStore(subscribe, getState);
   if (!s.line.length) return null;
   return (
-    <div className="need">
-      <div>{s.line.length} waiting for help: {s.line.map(x => {
+    <div className="need line">
+      <p><T en={`${s.line.length} waiting for help`} ur={`${s.line.length} مدد کے انتظار میں`} />{s.line.map(x => {
         const step = s.lesson.steps.findIndex(y => y.id === x.stepId);
-        return `${nameOf(x.who) ?? "this laptop"} (${x.meaning === "question" ? `question ${quote(x.text)}`.trim() : `step ${step + 1}, ${nameParts(s.lesson.steps[step]?.scene, x.itemId)}`})`;
-      }).join(", ")}</div>
-      <button className="btn" disabled={s.running || !!s.alert} onClick={helpNext}>Help the next student<kbd>H</kbd></button>
+        const part = x.itemId ? nameParts(s.lesson.steps[step]?.scene, x.itemId) : "";
+        return <small key={x.who}><bdi>{nameOf(x.who) ?? t("this laptop", "یہ لیپ ٹاپ")}</bdi>: {x.meaning === "question" ? <>{t("a question", "سوال")} {quote(x.text)}</> : !part ? <>{t("words", "الفاظ")} {quote(x.words)}</> : t(`step ${step + 1}, ${part}`, say(`Step ${step + 1}, ${part} needs another go`))}</small>;
+      })}</p>
+      <button className="btn" disabled={s.running || !!s.alert} onClick={helpNext}><T en="Help the next student" ur="اگلے کی مدد کریں" /><kbd>H</kbd></button>
     </div>
   );
 }
 
-// On /stage the class panel is inside a closed menu, so a student who asks to join is also shown outside it.
-export function AskIn() {
-  const waiting = useRoom().info?.students.filter(x => x.status === "waiting") ?? [];
-  return waiting.map(x => (
-    <div key={x.id} className="need ask-out"><div><b>{x.name}</b> wants to join.</div>
-      <span className="row">
-        <button className="btn primary" onClick={() => tellRoom({ t: "admit", id: x.id })}>Let in</button>
-        <button className="btn" onClick={() => tellRoom({ t: "remove", id: x.id })}>No</button>
-      </span>
-    </div>
-  ));
-}
+// A student who typed the class PIN. Nobody is in the lesson before the teacher says so.
+export const Letting = ({ id, name, roll }: { id: string; name: string; roll?: string }) => (
+  <div className="need joins"><p><b><bdi>{name}</bdi></b> <span>{roll ? <T en={`Roll number ${roll}`} ur={`رول نمبر ${roll}`} /> : <T en="Guest, no account" ur="مہمان، اکاؤنٹ نہیں" />}</span></p>
+    <div className="row"><button className="btn primary" onClick={() => tellRoom({ t: "admit", id })}><T en="Let in" ur="آنے دیں" /></button><button className="btn" onClick={() => tellRoom({ t: "remove", id })}><T en="No" ur="نہیں" /></button></div></div>
+);
+// On the teacher's screen, for the students to read and type.
+export const ClassPin = ({ code }: { code: string }) => <p className="classpin"><T en="Class PIN" ur="کلاس کا پن" /><b dir="ltr">{code}</b></p>;
 
-// Who is in the lesson, and how a student's own device gets here.
-export function ClassPanel() {
+// Who is in the lesson, how a student's own device gets here, and a new account for a student who has none.
+export function ClassPanel({ level }: { level?: string }) {
   const r = useRoom();
-  if (r.link === "elsewhere") return <><h2>Students</h2><p>This lesson is open in another window.</p><button className="btn" onClick={connect}>Use this window</button></>;
-  if (!r.info) return <><h2>Students</h2><p className="status">{r.link === "on" ? "Opening the class…" : "Looking for the server on this laptop…"}</p></>;
-  const waiting = r.info.students.filter(x => x.status === "waiting"), inside = r.info.students.filter(x => x.status === "in");
+  if (r.link === "elsewhere") return <><h2><T en="Students" ur="طلبہ" /></h2><p><T en="This lesson is open in another window." ur="یہ سبق کسی اور ونڈو میں کھلا ہے۔" /></p><button className="btn" onClick={connect}><T en="Use this window" ur="یہ ونڈو استعمال کریں" /></button></>;
+  if (!r.info) return <><h2><T en="Students" ur="طلبہ" /></h2><p className="status"><T en="Opening the class…" ur="کلاس کھل رہی ہے" /></p></>;
+  const waiting = r.info.students.filter(x => x.status === "waiting" && x.online), inside = r.info.students.filter(x => x.status === "in");
   return <>
-    <h2>In this lesson</h2>
-    {waiting.map(x => <div key={x.id} className="need"><p><b>{x.name}</b> wants to join.</p>
-      <div className="row"><button className="btn primary" onClick={() => tellRoom({ t: "admit", id: x.id })}>Let in</button><button className="btn" onClick={() => tellRoom({ t: "remove", id: x.id })}>No</button></div></div>)}
-    {!inside.length && <p className="status">No student has joined yet.</p>}
-    <ul className="pupils">{inside.map(x => <li key={x.id} className={x.online ? "" : "away"}><b><bdi>{x.name}</bdi></b>{!x.online && <small>lost connection</small>}<button className="link danger" onClick={() => tellRoom({ t: "remove", id: x.id })}>Remove</button></li>)}</ul>
-    <h2>How students join</h2>
-    <p>They sign in with their roll number and PIN.</p>
-    <p><a href="/student" target="dekho-student">Open the student page on this laptop</a></p>
+    <h2><T en="In this lesson" ur="اس سبق میں" /></h2>
+    {waiting.map(x => <Letting key={x.id} {...x} />)}
+    {!inside.length && <p className="status"><T en="No student has joined yet." ur="ابھی کوئی طالب علم شامل نہیں ہوا۔" /></p>}
+    {!!inside.length && <ul className="pupils">{inside.map(x => <li key={x.id} className={x.online ? "" : "away"}>{x.roll && <span>{x.roll}</span>}<b><bdi>{x.name}</bdi></b>{!x.online && <small><T en="lost connection" ur="رابطہ ٹوٹ گیا" /></small>}<button className="link danger" onClick={() => tellRoom({ t: "remove", id: x.id })}><T en="Remove" ur="ہٹائیں" /></button></li>)}</ul>}
+    <h2><T en="How students join" ur="طلبہ کیسے شامل ہوں" /></h2>
+    <ClassPin code={r.info.code} />
+    <p><T en="They sign in, press “Join a class” and type this class PIN. Then you let them in." ur="وہ اپنے اکاؤنٹ میں آ کر “کلاس جوائن کریں” دبائیں اور یہ پن لکھیں۔ پھر آپ اجازت دیں۔" /></p>
+    <p><a href="/student" target="dekho-student"><T en="Open the student page on this laptop" ur="اس لیپ ٹاپ پر طالب علم کا صفحہ کھولیں" /></a></p>
+    <details className="add"><summary><T en="Add a student now" ur="ابھی طالب علم شامل کریں" /></summary><AddStudent level={level} /></details>
     {r.info.links.length ? <>
-      <p>On their own device, on the same Wi-Fi, they scan this or open the address:</p>
+      <p><T en="On their own device, on the same Wi-Fi, they scan this or open the address:" ur="اپنے فون پر، اسی وائی فائی سے، یہ سکین کریں یا پتہ کھولیں:" /></p>
       <div className="qr" dangerouslySetInnerHTML={{ __html: r.info.qr }} />
-      {r.info.links.map(l => <code key={l}>{l.replace("http://", "")}</code>)}
-      <p className="status">A guest with no account can use the code <b>{r.info.code}</b>. You let guests in.</p>
-    </> : <p className="status">This laptop is on no Wi-Fi or hotspot, so other devices cannot join.</p>}
+      {r.info.links.map(l => <code key={l} dir="ltr">{l.replace("http://", "")}</code>)}
+      <p className="status"><T en="A guest with no account can join with the class PIN too, but gets no notes." ur="جس مہمان کا اکاؤنٹ نہیں، وہ بھی کلاس کے پن سے شامل ہو سکتا ہے، مگر نوٹس نہیں ملتے۔" /></p>
+    </> : <p className="status"><T en="This laptop is on no Wi-Fi or hotspot, so other devices cannot join." ur="یہ لیپ ٹاپ وائی فائی پر نہیں ہے، اس لیے دوسرے فون شامل نہیں ہو سکتے۔" /></p>}
   </>;
 }

@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import type { Captions } from "./captions";
 import { Icon } from "./Icon";
+import { T, t } from "./lang";
 import { written } from "./script";
 
 const Lines = memo(function Lines({ lines, marked, pick }: { lines: string[]; marked?: number | null; pick?: (i: number) => void }) {
@@ -33,9 +34,9 @@ export function TranscriptReader({ lines, preview, status, teacher = false, mark
   });
   return <section className={teacher ? "transcript teacher-words" : "transcript"}>
     <header>
-      {teacher ? <h2>Your words</h2> : <h2><span className="ur">استاد کے الفاظ</span><small>Your teacher's words</small></h2>}
+      <h2>{teacher ? <T en="Your words" ur="آپ کے الفاظ" /> : <T en="Your teacher is saying" ur="استاد کہہ رہے ہیں" />}</h2>
       {status === "listening" && <i className="dot" aria-label="Live" />}
-      {save && lines.length > 0 && <button type="button" className="link" onClick={save} title="Everything that was heard, as a Word file. For you only."><Icon name="download" /></button>}
+      {save && lines.length > 0 && <button type="button" className="link" onClick={save} aria-label={t("Save your words as a Word file", "اپنے الفاظ ورڈ فائل میں محفوظ کریں")}><Icon name="download" /></button>}
     </header>
     <div className="lines" ref={area} tabIndex={-1} onScroll={e => {
       const el = e.currentTarget;
@@ -43,9 +44,9 @@ export function TranscriptReader({ lines, preview, status, teacher = false, mark
     }}>
       <Lines lines={lines} marked={marked?.line} pick={onMark && pick} />
       {preview && <p {...written(preview, "provisional")} aria-live="off">{preview}</p>}
-      {!lines.length && !preview && <p className="status">{teacher ? "What you say shows here." : <><span className="ur">استاد بولیں گے تو الفاظ یہاں آئیں گے</span></>}</p>}
-      {status === "gap" && <p className="status"><span className="ur">رابطہ ٹوٹ گیا۔ کچھ الفاظ رہ سکتے ہیں۔</span></p>}
+      {!lines.length && !preview && <p className="status">{teacher ? <T en="What you say shows here." ur="آپ جو بولیں گے، یہاں آئے گا۔" /> : <T en="When your teacher speaks, the words show here." ur="استاد بولیں گے تو الفاظ یہاں آئیں گے۔" />}</p>}
+      {status === "gap" && <p className="status"><T en="The connection was lost. Some words may be missing." ur="رابطہ ٹوٹ گیا۔ کچھ الفاظ رہ سکتے ہیں۔" /></p>}
     </div>
-    {(!follow || !!marked) && <button type="button" className="btn latest" onClick={() => { setFollow(true); onMark?.(null); }}>{teacher ? "Latest" : <><span className="ur">تازہ الفاظ</span><small>Latest</small></>}</button>}
+    {(!follow || !!marked) && <button type="button" className="btn latest" onClick={() => { setFollow(true); onMark?.(null); }}><T en="Latest words" ur="تازہ الفاظ" /></button>}
   </section>;
 }

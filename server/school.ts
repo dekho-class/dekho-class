@@ -3,20 +3,23 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import express, { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { Lesson } from "../src/shared/contract.ts";
-import { ClassForm, personal, PupilForm, Taught, type Live, type Me, type Pupil, type School, type SchoolClass } from "../src/shared/school.ts";
+import { ClassForm, digits, Outline, personal, PupilForm, Taught, type Live, type Me, type Pupil, type School, type SchoolClass } from "../src/shared/school.ts";
 
 // Classes, students and taught lessons, in files on this laptop. Nothing here is sent to the AI or to the internet.
 // ponytail: JSON files, read and written whole. One school laptop has a few hundred rows; use SQLite if that grows.
 type Row = Pupil & { salt: string; hash: string };
 type Saved = { classes: SchoolClass[]; pupils: Row[]; lessons: Taught[] };
 const Notes = z.object({
-  snapshot: z.looseObject({ lesson: Lesson, exportedAt: z.string(), privateCopy: z.literal(false), pending: z.array(z.unknown()).max(0) }), // only what the class was given
+  snapshot: z.looseObject({ lesson: Lesson, exportedAt: z.string(), privateCopy: z.literal(false), pending: z.array(z.unknown()).max(0), outline: Outline.optional() }), // only what the class was given
   helped: z.record(z.string(), z.record(z.string(), z.string())).default({}), // student -> the sentence -> the explanation that helped
 });
 const hashOf = (pin: string, salt: string) => scryptSync(pin, salt, 32).toString("hex");
 const WRONG_PER_MINUTE = 20;
+export const SAMPLE = { name: "Sample student", level: "Class 4", roll: "401", pin: "1234" };
 
-export function createSchool(dir = "server/.data") {
+const WAIT_MS = 75_000; // how long somebody who opens notes waits for the part that the AI writes
+// writeOutline: the title, summary, key words, headings and explanations of the notes (server/outline.ts). Not given: there is no AI key.
+export function createSchool(dir = "server/.data", writeOutline?: (lesson: Lesson) => Promise<Outline>) {
   const file = `${dir}/school.json`, notesFile = (id: string) => `${dir}/lessons/${id}.json`;
   const read = (): Saved => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return { classes: [], pupils: [], lessons: [] }; } };
   const put = (path: string, data: unknown) => { // written beside the old file first, so a crash never leaves half a file
@@ -29,6 +32,39 @@ export function createSchool(dir = "server/.data") {
   const all = (): School => { const s = read(); return { ...s, pupils: s.pupils.map(open) }; };
   const bad = (res: Response, e: unknown, code = 400) => { res.status(code).json({ error: e instanceof z.ZodError ? e.issues[0].message : e instanceof Error ? e.message : String(e) }); };
   const readNotes = (id: string) => { try { return Notes.parse(JSON.parse(readFileSync(notesFile(Taught.shape.id.parse(id)), "utf8"))); } catch { return null; } };
+
+  // Every ended lesson gets its outline here, and not in the teacher's page: a page can be closed. It is written when the
+  // lesson ends. When that did not work, or the notes are from before, it is written when somebody opens them.
+  const writing = new Map<string, Promise<void>>(), failedAt = new Map<string, number>();
+  function complete(id: string): Promise<void> {
+    const now = writing.get(id);
+    if (now) return now;
+    const notes = readNotes(id);
+    if (!writeOutline || !notes || notes.snapshot.outline || !read().lessons.find(x => x.id === id)?.endedAt || Date.now() - (failedAt.get(id) ?? 0) < 60_000) return Promise.resolve();
+    const job = (async () => {
+      for (let tries = 1; tries <= 2; tries++) {
+        try {
+          const outline = await writeOutline(notes.snapshot.lesson), latest = readNotes(id); // the lesson may have been deleted while the AI wrote
+          if (latest) put(notesFile(id), { ...latest, snapshot: { ...latest.snapshot, outline } });
+          return;
+        } catch (e) { console.error(`The summary of a lesson was not written (try ${tries}): ${e instanceof Error ? e.message : e}`); }
+      }
+      failedAt.set(id, Date.now()); // the notes open without it, and the next one who opens them after a minute tries again
+    })().finally(() => writing.delete(id));
+    writing.set(id, job);
+    return job;
+  }
+  const ready = (id: string) => Promise.race([complete(id), new Promise(done => setTimeout(done, WAIT_MS).unref())]);
+
+  // A laptop with no student yet gets one to try the app with, and a class for it. The teacher can remove both.
+  function addSample() {
+    if (read().pupils.length) return;
+    change(s => {
+      if (!s.classes.length) s.classes.push({ id: "sample", subject: "Science", level: SAMPLE.level, days: [0, 1, 2, 3, 4, 5, 6], from: "08:00", to: "14:00" });
+      const salt = randomBytes(12).toString("hex");
+      s.pupils.push({ id: "psample", name: SAMPLE.name, roll: SAMPLE.roll, level: s.classes[0].level, salt, hash: hashOf(SAMPLE.pin, salt) });
+    });
+  }
 
   // ---- the teacher, on this laptop and signed in ----
   function teacherRoutes(isTeacher: (cookie?: string) => boolean) {
@@ -63,10 +99,11 @@ export function createSchool(dir = "server/.data") {
         const { taught, ...notes } = z.object({ taught: Taught }).extend(Notes.shape).parse(req.body);
         put(notesFile(taught.id), notes);
         change(s => { s.lessons = [taught, ...s.lessons.filter(x => x.id !== taught.id)].sort((a, b) => b.startedAt.localeCompare(a.startedAt)); });
+        if (taught.endedAt) void complete(taught.id);
         res.json(all());
       } catch (e) { bad(res, e); }
     });
-    r.get("/lesson/:id", (req, res) => { const n = readNotes(req.params.id); if (n) res.json(n.snapshot); else bad(res, "These notes are not on this laptop.", 404); });
+    r.get("/lesson/:id", async (req, res) => { await ready(req.params.id); const n = readNotes(req.params.id); if (n) res.json(n.snapshot); else bad(res, "These notes are not on this laptop.", 404); });
     r.delete("/lesson/:id", (req, res) => {
       if (Taught.shape.id.safeParse(req.params.id).success) rmSync(notesFile(req.params.id), { force: true });
       change(s => { s.lessons = s.lessons.filter(x => x.id !== req.params.id); });
@@ -85,10 +122,12 @@ export function createSchool(dir = "server/.data") {
     const who = (req: Request) => pupilOf(/^Bearer ([\w-]+)$/.exec(req.headers.authorization ?? "")?.[1]);
     r.use(express.json({ limit: "2kb" }));
     r.post("/sign-in", async (req, res) => {
-      const got = z.object({ roll: z.string().trim().max(12), pin: z.string().max(4) }).safeParse(req.body), now = Date.now();
+      const got = z.object({ roll: z.string().trim().max(12).transform(digits), pin: z.string().trim().max(8).transform(digits) }).safeParse(req.body), now = Date.now();
       wrong = wrong.filter(t => now - t < 60_000);
       if (wrong.length >= WRONG_PER_MINUTE) return bad(res, "too_many", 429);
-      const row = got.success ? read().pupils.find(x => x.roll.toLowerCase() === got.data.roll.toLowerCase()) : undefined;
+      const { pupils } = read(), row = got.success ? pupils.find(x => x.roll.toLowerCase() === got.data.roll.toLowerCase()) : undefined;
+      // Said plainly, because it is the usual reason: the teacher has not added this student yet. A roll number is no secret in a class.
+      if (got.success && !row) { wrong.push(now); return bad(res, "no_account", 401); }
       if (!row || !timingSafeEqual(Buffer.from(hashOf(got.data!.pin, row.salt)), Buffer.from(row.hash))) {
         wrong.push(now);
         await new Promise(done => setTimeout(done, 500)); // makes guessing slow
@@ -103,13 +142,15 @@ export function createSchool(dir = "server/.data") {
       if (!p) return bad(res, "out", 401);
       res.json({ name: p.name, roll: p.roll, level: p.level, live: live(p.level), lessons: mine(p) } satisfies Me);
     });
-    r.get("/lesson/:id", (req, res) => { // only a lesson of their own class, with their own explanations in it
-      const p = who(req), n = p && mine(p).some(x => x.id === req.params.id) ? readNotes(req.params.id) : null;
+    r.get("/lesson/:id", async (req, res) => { // only a lesson of their own class, with their own explanations in it
+      const p = who(req), own = !!p && mine(p).some(x => x.id === req.params.id);
+      if (own) await ready(req.params.id);
+      const n = own ? readNotes(req.params.id) : null;
       if (!p || !n) return bad(res, "Not found.", 404);
       const { snapshot, helped } = n;
       res.json({ ...snapshot, lesson: { ...snapshot.lesson, steps: personal(snapshot.lesson.steps, helped[p.id] ?? {}) } });
     });
     return r;
   }
-  return { teacherRoutes, studentRoutes, pupilOf };
+  return { teacherRoutes, studentRoutes, pupilOf, addSample };
 }

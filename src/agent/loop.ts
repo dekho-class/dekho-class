@@ -3,6 +3,7 @@ import { pickTwo, questionsFor, type Question } from "../shared/checks";
 import { LIMITS, type Limits } from "../shared/limits";
 import { firstMessage } from "./prompt";
 import { Args, buildFix, type ProposeArgs, type ToolName, type WayName } from "./tools";
+import { wrongText } from "./words";
 
 // One model turn in Gemini's own format. The whole object goes back unchanged next turn,
 // because it can hold a thoughtSignature that the next call needs.
@@ -16,7 +17,7 @@ export type Deps = {
   model: ModelFn; modelName: string;
   // Enter or Backspace. Left out when the teacher chose not to be asked: the explanation is then shown at once.
   askTeacher?: (fix: Fix, note: { why: string; mixUp?: string; saved?: boolean }) => Promise<boolean>;
-  showFix: (fix: Fix) => Promise<void>;                                            // plays it on the board
+  showFix: (fix: Fix) => Promise<void>;                                            // ends when the student says they are ready for the questions
   askStudent: (q: Question) => Promise<string>;                                    // the option they picked
   onLog?: (line: LogLine) => void;
   signal?: AbortSignal;                                                            // the T key, or "I have a question"
@@ -25,9 +26,9 @@ export type Deps = {
 
 type Result = [Moment["outcome"], string];
 type Answer = { kind: Question["kind"]; wanted: string; picked: string; right: boolean };
-class Stop extends Error {}
+export class Stop extends Error {}
 
-const timeout = <T,>(p: Promise<T>, ms: number) => {
+export const timeout = <T,>(p: Promise<T>, ms: number) => {
   let t: ReturnType<typeof setTimeout>;
   return Promise.race([p, new Promise<never>((_, no) => { t = setTimeout(() => no(new Error("timeout")), ms); })]).finally(() => clearTimeout(t));
 };
@@ -191,6 +192,11 @@ export async function runMoment(d: Deps): Promise<{ moment: Moment; lesson: Less
 
       const p = args as ProposeArgs;
       say("model", name, `${p.way}, passed checks. Mix-up: ${p.mixUp}`, p.why);
+      // The words beside the pictures. When they fail a check, the pupil still gets the pictures: words never cost a try.
+      const text = p.text?.trim();
+      const bad = !text ? null : text.length > 400 ? "longer than 400 characters" : wrongText(step.said, text, false);
+      if (text && !bad) { fix = { ...fix!, text }; say("model", "in_words", text, p.why); }
+      else if (bad) say("code", "words_left_out", bad);
       const ok = await allow(fix!, { why: p.why, mixUp: p.mixUp }, p.way);
       ways = ways.filter(w => w !== p.way); // never the same way twice in one moment
       if (!ok) {

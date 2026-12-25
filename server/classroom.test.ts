@@ -117,35 +117,49 @@ test("a refresh keeps the place, and a removed student is out", async () => {
   await third.until(m => m.status === "out");
 });
 
-test("a student with an account comes straight in, only to a lesson of their own class, and on one screen at a time", async () => {
+test("a student with an account needs the class PIN and the teacher, only for a lesson of their own class, and has one screen at a time", async () => {
   const t = await teacherAt();
   t.send({ t: "start", about: { title: "پانی", level: "Class 4" } });
-  await t.until(m => m.info);
-  const enter = async (token: string) => { const s = await student(); s.send({ t: "enter", token }); return s; };
-  await (await enter("sara5")).until(m => m.status === "out");
-  await (await enter("made-up")).until(m => m.status === "out");
-  const ali = await enter("ali4");
+  const { code } = (await t.until(m => m.info)).info;
+  const enter = async (token: string, code?: string) => { const s = await student(); s.send({ t: "enter", token, code }); return s; };
+  await (await enter("ali4")).until(m => m.status === "out"); // no PIN, and no place yet
+  await (await enter("ali4", code === "1111" ? "2222" : "1111")).until(m => m.status === "wrong_code");
+  await (await enter("sara5", code)).until(m => m.status === "other_class");
+  await (await enter("made-up", code)).until(m => m.status === "out");
+  const ali = await enter("ali4", code);
+  await ali.until(m => m.status === "waiting");
+  expect((await t.until(m => m.info?.students.length)).info.students).toEqual([{ id: "p1", name: "Ali", roll: "401", status: "waiting", online: true }]); // the teacher sees who it is
+  t.send({ t: "board", id: "p1", state: { view: "blank", showLabels: true } });
+  await pause();
+  expect(ali.got.some(m => m.t === "state")).toBe(false);
+  t.send({ t: "admit", id: "p1" });
   await ali.until(m => m.status === "in");
   t.send({ t: "board", id: "p1", state: { view: "blank", showLabels: true } });
   await ali.until(m => m.t === "state");
-  const phone = await enter("ali4"); // the same student on another device
+  const phone = await enter("ali4"); // a refresh, or the same student on another device: the place is kept
   await phone.until(m => m.status === "in");
   expect((await t.until(m => m.info?.students.length)).info.students).toMatchObject([{ id: "p1", name: "Ali", status: "in", online: true }]);
   t.send({ t: "end" });
   await phone.until(m => m.status === "ended");
 });
 
-test("a student the teacher removed cannot come back into the same lesson", async () => {
+test("a student the teacher removed must ask again", async () => {
   const t = await teacherAt();
   t.send({ t: "start" });
+  const { code } = (await t.until(m => m.info)).info;
   const s = await student();
-  s.send({ t: "enter", token: "ali4" });
+  s.send({ t: "enter", token: "ali4", code });
+  await s.until(m => m.status === "waiting");
+  t.send({ t: "admit", id: "p1" });
   await s.until(m => m.status === "in");
   t.send({ t: "remove", id: "p1" });
   await s.until(m => m.status === "out");
   const again = await student();
   again.send({ t: "enter", token: "ali4" });
   await again.until(m => m.status === "out");
+  const asks = await student();
+  asks.send({ t: "enter", token: "ali4", code });
+  await asks.until(m => m.status === "waiting");
 });
 
 test("the QR code holds the address a phone can reach, not one of a virtual machine or a VPN", () => {

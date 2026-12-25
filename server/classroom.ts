@@ -9,7 +9,7 @@ import { FromStudent, FromTeacher, Join, STUDENT_PORT, type ClassInfo, type Stud
 
 // One class at a time, kept in memory only. Names are never written to disk and never sent to the AI.
 type Member = Student & { token: string; ws: WebSocket | null };
-type Room = { code: string; members: Map<string, Member>; about?: Live; removed: Set<string> };
+type Room = { code: string; members: Map<string, Member>; about?: Live };
 const MAX_STUDENTS = 40;
 const WRONG_PER_MINUTE = 30;
 
@@ -41,7 +41,7 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf
     const links = (await addresses()).map(a => `http://${a}:${STUDENT_PORT}/student`);
     const qr = links[0] ? await QR.toString(`${links[0]}?code=${code}`, { type: "svg", margin: 1 }) : "";
     if (room?.code !== code) return; // the class changed while the QR code was drawn
-    const students = [...members.values()].map(({ id, name, status, online }) => ({ id, name, status, online }));
+    const students = [...members.values()].map(({ id, name, roll, status, online }) => ({ id, name, ...(roll ? { roll } : {}), status, online }));
     send(teacher, { t: "class", info: { code, links, qr, students } satisfies ClassInfo });
   }
   function out(m: Member, why: "out" | "ended" = "out") {
@@ -66,7 +66,7 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf
       const got = FromTeacher.safeParse(json(raw));
       if (!got.success) return;
       const m = got.data;
-      if (m.t === "start" && !room) room = { code: String(randomInt(1000, 10000)), members: new Map(), about: m.about, removed: new Set() };
+      if (m.t === "start" && !room) room = { code: String(randomInt(1000, 10000)), members: new Map(), about: m.about };
       if (m.t === "end") return end();
       const who = "id" in m ? room?.members.get(m.id) : undefined;
       if (m.t === "captions") {
@@ -75,7 +75,7 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf
       }
       if (m.t === "board") { if (who?.status === "in") send(who.ws, { t: "state", state: m.state }); return; } // never before the teacher lets them in
       if (m.t === "admit" && who) { who.status = "in"; status(who); }
-      if (m.t === "remove" && who) { room?.removed.add(who.id); out(who); }
+      if (m.t === "remove" && who) out(who);
       tellTeacher();
     });
     ws.on("close", () => { if (ws === teacher) { teacher = null; room?.members.forEach(status); } });
@@ -83,7 +83,16 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf
 
   function onStudent(ws: WebSocket) {
     let me: Member | null = null;
-    const refuse = (s: "wrong_code" | "too_many" | "out") => send(ws, { t: "status", status: s, teacherHere: !!teacher });
+    const refuse = (s: "wrong_code" | "too_many" | "out" | "other_class") => send(ws, { t: "status", status: s, teacherHere: !!teacher });
+    // The class PIN, or the reason why not. Guessing is slowed down for everybody together.
+    const pin = (code: string, had = false) => {
+      const now = Date.now();
+      wrong = wrong.filter(t => now - t < 60_000);
+      if (wrong.length >= WRONG_PER_MINUTE || (!had && room && room.members.size >= MAX_STUDENTS)) return "too_many" as const;
+      if (room && code === room.code) return null;
+      wrong.push(now);
+      return "wrong_code" as const;
+    };
     ws.on("message", raw => {
       const data = json(raw);
       if (!me) {
@@ -97,20 +106,22 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf
           me.ws = null;
           old?.close(4000);
         } else if (got.data.t === "enter") {
-          const p = pupilOf(got.data.token);
-          if (!p || !room || room.removed.has(p.id) || (room.about?.level && room.about.level !== p.level)) return refuse("out");
-          if (!room.members.has(p.id) && room.members.size >= MAX_STUDENTS) return refuse("too_many");
-          const old = room.members.get(p.id)?.ws; // the newest screen of a student is the one that counts
-          me = { id: p.id, name: p.name, status: "in", online: true, token: got.data.token, ws: null };
-          room.members.set(me.id, me);
+          const p = pupilOf(got.data.token), { code, token } = got.data;
+          if (!p) return refuse("out");
+          const had = room?.members.get(p.id); // let in already, or waiting: a refresh or another device keeps the place
+          if (code === undefined && !had) return refuse("out");
+          const no = code === undefined ? null : pin(code, !!had);
+          if (no) return refuse(no);
+          if (!had && room!.about?.level && room!.about.level !== p.level) return refuse("other_class");
+          const old = had?.ws; // the newest screen of a student is the one that counts
+          me = { id: p.id, name: p.name, roll: p.roll, status: had?.status ?? "waiting", online: true, token, ws: null };
+          room!.members.set(me.id, me);
           old?.close(4000);
         } else {
-          const now = Date.now();
-          wrong = wrong.filter(t => now - t < 60_000);
-          if (wrong.length >= WRONG_PER_MINUTE || (room && room.members.size >= MAX_STUDENTS)) return refuse("too_many");
-          if (!room || got.data.code !== room.code) { wrong.push(now); return refuse("wrong_code"); }
-          me = { id: randomBytes(6).toString("hex"), name: got.data.name || `Student ${room.members.size + 1}`, status: "waiting", online: true, token: randomBytes(24).toString("base64url"), ws: null };
-          room.members.set(me.id, me);
+          const no = pin(got.data.code);
+          if (no) return refuse(no);
+          me = { id: randomBytes(6).toString("hex"), name: got.data.name || `Student ${room!.members.size + 1}`, status: "waiting", online: true, token: randomBytes(24).toString("base64url"), ws: null };
+          room!.members.set(me.id, me);
         }
         me.ws = ws;
         me.online = true;

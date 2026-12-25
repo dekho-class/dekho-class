@@ -1,19 +1,23 @@
 import { saveNotes, save } from "./notes";
-import { classNotes, teacherNotes } from "./notesSnapshot";
+import { askOutline, classNotes, teacherNotes, type NotesSnapshot } from "./notesSnapshot";
+import { Outline } from "../shared/school";
 import { fakeModel } from "../agent/fakeModel";
 import { runMoment, type ModelFn } from "../agent/loop";
+import { runText, type TextDeps, type TextWay } from "../agent/textAgent";
 import { PICTURES } from "../drawing/pictures";
 import { checkScene, sentences } from "../drawing/rules";
-import { frameSaid, pickTwo, questionsFor, type Question } from "../shared/checks";
+import { frameSaid } from "../shared/checks";
 import { ALL, chosen, nameParts, type Fix, type Lesson, type LogLine, type Moment, type Scene } from "../shared/contract";
 import { LIMITS } from "../shared/limits";
 import type { FromStudent } from "../shared/classroom";
-import type { BoardState, Msg } from "../shared/messages";
+import type { BoardState, Msg, Turn } from "../shared/messages";
 import { deleteLesson, openLesson, ownLessons, saveLesson, saveResult } from "../store/db";
 import { cleanLesson, isOwn, newLesson, readLessonFile } from "../store/lessons";
 import { openRoom, roomState, sendBoard, tellRoom } from "./room";
 import { captionFeed, type Captions } from "../shared/captions";
 import { keepRecord, keptRecord, type Entry } from "./classRecord";
+import { remember } from "./lecture";
+import { spell } from "../shared/script";
 import { microphone } from "./transcription";
 import { transcript } from "./transcriptLog";
 
@@ -27,7 +31,7 @@ export type Draft = { from?: string; said: string; heard: string | null; busy: b
 export type Fixing = { target: string | Draft; said: string };
 
 // Who asked: "board" is the student at this laptop, anything else is the id of a student's device.
-type Ask = { who: string; meaning: "dont_understand" | "question"; input: Moment["input"]; stepId: string; itemId: string; text?: string };
+type Ask = { who: string; meaning: "dont_understand" | "question"; input: Moment["input"]; stepId: string; itemId: string; text?: string; words?: string }; // words: what they marked in the captions
 const HERE = "board";
 export const quote = (text?: string) => (text ? `\u2068“${text}”\u2069` : ""); // the marks keep Urdu words in order inside an English line
 export const nameOf = (who: string) => roomState().info?.students.find(x => x.id === who)?.name ?? null;
@@ -103,6 +107,28 @@ function sendCaptions(update: Captions, who?: string) {
 let stop: AbortController | undefined;                                      // the T key
 let answerTeacher: ((ok: boolean) => void) | undefined;                     // Enter or Backspace on a proposal
 let answerStudent: { id: string; done: (choice: string) => void } | undefined;
+// The explanation that the student who is being helped has now. They turn its pages, go to the question when they are
+// ready, and may come back to it from the question. No clock moves them on.
+type Page = NonNullable<TeacherState["override"]>;
+let book: { pages: Page[]; at: number; reading: string; ready: () => void; question?: Page; asking?: string } | undefined;
+function openPage() {
+  const { pages, at, question, reading } = book!, last = at === pages.length - 1;
+  set({ override: { ...pages[at], turn: { back: at > 0, next: !last, go: question ? "question" : last ? "ready" : undefined } }, now: reading });
+}
+const read = (pages: Page[], reading: string) => new Promise<void>(ready => { book = { pages, at: 0, reading, ready }; openPage(); });
+function putQuestion(question: Page, asking: string) {
+  if (book) Object.assign(book, { question, asking });
+  set({ override: { ...question, ...(book ? { turn: { again: true } } : {}) }, now: asking });
+}
+function turnPage(to: Turn) {
+  if (!book || !state.running) return;
+  if (to === "again") { if (book.question && answerStudent) { book.at = 0; openPage(); } return; }
+  if (!state.override?.turn?.[to]) return; // only a button that is on the screen
+  if (to !== "go") { book.at += to === "next" ? 1 : -1; return openPage(); }
+  if (book.question) return putQuestion(book.question, book.asking!);
+  set({ override: { ...state.override, turn: undefined } }); // pressed once is enough: the question comes
+  book.ready();
+}
 
 export const getState = () => state;
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
@@ -120,7 +146,7 @@ function boardState(who: string): BoardState {
   const about = { id: lesson.id, title: lesson.title };
   if (override && overrideFor === who) return { ...override, lesson: about, nav, showLabels };
   const step = lesson.steps.find(x => x.id === stepId);
-  if (!step) return { view: "blank", lesson: about, showLabels };
+  if (!step) return { view: waiting >= 0 ? "thinking" : "blank", lesson: about, showLabels, ...(waiting >= 0 ? { said: line[waiting].words, place: waiting + 1 } : {}) };
   // No drawing: the teacher's own picture, or the sentence alone.
   const common = { lesson: about, stepId: step.id, image: step.image, said: step.said, nav, showLabels };
   const scene = (highlight?: string) => (step.scene ? { ...step.scene, highlight } : undefined);
@@ -167,7 +193,8 @@ export function start() {
     if (m.t === "classNotes" || m.t === "captions") return;
     if (m.t === "getNotes") {
       if (m.key === localNotesKey) {
-        channel?.postMessage({ t: "classNotes", requestId: m.requestId, snapshot: classNotes(state) } satisfies Msg);
+        const snapshot = classNotes(state);
+        channel?.postMessage({ t: "classNotes", requestId: m.requestId, snapshot: snapshot && { ...snapshot, soFar: true } } satisfies Msg);
       }
       return;
     }
@@ -187,7 +214,8 @@ function fromStudent(who: string, m: FromStudent) {
     sendCaptions(captions.snapshot(), who);
   }
   if (m.t === "go") go(who, m.dir);
-  if (m.t === "ask") ask(who, m.meaning, m.input, m.text);
+  if (m.t === "ask") ask(who, m.meaning, m.input, m.text, m.words);
+  if (m.t === "turn" && who === state.overrideFor) turnPage(m.to);
   if (m.t === "tap") {
     const b = boardState(who), ids = b.scene?.items.map(x => x.id) ?? [], had = chosen(state.taps[who]);
     if (b.view !== "scene" || b.explain || !(m.itemId === ALL ? ids.length : ids.includes(m.itemId))) return;
@@ -219,12 +247,13 @@ async function checkHealth() {
   } catch { /* the server is not running */ }
 }
 
-const gemini: ModelFn = async (req, signal) => {
-  const r = await fetch("/api/agent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req), signal });
+const turn = (url: string) => async (req: object, signal: AbortSignal) => {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req), signal });
   const body = await r.json();
   if (!r.ok) throw new Error(body.error);
   return body.content;
 };
+const gemini: ModelFn = turn("/api/agent"), textModel: TextDeps["model"] = turn("/api/explain");
 
 const fresh = { cursor: 0, onBoard: null, seen: [], record: [], tooFar: 0, at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, need: null, log: [], outcome: null, draft: null, queue: [], fixing: null, notice: {}, missed: [] };
 
@@ -298,11 +327,24 @@ export function downloadLesson() {
   save(new Blob([JSON.stringify(state.lesson, null, 1)], { type: "application/json" }), `${state.lesson.id}.json`);
 }
 
+// The title, summary, key words and headings for a lesson that is still on. With no AI the notes are made without them.
+let framed: { asked: string; outline: Outline } | null = null; // asking again for the same notes costs nothing
+async function withOutline(snapshot: NotesSnapshot): Promise<NotesSnapshot> {
+  const asked = JSON.stringify(askOutline(snapshot.lesson));
+  if (framed?.asked === asked) return { ...snapshot, outline: framed.outline };
+  if (!state.health?.hasKey || state.fake) return snapshot;
+  try {
+    const r = await fetch("/api/outline", { method: "POST", headers: { "content-type": "application/json" }, body: asked, signal: AbortSignal.timeout(75_000) });
+    if (!r.ok) return snapshot;
+    framed = { asked, outline: Outline.parse(await r.json()) };
+    return { ...snapshot, outline: framed.outline };
+  } catch { return snapshot; }
+}
 // Neither export approves drafts or advances the board.
 export function downloadNotes(privateCopy = false) {
   const snapshot = privateCopy ? teacherNotes(state) : classNotes(state);
   if (!snapshot) return;
-  return saveNotes(snapshot).catch(e => set({ alert: `The notes could not be made. ${e instanceof Error ? e.message : e}` }));
+  return withOutline({ ...snapshot, soFar: true }).then(saveNotes).catch(e => set({ alert: `The notes could not be made. ${e instanceof Error ? e.message : e}` }));
 }
 
 // "Open lesson": a file made by "Download lesson" on any laptop. No internet is used.
@@ -468,7 +510,7 @@ export async function fixWords(f: Fixing, text: string, redraw: boolean): Promis
     at: Object.fromEntries(Object.entries(state.at).flatMap(([who, x]) => (x !== target ? [[who, x]] : state.askFirst ? [] : [[who, id]]))),
     taps: Object.fromEntries(Object.entries(state.taps).filter(([who]) => elsewhere(who))),
     // Whoever waited for help with the old drawing sees the new one and can ask again. A question stays in the line.
-    line: state.line.filter(x => x.stepId !== target || x.meaning === "question").map(x => (x.stepId === target ? { ...x, stepId: to ?? "" } : x)),
+    line: state.line.filter(x => x.stepId !== target || x.meaning === "question" || x.words).map(x => (x.stepId === target ? { ...x, stepId: to ?? "" } : x)),
   });
   return null;
 }
@@ -516,7 +558,7 @@ export async function addOwn(text: string, file?: File) {
 // a question or a five-second viewing delay never stalls the transcript.
 const mic = microphone({
   language: () => (state.lesson.lang === "en" ? "en-IN" : "ur-PK"), // en-IN: a guess at the nearest accent Chrome knows
-  filter: text => withoutClip(text),
+  filter: text => spell(withoutClip(text)),
   words(final, preview) {
     transcript.receive(final, preview);
     if (!state.askFirst && state.showLabels) {
@@ -586,15 +628,16 @@ const busy = () => state.running || !!state.alert || (!!state.override && state.
 const hasQuestion = (who: string, text?: string) => `${nameOf(who) ?? "A student"} has a question.${text ? `\n${quote(text)}` : ""}`;
 let written: string | undefined; // the words of a question that stopped the agent
 
-function ask(who: string, meaning: Ask["meaning"], input: Moment["input"], text?: string) {
+function ask(who: string, meaning: Ask["meaning"], input: Moment["input"], text?: string, marked?: string) {
   const b = boardState(who);
+  const words = (meaning === "dont_understand" && marked?.trim()) || undefined; // they need no drawing and no step
   const helped = state.overrideFor === who && !!state.override;
   if (meaning === "question") { // straight to the teacher, no AI. It works at any time.
     if (b.view === "blank" || b.view === "teacher_coming") return;
     if (helped && state.running) { play("question"); written = text; return stop?.abort("question"); } // the agent stops, and the moment ends with the teacher screen
-  } else if (b.view !== "scene" || b.explain || (b.scene ? !state.taps[who] : !b.said?.trim())) return; // with no drawing there is nothing to choose: the whole sentence is meant
-  const stepId = b.stepId ?? state.onBoard!;
-  const item: Ask = { who, meaning, input, stepId, itemId: meaning === "question" ? "" : state.taps[who] ?? "", text };
+  } else if (words ? b.view !== "blank" && (b.view !== "scene" || b.explain) : b.view !== "scene" || b.explain || (b.scene ? !state.taps[who] : !b.said?.trim())) return; // with no drawing there is nothing to choose: the whole sentence is meant
+  const stepId = b.stepId ?? state.onBoard ?? "";
+  const item: Ask = { who, meaning, input, stepId, itemId: meaning === "question" || words ? "" : state.taps[who] ?? "", text, words };
   if (!busy() && !state.line.length) return help(item);
   play(meaning === "question" ? "question" : "dont-understand");
   // Someone already in the line keeps their place when they change to a question.
@@ -603,7 +646,7 @@ function ask(who: string, meaning: Ask["meaning"], input: Moment["input"], text?
 
 // One student at a time. The teacher decides when the next one in the line gets help.
 function help(item: Ask) {
-  if (item.meaning === "dont_understand") return state.lesson.steps.find(x => x.id === item.stepId)?.scene ? confusedMoment(item) : simplerWords(item);
+  if (item.meaning === "dont_understand") return !item.words && state.lesson.steps.find(x => x.id === item.stepId)?.scene ? confusedMoment(item) : simplerWords(item);
   play("question");
   set({ alert: hasQuestion(item.who, item.text), override: { view: "teacher_coming" }, overrideFor: item.who });
 }
@@ -611,71 +654,66 @@ export function helpNext() {
   if (busy() || !state.line.length) return;
   const [next, ...line] = state.line;
   set({ line, override: null });
-  if (next.meaning === "question" || state.lesson.steps.some(x => x.id === next.stepId)) help(next); // the step may have been taken out of the lesson
+  if (next.meaning === "question" || next.words || state.lesson.steps.some(x => x.id === next.stepId)) help(next); // the step may have been taken out of the lesson
 }
 
-// "I don't understand" on a sentence with no drawing: one AI call says it in simpler words, with a drawing when there are
-// pictures for it. Two picture questions check it. A wrong answer, a failure, or a second press on the same sentence calls the teacher.
-// It is one AI call and not the agent, so it is not counted on /impact.
-const simplified = new Set<string>();
-async function simplerWords({ who, stepId }: Ask) {
-  const before = state, n = before.lesson.steps.findIndex(x => x.id === stepId), step = before.lesson.steps[n];
-  const place = { stepId, image: step.image }, waiting = { ...place, view: "thinking" as const, said: step.said };
+// "I don't understand" on words: the ones the student marked in the captions, or the sentence of a step with no drawing.
+// The agent in src/agent/textAgent.ts explains them, asks a question, and tries another way or calls the teacher.
+// ponytail: it is not saved for /impact, whose counts are of picture questions. Moment in contract.ts needs a kind first.
+const tried = new Map<string, TextWay[]>(); // a second press on the same words gets a way this student has not seen
+async function simplerWords({ who, stepId, words }: Ask) {
+  const before = state, n = before.lesson.steps.findIndex(x => x.id === stepId), step = words ? undefined : before.lesson.steps[n];
+  const about = words ?? step!.said.slice(0, 2000), short = quote(about.length > 90 ? `${about.slice(0, 90)}…` : about);
+  const said = words ? captions.snapshot().lines : before.lesson.steps.slice(0, n).map(x => x.said);
+  const at = words ? said.findLastIndex(x => x.includes(words)) : -1; // the newest sentence these words are in
+  const waiting = { view: "thinking" as const, stepId: step?.id, image: step?.image, said: about };
   const key = (stop = new AbortController());
-  const began = Date.now();
-  const log = (from: LogLine["who"], action: string, result: string) => set({ log: [...state.log, { ms: Date.now() - began, who: from, action, result }] });
-  const end = (outcome: string, teacher: boolean) => {
-    answerTeacher = answerStudent = undefined;
-    const asked = key.signal.reason === "question", handed = asked || (teacher && !key.signal.aborted);
-    if (handed && !asked) play("teacher");
-    set({ running: false, need: null, now: null, proposal: null, override: handed ? { view: "teacher_coming" } : null,
-      alert: asked ? hasQuestion(who, written) : handed ? `The teacher is needed. ${outcome}` : null, outcome });
-    advance();
-  };
+  const seenBefore = `${before.lesson.id} ${who} ${about}`;
+
   play("dont-understand");
-  set({ running: true, need: `Step ${n + 1} needs another go: a sentence with no drawing`, now: "The AI is looking for simpler words.", override: waiting, overrideFor: who, proposal: null, log: [], outcome: null });
-  const seenBefore = `${before.lesson.id} ${stepId} ${step.said}`;
-  if (simplified.has(seenBefore)) return end("Simpler words were shown before, and it is still not clear.", true);
-  if (before.fake || !before.health?.hasKey) return end("Simpler words need the AI, and it is off.", true);
-  let got: { simple: string; scene: Scene | null };
-  try {
-    const r = await fetch("/api/explain", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.any([key.signal, AbortSignal.timeout(12_000)]),
-      body: JSON.stringify({ sentence: step.said.slice(0, 2000), before: before.lesson.steps.slice(Math.max(0, n - 3), n).map(x => x.said.slice(0, 2000)) }) });
-    const body = await r.json();
-    if (!r.ok) throw new Error(body.error);
-    got = body;
-  } catch (e) {
-    checkHealth();
-    return end(key.signal.aborted ? "The teacher took over." : `The AI did not answer (${e instanceof Error ? e.message : e}).`, true);
-  }
+  set({ running: true, need: words ? `${short} needs another go` : `Step ${n + 1} needs another go: a sentence with no drawing`, now: null, override: waiting, overrideFor: who, proposal: null, log: [], outcome: null });
+
+  const { outcome, reason, worked, used } = before.fake || !before.health?.hasKey
+    ? { outcome: "teacher", reason: "Explaining words needs the AI, and it is off.", worked: null, used: [] }
+    : await runText({
+      about, sentence: at >= 0 && said[at] !== words ? said[at].slice(0, 2000) : undefined,
+      before: (at < 0 ? said : said.slice(0, at)).slice(-3).map(x => x.slice(0, 500)),
+      level: before.lesson.level, used: tried.get(seenBefore), modelName: before.health.model,
+      model: (req, signal) => { // the question is written while the student still reads
+        if (!req.allowed.includes("ask_question")) { book = undefined; set({ override: waiting, now: "The AI is deciding what to do." }); }
+        return textModel(req, signal);
+      },
+      limits: onStage ? { totalAiMs: LIMITS.totalAiMsStage } : undefined,
+      signal: key.signal,
+      onLog: line => set({ log: [...state.log, line] }),
+      askTeacher: !before.askFirst ? undefined
+        : (text, why) => new Promise(done => { answerTeacher = done; set({ proposal: { fix: { way: "smaller_steps", slow: false, frames: [] }, why, words: text }, now: "Waiting for you." }); }),
+      show: async (text, n) => {
+        await read([{ view: "words", words: { about, text, n } }], "The student is reading the explanation.");
+        if (!key.signal.aborted) set({ override: { ...waiting, said: text } }); // until the question is written
+      },
+      askStudent: (ask, options) => new Promise(done => {
+        const id = `words-${newId()}`;
+        answerStudent = { id, done };
+        putQuestion({ view: "quiz", quiz: { id, ask, options } }, "The student is answering a question.");
+      }),
+    });
+
+  answerTeacher = answerStudent = book = undefined;
+  tried.set(seenBefore, used);
+  if (worked) remember(who, about, worked); // only what was followed by a right answer goes into their own notes
   checkHealth();
-  log("model", "simple_words", got.simple);
-  const stopped = new Promise<false>(no => key.signal.addEventListener("abort", () => no(false), { once: true }));
-  if (before.askFirst) {
-    const ok = await Promise.race([stopped, new Promise<boolean>(done => {
-      answerTeacher = done;
-      set({ proposal: { fix: { way: "smaller_steps", slow: false, frames: got.scene ? [got.scene] : [] }, why: "The same sentence in simpler words", words: got.simple }, now: "Waiting for you." });
-    })]);
-    set({ proposal: null });
-    if (!ok) return end(key.signal.aborted ? "The teacher took over." : "The simpler words were rejected.", true);
-  }
-  simplified.add(seenBefore);
-  set({ override: { ...place, image: got.scene ? undefined : step.image, view: "scene", scene: got.scene ?? undefined, said: got.simple, explain: { way: "simple_words", n: 1, of: 1 } }, now: "The student is reading the simpler words." });
-  await Promise.race([stopped, sleep(9_000)]);
-  if (key.signal.aborted) return end("The teacher took over.", true);
-  if (!got.scene) return end("Shown in simpler words. There was nothing to draw, so it was not checked with pictures.", false);
-  const id = "simpler", lesson: Lesson = { ...before.lesson, steps: [...before.lesson.steps, { id, said: got.simple, scene: got.scene, approved: true, madeBy: "ai", savedFixes: {} }] };
-  const questions: Question[] = pickTwo(questionsFor(lesson, id, got.scene.items.map(x => x.id).join("+"), Object.keys(PICTURES)).filter(q => q.kind === "gap" && q.id.startsWith(`gap:${id}:`)), []);
-  for (const q of questions) {
-    const picked = await Promise.race([stopped, new Promise<string>(done => { answerStudent = { id: q.id, done }; set({ override: { view: "question", question: q }, now: "The student is answering a picture question." }); })]);
-    if (picked === false) return end("The teacher took over.", true);
-    log("student", "question", picked === q.answer ? "right" : `picked ${picked}, wanted ${q.answer}`);
-    if (picked !== q.answer) return end("Simpler words did not work.", true);
-  }
-  end("Shown in simpler words: picked the right pictures.", false);
+  const asked = key.signal.reason === "question", handed = outcome === "teacher" && (asked || !key.signal.aborted); // after T the teacher is already there
+  if (handed && !asked) play("teacher");
   const done = { view: "done" as const };
-  set({ override: done });
-  setTimeout(() => { if (state.override === done) set({ override: null }); }, 2500);
+  set({
+    running: false, need: null, now: null, proposal: null, taps: without(state.taps, who),
+    override: handed ? { view: "teacher_coming" } : worked ? done : null,
+    alert: asked ? hasQuestion(who, written) : handed ? `The teacher is needed. ${reason}\n${short}` : null,
+    outcome: worked ? `Explained in words: answered right on the ${outcome === "fixed_first" ? "first" : "second"} try.` : `Handed to the teacher. ${reason}`,
+  });
+  if (worked) setTimeout(() => { if (state.override === done) set({ override: null }); }, 2500);
+  advance();
 }
 
 async function confusedMoment({ who, input, stepId, itemId }: Ask) {
@@ -696,24 +734,20 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
   const { moment, lesson } = await runMoment({
     lesson: before.lesson, stepId: step.id, itemId, allPics: Object.keys(PICTURES), input, tag: before.tag,
     modelName: fake ? "fake model (a fixed script, no AI)" : before.health!.model,
-    model: (req, signal) => { set({ override: waiting, now: "The AI is deciding what to do." }); return model(req, signal); },
+    model: (req, signal) => { book = undefined; set({ override: waiting, now: "The AI is deciding what to do." }); return model(req, signal); },
     limits: onStage ? { totalAiMs: LIMITS.totalAiMsStage } : undefined,
     signal: key.signal,
     onLog: line => set({ log: [...state.log, line] }),
     askTeacher: !before.askFirst ? undefined
       : (fix, note) => new Promise(done => { answerTeacher = done; set({ proposal: { fix, ...note }, override: waiting, now: "Waiting for you." }); }),
-    showFix: async fix => {
-      for (const [i, scene] of fix.frames.entries()) {
-        if (key.signal.aborted) return;
-        const said = frameSaid(before.lesson, step.id, fix, i);
-        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, fitTo: fix.way === "smaller_steps" ? step.scene! : undefined, said, explain: { way: fix.way, n: i + 1, of: fix.frames.length } }, now: `${who === HERE ? "The class" : "The student"} is watching the explanation.` });
-        await sleep(fix.slow ? 7500 : 4500);
-      }
-    },
-    askStudent: q => new Promise(done => { answerStudent = { id: q.id, done }; set({ override: { view: "question", question: q, stepScenes }, now: "The student is answering a picture question." }); }),
+    showFix: fix => read(fix.frames.map((scene, i) => ({
+      view: "scene", stepId: step.id, scene, slow: fix.slow, fitTo: fix.way === "smaller_steps" ? step.scene! : undefined,
+      said: frameSaid(before.lesson, step.id, fix, i), tell: fix.text, explain: { way: fix.way, n: i + 1, of: fix.frames.length },
+    })), `${who === HERE ? "The class" : "The student"} is watching the explanation.`),
+    askStudent: q => new Promise(done => { answerStudent = { id: q.id, done }; putQuestion({ view: "question", question: q, stepScenes }, "The student is answering a picture question."); }),
   });
 
-  answerTeacher = answerStudent = undefined;
+  answerTeacher = answerStudent = book = undefined;
   saveResult(moment);
   checkHealth();
   const asked = key.signal.reason === "question";                                // "I have a question" in the middle of the moment

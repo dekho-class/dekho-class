@@ -17,7 +17,7 @@ export const isTeacher = (cookie?: string) => signedIn.has(tokenOf(cookie));
 
 export function accountRoutes(onSignOut: () => void) {
   const r = Router();
-  const info = (req: Request): Account => { const a = read(), ok = isTeacher(req.headers.cookie); return { hasAccount: !!a, name: ok ? a?.name ?? null : null, signedIn: ok && !!a }; };
+  const info = (req: Request): Account => { const a = read(), ok = isTeacher(req.headers.cookie); return { hasAccount: !!a, name: a?.name ?? null, signedIn: ok && !!a }; }; // the name is shown before signing in too: this page opens on this laptop only
   const Form = z.object({ name: z.string().trim().max(40).default(""), password: z.string().max(200) });
   const letIn = (res: { cookie: Function }) => {
     const token = randomBytes(24).toString("base64url");

@@ -59,7 +59,7 @@ The status column says what has been reported to this plan. If one of us has alr
 | 10 | `everyday_example` way of explaining | **Works**. The real model chose it first for the vapour and the sun | A person looks at it on the board |
 | 11 | Three Urdu clips for the teacher | **Built, not proven**. Made with an AI voice: a Hindi female voice that says the Urdu lines | One of us listens to all three and says if the Urdu sounds right. File names are in section 7 |
 | 12 | Urdu on buttons, questions and lessons | **Read once by the coder (an AI)**, two mistakes corrected | A person who reads Urdu well reads it all once |
-| 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Works with a real Claude key** and two student pages on one laptop. The QR code held a wrong address: corrected | Try it with two real phones on a hotspot. `/stage` on one laptop stays as the backup |
+| 13 | Class with students' own devices: teacher sign in, class PIN, let in, private help, a line | **Works with a real Claude key** and two student pages on one laptop. The QR code held a wrong address: corrected | Try it with two real phones on a hotspot. `/stage` on one laptop stays as the backup |
 | 14 | Teaching with no approval stops, and "Ask me first". A drawing stays at least 5 seconds, and the board waits for a student who tapped | **Works with a real Claude key**, typed and with a stand-in for the microphone | Teach a passage with a real voice |
 | 15 | A picture made by the AI | **Works with a real Claude key**: an elephant, a forest and a giraffe were made and are easy to recognise. "Make again" works | Look at each new one while teaching |
 | 16 | Notes as a Word file. The class copy has what the class was given (row 22). The teacher's private copy also has the drafts, and the explanation that worked under its step | **Works**, but the new files have not been opened in Word or WPS | Open one new file in WPS on the build laptop: no boxes in the numbered lines |
@@ -71,9 +71,9 @@ The status column says what has been reported to this plan. If one of us has alr
 | 22 | Notes hold everything the class was taught, in order, also in a long talk | **Works in a test**: 40 of 40 spoken sentences, with made-up speech. Before Friday night it was 16 of 40 | Talk for five minutes with a real voice, download the notes and read them |
 | 23 | "My lessons" and "New lesson" | **Works** in Chrome on one laptop | One of us uses it once |
 | 24 | English beside Urdu | **Built, not proven**: the real AI and a real voice have not been tried | `npm run real`, then teach three English sentences by voice |
-| 25 | Simpler words for a sentence with no drawing | **Built, not proven**: a stand-in for the AI | `npm run real`, and a person reads the four answers |
+| 25 | The agent for words: words marked in the captions, or a sentence with no drawing | **Works with a real Claude key**: 5 of 5 planned moments, and one lesson in a browser with made-up speech | Mark words after speaking with a real voice. An Urdu reader reads the answers in `npm run real -- words` |
 
-All 86 automatic tests pass. They do not prove that the demo works in the room.
+All 108 automatic tests pass. They do not prove that the demo works in the room.
 
 **Nothing is dropped.** If something still does not work, the team decides then whether to hide it. The two buttons are always the main input.
 
@@ -143,7 +143,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | AI | Gemini, or Claude when there is no Gemini key. Called only by our server. The model names are in `.env`. Gemini default: `gemini-3.1-flash-lite`. Claude: `claude-haiku-5-5` for everything live, and `claude-opus-5-6` only to draw a new picture |
 | Drawing | The AI picks a picture name and a grid square. It never chooses coordinates. For a thing the library has no picture of, the heavier model draws one small picture. Code lets through plain shapes only. The picture is kept on the laptop and inside the lesson |
 | Approval | Off by default. A drawing or an explanation that passes the code checks goes straight to the class. `Backspace` takes a drawing off, and `T` stops the agent. The switch "Ask me first" makes both wait for `Enter`, and then no speech reaches the students either |
-| Agent content | The agent may only reuse pictures that are already in the lesson, and the examples in the lesson file. It cannot add facts |
+| Agent content | The agent for drawings may only reuse pictures that are already in the lesson, and the examples in the lesson file. Beside them it writes 1 to 3 short sentences of its own. Code checks the language, a "not" and the length, not whether they are true: the teacher sees them in the log and can take over |
 | Lessons | One real lesson (water cycle) and one invented test lesson. The teacher starts her own with "New lesson". `live` is a quick one with no name |
 | Who codes | Two people commit, each with Claude Code: Unnus and raahim, both on `main` now that `new-ui` is merged. `git pull` before you start and before you push |
 
@@ -151,7 +151,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 **Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing. Live captions came on Friday morning, and named lessons, English and simpler words on Friday night. The human also asked for "Fix words" and for a question in the student's own words.
 
-**Talked about and not built:** cleaning the live captions (they show what Chrome heard, and only the subtitle under a drawing is cleaned), the AI explaining with new text of its own (it may only reuse the lesson's pictures and examples; simpler words for a sentence with no drawing are one separate AI call), and notes that a student downloads on their own device.
+**Talked about and not built:** cleaning the live captions (they show what Chrome heard, and only the subtitle under a drawing is cleaned), and notes that a student downloads on their own device.
 
 ---
 
@@ -183,7 +183,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
    The student may tap several parts, or choose the whole drawing with its button or with a tap on the sentence. A word of the sentence that names a part chooses that part. The agent is told everything that was chosen and the explanation lights up all of it.
 2. If this choice has a saved fix, that is offered first. It counts as try 1.
 3. Otherwise the agent starts. It asks one question about the step before, or explains now.
-4. The explanation plays for the student without asking the teacher, and the log says so. With "Ask me first" ticked, the teacher approves each one first.
+4. The explanation is shown to the student without asking the teacher, and the log says so. The pictures are the lesson's own, with 1 to 3 short sentences by the AI beside them. It stays until the student is ready for the questions. With "Ask me first" ticked, the teacher approves each one first.
 5. Code then asks **two new picture questions. Both must be right to count as fixed.** Each chosen part gets its own question before any other.
 6. Fixed: the explanation is saved for that choice of parts. Not fixed after two tries: the teacher is called, with a reason.
 

@@ -2,6 +2,8 @@ import { z } from "zod";
 
 // The school on this laptop: the teacher's classes, the students' accounts, and every lesson that was taught.
 // It is kept by the small server in server/.data, and nowhere else.
+// An Urdu keyboard types ۴۰۱ where an English one types 401. Both mean the same roll number and the same PIN.
+export const digits = (s: string) => s.replace(/[۰-۹٠-٩]/g, d => String(d.charCodeAt(0) & 15));
 const line = z.string().trim().min(1).max(40);
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const ClassForm = z.object({
@@ -13,9 +15,9 @@ export const ClassForm = z.object({
 export type SchoolClass = z.infer<typeof ClassForm> & { id: string };
 
 export const PupilForm = z.object({
-  roll: z.string().trim().regex(/^[A-Za-z0-9-]{1,12}$/, "A roll number has letters and numbers only."),
+  roll: z.string().trim().transform(digits).pipe(z.string().regex(/^[A-Za-z0-9-]{1,12}$/, "A roll number has letters and numbers only.")),
   name: line, level: line,
-  pin: z.string().regex(/^\d{4}$/, "A PIN is 4 numbers."),
+  pin: z.string().trim().transform(digits).pipe(z.string().regex(/^\d{4}$/, "A PIN is 4 numbers.")),
 });
 export type Pupil = { id: string; roll: string; name: string; level: string };
 
@@ -32,11 +34,13 @@ export type School = { classes: SchoolClass[]; pupils: Pupil[]; lessons: Taught[
 export type Live = { title: string; subject?: string; level?: string };
 export type Me = { name: string; roll: string; level: string; live: Live | null; lessons: Taught[] };
 
-// A title, a short summary, the key words and the headings of a lesson: one AI call when the lesson ends (/api/outline).
+// A title, a short summary, the key words, the headings and a short explanation of each drawing: one AI call when the
+// lesson ends (/api/outline).
 export const Outline = z.object({
   title: z.string(), summary: z.string(),
   words: z.array(z.object({ word: z.string(), meaning: z.string() })),
-  headings: z.array(z.object({ before: z.string(), text: z.string() })),
+  headings: z.array(z.object({ before: z.string(), text: z.string() })), // before: the id of the step it stands above
+  explain: z.array(z.object({ step: z.string(), text: z.string() })).optional(), // not in notes that were saved before
 });
 export type Outline = z.infer<typeof Outline>;
 

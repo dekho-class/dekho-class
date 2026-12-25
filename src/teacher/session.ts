@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Outline, type Taught } from "../shared/school";
+import type { Taught } from "../shared/school";
 import { getState, key, openSaved, set, startLesson, subscribe, toggleMic } from "./controller";
 import { classNotes, type NotesSnapshot } from "./notesSnapshot";
 import { allHelp, forgetHelp, whenHelped } from "./lecture";
@@ -63,13 +63,8 @@ export async function end() {
   tellRoom({ t: "end" }); // the students get their notes now
   keep(null);
   if (!snapshot || !getState().health?.hasKey) return;
-  // The title, the summary and the key words come a little later. Without them the notes are complete, only plainer.
+  // The server writes the title, the summary and the key words now. This page only waits, to say so: it may be closed.
   saving = "outline"; tell();
-  try {
-    const { title, lang, level, steps } = snapshot.lesson as typeof snapshot.lesson & { level?: string };
-    const r = await fetch("/api/outline", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(40_000),
-      body: JSON.stringify({ title, lang: lang ?? "ur", level: level ?? mine.level, steps: steps.map(({ id, said }) => ({ id, said })) }) });
-    if (!r.ok) throw new Error();
-    await save(mine, { ...snapshot, outline: Outline.parse(await r.json()) } as NotesSnapshot, endedAt);
-  } catch { saving = null; tell(); }
+  try { await fetch(`/api/school/lesson/${mine.id}`); } catch { /* it is written when the notes are opened */ }
+  saving = null; tell();
 }

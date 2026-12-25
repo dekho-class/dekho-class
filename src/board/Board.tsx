@@ -3,7 +3,8 @@ import type { FromStudent } from "../shared/classroom";
 import { ALL, chosen } from "../shared/contract";
 import { press } from "../shared/buttons";
 import { Icon } from "../shared/Icon";
-import { HOW, type BoardState, type Msg } from "../shared/messages";
+import { place, T, t, useLang } from "../shared/lang";
+import { HOW, type BoardState, type Msg, type Turn } from "../shared/messages";
 import { written } from "../shared/script";
 import { SceneView } from "../drawing/SceneView";
 import { FitWords } from "./FitWords";
@@ -35,6 +36,7 @@ const canCamera = () => window.isSecureContext && !!navigator.mediaDevices; // o
 // The board owns nothing. It draws the state the teacher window sends, and reports taps, buttons and answers.
 // tools: what a student's own page adds to the top line.
 export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React.ReactNode }) {
+  useLang();
   const [s, setS] = useState<BoardState>({ view: "blank", showLabels: true });
   const [captions, setCaptions] = useState<Captions>();
   const [hint, setHint] = useState(0); // presses of "I don't understand" with nothing chosen
@@ -72,14 +74,15 @@ export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React
     if (!ns.length && !alone) return setHint(h => h + 1); // something must be chosen first: the line beside the buttons shakes
     send({ t: "ask", meaning: "dont_understand", input: "button" });
   };
-  const go = (dir: -1 | 1) => send({ t: "go", dir });
+  const look = (dir: -1 | 1) => send({ t: "go", dir });
 
   // One line that always tells the student what to do now.
   const [ur, en] = s.view === "teacher_coming" || s.view === "done" ? ["", ""]
     : s.place ? [`آپ کی باری کا نمبر: ${s.place}`, `Your place in the line: ${s.place}`]
     : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
     : s.view === "question" || s.view === "quiz" ? ["ایک جواب چنیں", "Choose one answer"]
-    : s.explain || s.view === "words" ? ["دوبارہ غور سے دیکھیں", "Look again carefully"]
+    : s.turn?.go === "question" ? ["دیکھ لیں تو سوال پر واپس جائیں", "Then go back to the question"]
+    : s.explain || s.view === "words" ? ["آرام سے دیکھیں۔ جلدی نہیں ہے", "Take your time. Go on when you are ready"]
     : marked ? ["یہ الفاظ چن لیے۔ اب بٹن دبائیں", "Words chosen. Now press the button"]
     : whole ? ["پوری تصویر چن لی۔ اب بٹن دبائیں", "The whole drawing chosen. Now press the button"]
     : ns.length ? [`${ns.length > 1 ? "حصے" : "حصہ"} ${ns.join("، ")} چن ${ns.length > 1 ? "لیے" : "لیا"}۔ اب بٹن دبائیں`, `Part ${ns.join(", ")} chosen. Now press the button`]
@@ -88,13 +91,13 @@ export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React
 
   const askBox = writing !== null && (
     <form className="askbox" onSubmit={e => { e.preventDefault(); send({ t: "ask", meaning: "question", input: "button", text: writing.trim() || undefined }); setWriting(null); setHands(false); }}>
-      <label><span className="ur">اپنا سوال لکھیں</span><small>Write your question. You can also send it empty.</small>
+      <label><T en="Write your question. You can also send it empty." ur="اپنا سوال لکھیں۔ خالی بھی بھیج سکتے ہیں۔" />
         <input type="text" dir="auto" maxLength={MAX_QUESTION} autoFocus autoComplete="off" value={writing} onChange={e => setWriting(e.target.value)} />
       </label>
       <div className="row">
-        <button className="btn call"><span className="ur">استاد کو بلائیں</span><small>Call the teacher</small></button>
-        {canCamera() && <button type="button" className="btn" aria-pressed={hands} onClick={() => setHands(!hands)}><Icon name="camera" /><span className="ur">ہاتھ سے بتائیں</span><small>Use your hands</small></button>}
-        <button type="button" className="btn" onClick={() => { setWriting(null); setHands(false); }}><span className="ur">بند کریں</span><small>Close</small></button>
+        <button className="btn call"><T en="Call the teacher" ur="استاد کو بلائیں" /></button>
+        {canCamera() && <button type="button" className="btn" aria-pressed={hands} onClick={() => setHands(!hands)}><Icon name="camera" /><T en="Use your hands" ur="ہاتھ سے بتائیں" /></button>}
+        <button type="button" className="btn" onClick={() => { setWriting(null); setHands(false); }}><T en="Close" ur="بند کریں" /></button>
       </div>
       {hands && <Suspense><HandCamera add={x => setWriting(w => addSentence(w ?? "", x))} /></Suspense>}
     </form>
@@ -112,6 +115,16 @@ export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React
       })}
     </p>
   );
+  // The student moves on when they are ready, and can come back from the question to the explanation.
+  const go = (to: Turn) => () => send({ t: "turn", to });
+  const turn = s.turn && (
+    <div className="turn">
+      {s.turn.again && <button className="btn" onClick={go("again")}><Icon name="again" /><T en="See the explanation again" ur="وضاحت دوبارہ دیکھیں" /></button>}
+      {s.turn.back && <button className="btn" onClick={go("back")}><Icon name="back" /><T en="Picture before" ur="پچھلی تصویر" /></button>}
+      {s.turn.next && <button className={s.turn.go ? "btn" : "btn primary"} onClick={go("next")}><T en="Next picture" ur="اگلی تصویر" /><Icon name="next" /></button>}
+      {s.turn.go && <button className="btn primary" onClick={go("go")}>{s.turn.go === "ready" ? <T en="I'm ready for the question" ur="میں سوال کے لیے تیار ہوں" /> : <T en="Back to the question" ur="سوال پر واپس" />}</button>}
+    </div>
+  );
   const lesson = s.view === "teacher_coming" ? <Notice icon="hand" ur="استاد آ رہے ہیں" en="The teacher is coming" />
     : s.view === "done" ? <Notice icon="tick" good ur="ٹھیک جواب" en="Right. Back to the lesson." />
     : s.view === "question" && s.question ? <QuestionView key={s.question.id} s={s} answer={choice => send({ t: "answer", questionId: s.question!.id, choice })} />
@@ -126,37 +139,44 @@ export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React
             : s.showLabels && <FitWords key={s.stepId} text={s.said ?? ""} />}
         </div>
         {sentence}
+        {s.tell && s.showLabels && <p {...written(s.tell, "tell")}>{s.tell}</p>}
       </>;
 
+  const how = HOW[s.explain?.way ?? "simple_words"];
   return (
-    <div className={reading ? "board reading" : "board"}>
-      <header className="top">
-        {s.explain || s.view === "words" ? ( // which kind of explanation is playing, and which picture of it
-          <p className="how"><Icon name="again" /><span className="ur">{HOW[s.explain?.way ?? "simple_words"][0]}</span><small>{HOW[s.explain?.way ?? "simple_words"][1]}{s.explain && s.explain.of > 1 && `, ${s.explain.n} of ${s.explain.of}`}</small></p>
-        ) : s.nav?.n ? ( // the student may look back at any step the class was shown
-          <nav>
-            <button className="btn" aria-label="Back" disabled={!live || s.nav.n <= 1} onClick={() => go(-1)}><Icon name="back" /></button>
-            <Steps nav={s.nav} />
-            <button className="btn" aria-label="Next" disabled={!live || s.nav.n >= s.nav.of} onClick={() => go(1)}><Icon name="next" /></button>
-          </nav>
-        ) : null}
-        {s.showLabels && <b {...written(s.lesson?.title, "title")}>{s.lesson?.title}</b>}
-        {tools ?? (s.localNotesKey && !!s.nav?.of && <Notes key={s.localNotesKey} notesKey={s.localNotesKey} />)}
-      </header>
-      <main className="lesson">{askBox}{lesson}</main>
-      {reading && <TranscriptReader key={captions.run} lines={captions.lines} preview={captions.preview} status={captions.status} marked={marked} onMark={free ? setMarked : undefined} />}
-      <footer className="press">
-        <p key={hint} className={hint ? "ack nudge" : "ack"}><span className="ur">{ur}{s.view === "thinking" && !s.place && <i className="dots"> …</i>}</span><small>{en}</small></p>
-        {parts && s.view === "scene" && s.scene!.items.length > 1 && <button className="btn whole" aria-pressed={whole} disabled={!live} onClick={() => tap(ALL)}><span className="ur">پوری تصویر</span><small>Whole drawing</small></button>}
-        <button className={(ns.length || marked) && free ? "btn primary ready" : "btn primary"} disabled={!free || (!parts && !alone && !reading)} onPointerDown={press("again")} onClick={dontUnderstand}><Icon name="again" /><span><span className="ur">سمجھ نہیں آیا</span><small>I don't understand</small></span></button>
-        <button className="btn call" disabled={s.view === "blank" || s.view === "teacher_coming"} onPointerDown={press("wave")} onClick={() => setWriting(writing ?? "")}><Icon name="hand" /><span><span className="ur">میرا سوال ہے</span><small>I have a question</small></span></button>
-      </footer>
+    <div className={reading ? "board reading" : "board"} {...place()}>
+      <main className="lesson">
+        <header className="top">
+          {s.explain || s.view === "words" ? ( // which kind of explanation is playing, and which picture of it
+            <p className="how"><Icon name="again" /><T en={how[1]} ur={how[0]} />{s.explain && s.explain.of > 1 && <b dir="ltr">{s.explain.n} / {s.explain.of}</b>}</p>
+          ) : s.nav?.n ? ( // the student may look back at any step the class was shown
+            <nav>
+              <button className="btn look" aria-label={t("Back", "پچھلا")} disabled={!live || s.nav.n <= 1} onClick={() => look(-1)}><Icon name="back" /></button>
+              <Steps nav={s.nav} />
+              <button className="btn look" aria-label={t("Next", "اگلا")} disabled={!live || s.nav.n >= s.nav.of} onClick={() => look(1)}><Icon name="next" /></button>
+            </nav>
+          ) : null}
+          {s.showLabels && <b {...written(s.lesson?.title, "title")}>{s.lesson?.title}</b>}
+          {tools ?? (s.localNotesKey && !!s.nav?.of && <Notes key={s.localNotesKey} notesKey={s.localNotesKey} />)}
+        </header>
+        {askBox}{lesson}{turn}
+      </main>
+      {/* The peacock side: what the teacher says, and under it the two buttons that never change place */}
+      <aside className="side">
+        {reading && <TranscriptReader key={captions.run} lines={captions.lines} preview={captions.preview} status={captions.status} marked={marked} onMark={free ? setMarked : undefined} />}
+        <div className="press">
+          <p key={hint} className={hint ? "ack nudge" : "ack"}><T en={en} ur={ur} />{s.view === "thinking" && !s.place && <i className="dots"> …</i>}</p>
+          {parts && s.view === "scene" && s.scene!.items.length > 1 && <button className="btn whole" aria-pressed={whole} disabled={!live} onClick={() => tap(ALL)}><span><T en="Whole drawing" ur="پوری تصویر" /></span></button>}
+          <button className={(ns.length || marked) && free ? "btn primary help ready" : "btn primary help"} disabled={!free || (!parts && !alone && !reading)} onPointerDown={press("again")} onClick={dontUnderstand}><Icon name="again" /><span><T en="I don't understand" ur="سمجھ نہیں آیا" /></span></button>
+          <button className="btn call help" disabled={s.view === "blank" || s.view === "teacher_coming"} onPointerDown={press("wave")} onClick={() => setWriting(writing ?? "")}><Icon name="hand" /><span><T en="I have a question" ur="میرا سوال ہے" /></span></button>
+        </div>
+      </aside>
     </div>
   );
 }
 
 function Notice({ icon, good, ur, en }: { icon: "hand" | "tick" | "book" | "picture"; good?: boolean; ur: string; en: string }) {
-  return <div className={good ? "notice good" : icon === "hand" ? "notice coming" : "notice"}><Icon name={icon} /><p className="ur">{ur}</p><small>{en}</small></div>;
+  return <div className={good ? "notice good" : icon === "hand" ? "notice coming" : "notice"}><Icon name={icon} /><p><T en={en} ur={ur} /></p></div>;
 }
 
 // A question in words, with three answers in words.
@@ -169,7 +189,7 @@ function Quiz({ quiz, answer }: { quiz: NonNullable<BoardState["quiz"]>; answer:
 // One mark for each step the class was shown. A long lesson gets the numbers alone.
 function Steps({ nav }: { nav: BoardState["nav"] }) {
   if (!nav?.n) return <span />;
-  if (nav.of > 7) return <b className="count">{nav.n} <small>of</small> {nav.of}</b>;
+  if (nav.of > 7) return <b className="count">{nav.n} / {nav.of}</b>;
   return (
     <ol className="steps" aria-label={`Step ${nav.n} of ${nav.of}`}>
       {Array.from({ length: nav.of }, (_, i) => <li key={i} className={i + 1 === nav.n ? "now" : ""}>{i + 1}</li>)}
@@ -187,9 +207,8 @@ function Notes({ notesKey }: { notesKey: string }) {
     catch { setFailed(true); }
     finally { setBusy(false); }
   };
-  const label = failed ? "Try downloading again" : busy ? "Preparing notes" : "Download class notes";
-  return <button className="btn" title={label} aria-label={label} disabled={busy} aria-busy={busy} onPointerDown={press("drop")} onClick={get}>
-    <Icon name="download" /><span className="ur" lang="ur" dir="rtl">{failed ? "دوبارہ کوشش کریں" : busy ? "تیاری جاری ہے" : "نوٹس ڈاؤن لوڈ کریں"}</span>
+  return <button className="btn take" disabled={busy} aria-busy={busy} onPointerDown={press("drop")} onClick={get}>
+    <Icon name="download" />{failed ? <T en="Try again" ur="دوبارہ کوشش کریں" /> : busy ? <T en="Preparing" ur="تیاری جاری ہے" /> : <T en="Notes" ur="نوٹس" />}
   </button>;
 }
 
@@ -204,7 +223,7 @@ function QuestionView({ s, answer }: { s: BoardState; answer: (choice: string) =
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className={q.kind === "gap" ? "question" : "question order"}>
-      <p className="ask"><span className="ur">{ASK[q.kind][0]}</span><small>{ASK[q.kind][1]}</small></p>
+      <p className="ask"><T en={ASK[q.kind][1]} ur={ASK[q.kind][0]} /></p>
       <div className="boardScene"><SceneView scene={q.scene} fit={q.scene} hide={q.hide} showLabels={s.showLabels} numbers={false} /></div>
       <div className="options">
         {q.options.map(o => (

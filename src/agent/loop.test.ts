@@ -261,3 +261,18 @@ test("18. several parts chosen: the AI is told all of them, all light up, each g
   expect(shown[1]).toMatchObject({ way: "everyday_example", frames: [{ highlight: "vapour" }, { highlight: "sun+vapour+sea" }] });
   expect(m2.outcome).toBe("fixed_first");
 });
+
+test("the AI's words go with the pictures when they pass the checks, and are left out when they do not: the pictures still show", async () => {
+  const shown: Fix[] = [], showFix = async (f: Fix) => { shown.push(f); };
+  const good = "گرم پانی بھاپ بن کر اوپر جاتا ہے۔";
+  const a = await moment([probe, fix("replay_slower", { text: good })], { showFix }).run;
+  expect(shown[0].text).toBe(good);
+  expect(a.moment.log.find(l => l.action === "in_words")?.result).toBe(good);
+  expect(a.lesson.steps[1].savedFixes.vapour.fix.text).toBe(good);
+  for (const text of ["The water becomes vapour.", "پانی ".repeat(100), cleanLesson("water-cycle").steps[1].said]) { // another language, too long, the same sentence again
+    const b = await moment([probe, fix("replay_slower", { text })], { showFix }).run;
+    expect(shown.at(-1)!.text).toBeUndefined();
+    expect(b.moment.outcome).toBe("fixed_first");
+    expect(b.moment.log.map(l => l.action)).toContain("words_left_out");
+  }
+});

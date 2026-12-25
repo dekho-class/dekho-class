@@ -6,6 +6,7 @@ import "./style.css";
 import { Board } from "./board/Board";
 import { Impact } from "./impact/Impact";
 import { Icon } from "./shared/Icon";
+import { T } from "./shared/lang";
 import { StudentApp } from "./student/Student";
 import { TeacherApp } from "./teacher/App";
 import { Brand } from "./teacher/Home";
@@ -21,11 +22,11 @@ function Stage() {
 // The first page: who are you?
 function Home() {
   return (
-    <main className="center front">
+    <main className="center peacock front">
       <Brand />
-      <h1><span className="ur">آپ کون ہیں؟</span><small>Who are you?</small></h1>
-      <a href="/teacher"><Icon name="people" /><span className="ur">استاد</span><b>Teacher</b></a>
-      <a href="/student"><Icon name="book" /><span className="ur">طالب علم</span><b>Student</b></a>
+      <h1><T both en="Who are you?" ur="آپ کون ہیں؟" /></h1>
+      <a className="btn primary" href="/teacher"><Icon name="people" /><T both en="Teacher" ur="استاد" /></a>
+      <a className="btn primary" href="/student"><Icon name="book" /><T both en="Student" ur="طالب علم" /></a>
     </main>
   );
 }

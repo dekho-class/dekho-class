@@ -3,10 +3,12 @@
 //   npm run real                                         the model named in .env
 //   npm run real -- claude-haiku-5-5 claude-sonnet-5-6   one run per model, to compare them
 //   npm run real -- cap=3                                stop before 3 US dollars (default 1.50 for each model)
+//   npm run real -- words                                only the agent for words, for less than 1 cent
 // The report is also saved in server/.cache/real-check.txt. The key is never printed.
 import type { Content } from "@google/genai";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { runMoment } from "../src/agent/loop.ts";
+import { runText } from "../src/agent/textAgent.ts";
 import { PICTURES } from "../src/drawing/pictures.ts";
 import { checkScene } from "../src/drawing/rules.ts";
 import type { Question } from "../src/shared/checks.ts";
@@ -26,7 +28,8 @@ const PRICE: Record<string, [number, number]> = {
 
 const args = process.argv.slice(2);
 const cap = Number(args.find(a => a.startsWith("cap="))?.slice(4) ?? 1.5);
-const models = args.filter(a => !a.startsWith("cap="));
+const wordsOnly = args.includes("words");
+const models = args.filter(a => !a.startsWith("cap=") && a !== "words");
 
 const report: string[] = [];
 const say = (line = "") => { console.log(line); report.push(line); };
@@ -47,14 +50,14 @@ const SENTENCES: { said: string; english: string; want: string[] | null; after?:
   { said: "مچھلی دریا میں رہتی ہے", english: "The fish lives in the river", want: ["fish", "river"] },
   { said: "مقناطیس لوہے کو کھینچتا ہے", english: "A magnet pulls iron", want: ["magnet", "iron_bolt"] },
   { said: "شہد کی مکھی پھول پر بیٹھتی ہے", english: "The bee sits on the flower", want: ["bee", "flower"] },
-  { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (the library has no elephant: a new picture is made)", want: null },
+  { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (the elephant is in the library since Friday night)", want: ["elephant"] },
   { said: "سورج سمندر کے پانی کو گرم کرتا ہے پھر بادل سے بارش گرتی ہے", english: "Speech with no full stop, two sentences: it must draw the first (sun, sea) and leave the rain for the next drawing", want: ["sun", "sea"] },
   { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (the library has no chlorophyll: a new picture is made, or it draws the rest and says so)", want: ["leaf", "sun"], make: true },
   { said: "یہ عمل بار بار ہوتا رہتا ہے", english: "This goes on again and again (nothing to draw: it must be kept as text)", want: null, kind: "text" },
   { said: "سب بچے اپنی کتابیں کھولیں", english: "All children, open your books (classroom talk: it must be left out)", want: null, kind: "skip" },
 ];
 
-// The newest parts, in a report of their own: a lesson in English, and simpler words for a sentence with no drawing.
+// The newest parts, in a report of their own: a lesson in English, and the agent for words.
 // Nothing here is marked right or wrong by code, except the pictures: a person reads it.
 const ENGLISH: { said: string; want: string[] | "text" | "skip" }[] = [
   { said: "The sun heats the water of the sea", want: ["sun", "sea"] },
@@ -62,11 +65,13 @@ const ENGLISH: { said: string; want: string[] | "text" | "skip" }[] = [
   { said: "This happens again and again", want: "text" },
   { said: "Everyone open your books please", want: "skip" },
 ];
-const UNCLEAR: { said: string; before: string[] }[] = [
-  { said: "یہ عمل بار بار ہوتا رہتا ہے", before: ["بادل سے پہاڑ پر بارش برستی ہے", "بارش کا پانی دریا سے ہو کر واپس سمندر میں جاتا ہے"] },
-  { said: "حرارت بڑھنے سے عملِ تبخیر تیز ہو جاتا ہے", before: ["سورج سمندر کے پانی کو گرم کرتا ہے"] },
-  { said: "پودے اپنی خوراک خود تیار کرتے ہیں", before: [] },
-  { said: "Water does not disappear when it evaporates", before: ["The sun heats the water of the sea"] },
+// right: does the student pick the right answer, one for each question. The end that is planned follows from it.
+const UNCLEAR: { about: string; sentence?: string; before: string[]; right: boolean[] }[] = [
+  { about: "یہ عمل بار بار ہوتا رہتا ہے", before: ["بادل سے پہاڑ پر بارش برستی ہے", "بارش کا پانی دریا سے ہو کر واپس سمندر میں جاتا ہے"], right: [true] },
+  { about: "عملِ تبخیر", sentence: "حرارت بڑھنے سے عملِ تبخیر تیز ہو جاتا ہے", before: ["سورج سمندر کے پانی کو گرم کرتا ہے"], right: [false, true] },
+  { about: "پانی 100 ڈگری سے پہلے نہیں ابلتا", before: ["آج ہم پانی کو گرم کریں گے"], right: [true] },
+  { about: "پودے اپنی خوراک خود تیار کرتے ہیں", before: [], right: [false, false] },
+  { about: "Water does not disappear when it evaporates", before: ["The sun heats the water of the sea"], right: [false, true] },
 ];
 
 // A student who follows a plan. shown = explanations seen so far: 0 while the agent is still checking the step before.
@@ -105,9 +110,10 @@ async function run(model: string | undefined) {
   await warmUp();
   say(`Ready after ${secs(Date.now() - began)}.`);
 
+  const withPicture: number[] = []; // times of the sentences that also made a new picture
+  if (!wordsOnly) {
   say(`\nDRAWING: ${SENTENCES.length} sentences. One AI call each, limit ${secs(LIMITS.callMs)}. A new picture is one more call, to ${pictureModel()}, and its time is in the sentence's time.`);
   const scenes: (Scene | null)[] = [];
-  const withPicture: number[] = []; // times of the sentences that also made a new picture
   rmSync(process.env.DEKHO_PICTURES_FILE!, { force: true });
   let asWanted = 0;
   for (const [n, s] of SENTENCES.entries()) {
@@ -178,14 +184,27 @@ async function run(model: string | undefined) {
       say(` ${secs(times.at(-1)!)}  ${s.said}  =>  ${got}   ${ok ? "as wanted" : `NOT as wanted: ${s.want}`}`);
     } catch (e) { say(` FAILED: ${s.said}: ${e instanceof Error ? e.message : e}`); }
   }
-  say(`\nSIMPLER WORDS: ${UNCLEAR.length} sentences. Read each one: is it simpler, and does it say the same thing with nothing added?`);
-  for (const s of UNCLEAR) {
-    guard();
-    try {
-      const a = await call(() => explain(s.said, s.before));
-      say(` ${secs(times.at(-1)!)}  ${s.said}\n        =>  ${a.simple}\n        pictures: ${a.scene?.items.map(i => `${i.pic} "${i.label}"`).join(", ") ?? "none"}`);
-    } catch (e) { say(` FAILED: ${s.said}: ${e instanceof Error ? e.message : e}`); }
   }
+
+  say(`\nAGENT FOR WORDS: ${UNCLEAR.length} moments. Read each one: is it easier, true, and does it still say what the teacher said?`);
+  let wordsAsPlanned = 0;
+  for (const u of UNCLEAR) {
+    guard();
+    say(` "${u.about}"`);
+    const first = times.length, answers = [...u.right], want = u.right.at(-1) ? (u.right.length === 1 ? "fixed_first" : "fixed_second") : "teacher";
+    let options: string[] = []; // the right answer is not told to the student, so the log line of the question is read for it
+    const { outcome, reason } = await runText({
+      about: u.about, sentence: u.sentence, before: u.before, level: "Class 4", modelName: name,
+      model: req => call(() => explain(req.history as Content[], req.allowed)),
+      show: async () => {},
+      askStudent: async (_, all) => (answers.shift() ? options[0] : all.find(o => o !== options[0])!),
+      onLog: l => { if (l.action === "ask_question") options = /\((.*)\)$/s.exec(l.result)![1].split(" / "); say(`    ${l.who.padEnd(7)} ${l.action}: ${l.why ? `"${l.why}" ` : ""}${l.result}`); },
+    });
+    const mine = times.slice(first);
+    if (outcome === want) wordsAsPlanned++;
+    say(`    => ${outcome}${outcome === want ? "" : `, NOT the planned ${want}: ${reason}`}. ${mine.length} AI calls, slowest ${secs(Math.max(0, ...mine))}.`);
+  }
+  say(` ${wordsAsPlanned} of ${UNCLEAR.length} ended as planned.`);
 
   say(`\nTOTAL for ${name}: ${times.length + withPicture.length} live AI calls, ${failed} failed or too slow. Slowest with no new picture: ${secs(Math.max(0, ...times))} (limit ${secs(LIMITS.callMs)}).`);
   if (withPicture.length) say(` ${withPicture.length} sentences also made a new picture, one more call each: ${withPicture.map(secs).join(", ")} for the drawing and the picture together.`);
@@ -202,5 +221,6 @@ if (!hasKey()) {
   }
 }
 mkdirSync("server/.cache", { recursive: true });
-writeFileSync("server/.cache/real-check.txt", report.join("\n") + "\n");
-console.log("\nSaved in server/.cache/real-check.txt");
+const file = `server/.cache/real-check${wordsOnly ? "-words" : ""}.txt`;
+writeFileSync(file, report.join("\n") + "\n");
+console.log(`\nSaved in ${file}`);

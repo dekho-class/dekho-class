@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { T, t } from "../shared/lang";
 import { TranscriptReader } from "../shared/TranscriptReader";
 import { clearTranscript, getState } from "./controller";
 import { saveNotes } from "./notes";
@@ -16,7 +17,7 @@ export function LiveTranscript({ listening, warning, compact }: { listening: boo
   });
   return <>
     <TranscriptReader key={log.lectureId} teacher lines={lines} preview={log.preview} status={listening ? warning ? "gap" : "listening" : "paused"} save={save} />
-    {log.status === "failed" && <p className="bad" role="alert">Your words could not be saved on this laptop. <button className="link" onClick={transcript.retry}>Try again</button></p>}
-    {!listening && lines.length > 0 && <button type="button" className="link" onClick={() => { if (confirm("Clear your words of this lesson? Its drawings and notes stay.")) clearTranscript(); }}>Clear</button>}
+    {log.status === "failed" && <p className="bad" role="alert"><T en="Your words could not be saved on this laptop." ur="آپ کے الفاظ محفوظ نہیں ہو سکے۔" /> <button className="link" onClick={transcript.retry}><T en="Try again" ur="دوبارہ کوشش کریں" /></button></p>}
+    {!listening && lines.length > 0 && <button type="button" className="link" onClick={() => { if (confirm(t("Clear your words of this lesson? Its drawings and notes stay.", "اس سبق کے الفاظ صاف کر دیں؟ تصویریں اور نوٹس رہیں گے۔"))) clearTranscript(); }}><T en="Clear" ur="صاف کریں" /></button>}
   </>;
 }

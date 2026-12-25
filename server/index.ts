@@ -5,17 +5,21 @@ import { z } from "zod";
 import { Scene, Way } from "../src/shared/contract.ts";
 import { STUDENT_PORT } from "../src/shared/classroom.ts";
 import { accountRoutes, isTeacher } from "./account.ts";
+import { dropOld, repeats } from "../src/drawing/rules.ts";
+import { askOutline } from "../src/teacher/notesSnapshot.ts";
 import { createClassroom } from "./classroom.ts";
 import { createSchool } from "./school.ts";
 import { draw, explain, warmUp } from "./draw.ts";
 import { agentTurn, callsToday, hasKey, modelName, pictureModel } from "./model.ts";
+import { outline, OutlineRequest } from "./outline.ts";
 import { remake } from "./picture.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with the fake model */ }
 
 const app = express();          // the teacher's app, on this laptop only
 const students = express();     // what other devices can open: the student page and nothing else
-const school = createSchool();
+const school = createSchool(undefined, hasKey() ? lesson => outline(OutlineRequest.parse(askOutline(lesson))) : undefined);
+school.addSample();
 const classroom = createClassroom(isTeacher, school.pupilOf);
 app.use("/api/school", school.teacherRoutes(isTeacher));
 for (const a of [app, students]) a.use("/api/student", school.studentRoutes(classroom.live)); // a second tab on this laptop, or another device
@@ -34,16 +38,30 @@ const DrawRequest = z.object({ sentence: z.string().trim().min(1).max(2000, "Tha
 app.post("/api/draw", async (req, res) => {
   try {
     const { sentence, previous, useCache } = DrawRequest.parse(req.body);
-    res.json(await draw(sentence, previous, useCache));
+    const a = await draw(sentence, previous, useCache);
+    const said = a.first ?? sentence;
+    if (a.scene && repeats(said, a.scene, previous)) return void res.json({ ...a, canDraw: false, scene: undefined, missing: undefined });
+    res.json(a.scene ? { ...a, scene: dropOld(said, a.scene, previous) } : a);
   } catch (e) { fail(res, e); }
 });
 
-// A sentence with no drawing, in simpler words. One AI call, for the student who asked.
-const ExplainRequest = z.object({ sentence: z.string().trim().min(1).max(2000), before: z.array(z.string().max(2000)).max(3) });
+// One turn of the agent for words. As with the agent for drawings, the browser runs the loop and sends the whole history.
+const ExplainRequest = z.object({
+  history: z.array(z.unknown()).min(1),
+  allowed: z.array(z.enum(["explain_simpler", "explain_with_example", "explain_in_steps", "ask_question", "call_teacher"])).min(1),
+});
 app.post("/api/explain", async (req, res) => {
   try {
-    const { sentence, before } = ExplainRequest.parse(req.body);
-    res.json(await explain(sentence, before));
+    const { history, allowed } = ExplainRequest.parse(req.body);
+    res.json({ content: await explain(history as Content[], allowed) });
+  } catch (e) { fail(res, e); }
+});
+
+// The title, summary, key words and headings for notes that are downloaded while the lesson is still on. One AI call.
+// An ended lesson gets them from server/school.ts.
+app.post("/api/outline", async (req, res) => {
+  try {
+    res.json(await outline(OutlineRequest.parse(req.body)));
   } catch (e) { fail(res, e); }
 });
 
