@@ -95,7 +95,19 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - Then the same photos were played as the webcam in Chrome, in three whole runs of the page: three signs added, tried, copied to another class, and used by a student in a lesson. In "Try them", 65 of 72 hands of other people were read right, 5 were not sure and 2 were wrong. 48 hands that were no sign gave nothing. All 9 signs in the question box wrote the right words.
 - One run before those three found a mistake: a sign made with ✌️ was read as the ready-made ✌️. It is corrected: that shape now has the class's meaning in that class.
 - A class with no signs of its own sees the question box as before, with the seven shapes.
-- These are clear photos on a plain wall. A dark room, a hand turned away or a busy background will be worse, and nobody has measured by how much.
+- Three hundred of these photos again, made worse on purpose (five signs, each from three people):
+
+  | The hand is | Right | Not sure | Wrong | No hand found |
+  | --- | --- | --- | --- | --- |
+  | near and in good light | 95% | 4% | 0.6% | 0% |
+  | turned by 25 degrees | 92% | 3% | 0.4% | 4% |
+  | turned by 45 degrees | 83% | 13% | 0.3% | 4% |
+  | at half the size | 67% | 11% | 1.1% | 21% |
+  | in a dark picture | 57% | 8% | 0.7% | 34% |
+  | dim, with heavy camera noise | 3% | 1% | 0% | 96% |
+
+  So light and distance decide. When it fails it says nothing: it seldom writes the wrong words. The page now asks for more light and a closer hand when it finds none for 5 seconds.
+- These are photos on a plain wall. A busy background has not been measured.
 
 **A fresh copy from GitHub on 25 December 2026**, on the same laptop, with no key and an empty browser storage: it installed, passed the tests and started. A downloaded lesson opened in it, and its saved explanation came first with no AI. A lesson with a picture made by the AI kept that picture. A file that is not a lesson was refused with a clear message.
 

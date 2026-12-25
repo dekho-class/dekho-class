@@ -191,6 +191,8 @@ Every class has a few signs of its own. The teacher adds them once, and a studen
 6. Start a lesson of that class and open `/student` in another tab of the same laptop. After the teacher lets the student in: "I have a question", "Use your hands". The class's signs stand first, then the seven shapes. Hold a sign for a second and its words are written in the box.
 7. Another class can take the signs over with one press ("Copy the signs of Class 4").
 
+Good light and a near hand decide: the hand should fill about half the height of the picture, with the palm to the camera and no bright window behind.
+
 Limits: one hand, held still. No movement and no two hands. At most 12 signs in a class. Signs that differ only in where the thumb touches are easily mixed up. A sign made with one of the seven shapes, such as ✌️, takes its place in that class. The camera works on the teacher's laptop only, as above. Only 21 points on the hand are kept, as numbers, in `server/.data/school.json`: never a picture.
 
 The seven shapes are common gestures that Google's recogniser knows, with sentences we chose. Neither they nor the class's own signs are Pakistan Sign Language, and this is not sign language translation.

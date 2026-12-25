@@ -46,17 +46,20 @@ export default function Signs({ school }: { school: School }) {
   </>;
 }
 
-// The camera, as a mirror, with the dots on the hand.
-function Mirror({ frame, children }: { frame: (f: Frame) => void; children?: React.ReactNode }) {
+// The camera, as a mirror, with the dots on the hand. When it finds no hand for some seconds it says what helps: in a
+// test with photos, a hand far away or in the dark was the usual reason. quiet: no hand is needed any more.
+const NO_HAND_MS = 5000;
+function Mirror({ frame, quiet, children }: { frame: (f: Frame) => void; quiet?: boolean; children?: React.ReactNode }) {
   const video = useRef<HTMLVideoElement>(null), on = useRef(frame);
   on.current = frame;
   const [look, setLook] = useState<number[]>([]);
   const [wait, setWait] = useState<{ failed?: string } | null>({});
-  useEffect(() => watchHand(video.current!, { ready: () => setWait(null), failed: failed => setWait({ failed }), frame: f => { setLook(mirrored(f.dots)); on.current(f); } }), []);
+  const handAt = useRef(0), [lost, setLost] = useState(false);
+  useEffect(() => watchHand(video.current!, { ready: () => setWait(null), failed: failed => setWait({ failed }), frame: f => { if (f.hand || !handAt.current) handAt.current = f.ms; setLost(f.ms - handAt.current > NO_HAND_MS); setLook(mirrored(f.dots)); on.current(f); } }), []);
   return (
     <div className="mirror">
       <video ref={video} muted playsInline /><HandDots look={look} />
-      {wait ? <p className="over">{wait.failed ? <T en={`The camera did not start (${wait.failed}). Allow the camera for this page and try again.`} ur="کیمرا نہیں کھلا۔ اس صفحے کو کیمرے کی اجازت دیں اور دوبارہ کوشش کریں۔" /> : <T en="Starting the camera…" ur="کیمرا کھل رہا ہے" />}</p> : children}
+      {wait ? <p className="over">{wait.failed ? <T en={`The camera did not start (${wait.failed}). Allow the camera for this page and try again.`} ur="کیمرا نہیں کھلا۔ اس صفحے کو کیمرے کی اجازت دیں اور دوبارہ کوشش کریں۔" /> : <T en="Starting the camera…" ur="کیمرا کھل رہا ہے" />}</p> : <>{children}{lost && !quiet && <p className="over"><T en="No hand seen. Come closer, into the light." ur="ہاتھ نظر نہیں آ رہا۔ قریب آئیں، روشنی میں۔" /></p>}</>}
     </div>
   );
 }
@@ -104,7 +107,7 @@ function AddSign({ level, mine, close }: { level: string; mine: Sign[]; close: (
         <div className="row"><button className="btn primary" disabled={!means.trim() || mine.some(m => m.means === means.trim())}><T en="Show the sign" ur="اشارہ دکھائیں" /></button></div>
       </> : <>
         <h2 className="meaning"><span {...written(means)}>{means}</span></h2>
-        <Mirror key={round} frame={frame}>
+        <Mirror key={round} frame={frame} quiet={done}>
           <ol className="takes" aria-hidden="true">{[0, 1, 2, 3].map(i => <li key={i} className={at > i ? "ok" : at === i ? "now" : ""} style={{ "--held": at === i ? r?.held ?? 0 : 0 } as React.CSSProperties}>{at > i || i === TAKES ? <Icon name="tick" /> : i + 1}</li>)}</ol>
         </Mirror>
         <p className={done ? "tell-sign ok" : p ? "tell-sign no" : "tell-sign"} role="status"><T en={en} ur={ur} /></p>
