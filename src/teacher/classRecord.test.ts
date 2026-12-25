@@ -23,3 +23,7 @@ test("a long stretch with no drawing becomes short paragraphs, and nothing is lo
   expect(all).toHaveLength(3);
   expect(all.map(x => "text" in x ? x.text : "").join(" ").match(/\d+/g)).toHaveLength(12);
 });
+
+test("English sentences end with a full stop of their own", () => {
+  expect(passages([{ said: "Water is warm" }, { said: "پانی گرم ہے" }])).toEqual([{ text: "Water is warm. پانی گرم ہے۔" }]);
+});

@@ -69,8 +69,12 @@ The status column says what has been reported to this plan. If one of us has alr
 | 19 | "I have a question" with the student's own words | **Works** on the board, also in the middle of a real AI moment, and at a phone's screen size | Try it on a real phone with an Urdu keyboard |
 | 20 | The new look: colours, start page, "Demo" and "Separate screens" | **On `main` since Friday morning, and it works with a real Claude key.** Every screen was opened and every button pressed by a script in Chrome, at 10 sizes of the demo screen, 8 of the board and 6 of a phone. Corrected: the top row was too wide for many screens, and the agent's log was below the edge | A person looks at every screen on the laptop and the projector we present with. Never merge `ui-redesign`: we rejected it |
 | 21 | Live captions: the teacher's words on the student's board while she speaks, before any drawing | **Built, not proven**: run with made-up speech in Chrome, on `/stage` and a phone-sized page | Speak to it with a real voice, once with the real key |
+| 22 | Notes hold everything the class was taught, in order, also in a long talk | **Works in a test**: 40 of 40 spoken sentences, with made-up speech. Before Friday night it was 16 of 40 | Talk for five minutes with a real voice, download the notes and read them |
+| 23 | "My lessons" and "New lesson" | **Works** in Chrome on one laptop | One of us uses it once |
+| 24 | English beside Urdu | **Built, not proven**: the real AI and a real voice have not been tried | `npm run real`, then teach three English sentences by voice |
+| 25 | Simpler words for a sentence with no drawing | **Built, not proven**: a stand-in for the AI | `npm run real`, and a person reads the four answers |
 
-All 79 automatic tests on `main` pass. They do not prove that the demo works in the room.
+All 86 automatic tests pass. They do not prove that the demo works in the room.
 
 **Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. The two buttons are always the main input.
 

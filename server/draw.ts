@@ -2,7 +2,9 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { PICTURES } from "../src/drawing/pictures.ts";
+import { checkScene } from "../src/drawing/rules.ts";
 import { Arrow, Item, Move, type Scene } from "../src/shared/contract.ts";
+import { isUrdu } from "../src/shared/script.ts";
 import { askJson } from "./model.ts";
 import { goodName, keptPicture, keptPictures, makePicture } from "./picture.ts";
 
@@ -41,6 +43,12 @@ Return JSON only, matching the schema.
 - caption is first as a clean subtitle, in the same language and script: take out repeated
   words, false starts and filler sounds. Change nothing else and add nothing. If the sentence is
   already clean, return it unchanged.`;
+
+// Added for an English sentence only, so the prompt for Urdu stays exactly the one that was tested.
+const IN_ENGLISH = `
+- This sentence is in English, and so is the lesson. What is said above about Urdu holds for English here: first,
+  caption and labels are in English, and the urdu field of a new picture holds its English word.`;
+const forLanguage = (prompt: string, sentence: string) => (isUrdu(sentence) ? prompt : prompt + IN_ENGLISH);
 
 // The AI never chooses coordinates. It picks a picture name and a grid square.
 const Part = Item.omit({ src: true }); // the picture itself is never the drawing model's to give
@@ -90,7 +98,7 @@ export async function draw(sentence: string, previous: Scene | null, useCache: b
   if (hit) return { ...hit, scene: hit.scene && { ...hit.scene, items: hit.scene.items.map(x => (x.src ? { ...x, src: keptPicture(x.pic) ?? x.src } : x)) }, fromCache: true };
 
   // The pictures made earlier on this laptop are offered like library pictures.
-  const text = await askJson(DRAW_PROMPT, JSON.stringify({ sentence, previousScene: bare, pictures: [...pictures, ...keptPictures()] }), Asked);
+  const text = await askJson(forLanguage(DRAW_PROMPT, sentence), JSON.stringify({ sentence, previousScene: bare, pictures: [...pictures, ...keptPictures()] }), Asked);
   const got = Got.parse(JSON.parse(text));
 
   // A part whose picture is not in the library gets the kept picture of that name, or a new one is made now.
@@ -124,4 +132,25 @@ export async function draw(sentence: string, previous: Scene | null, useCache: b
   mkdirSync("server/.cache", { recursive: true });
   writeFileSync(FILE, JSON.stringify({ ...cache, [key]: answer }, null, 1));
   return { ...answer, fromCache: false };
+}
+
+// A student read a sentence that has no drawing and did not understand it. One AI call: the same thing in simpler
+// words, with a drawing when the library has the pictures. No new picture is made, because the student is waiting.
+export const EXPLAIN_PROMPT = `A deaf pupil in primary school read one sentence of a lesson and did not understand it.
+The sentence had no drawing. Return JSON only, matching the schema.
+
+- simple: say the same thing again for this pupil, in the language and script of the sentence. One or two short
+  sentences, 20 words at most, with everyday words. Keep the meaning, every number and every "not". Use only what the
+  sentence and the lines before it say. Add no fact and no example of your own.
+- items: draw what simple says with 2 to 4 pictures from the list, each only for the thing it means. When fewer than
+  2 pictures of the list fit, return no items. Never use a picture of a different thing.
+- Columns A-D go left to right, rows 1-3 go top to bottom. Sky things in row 1, ground and water in row 3. One part
+  per square. Labels are 1 to 3 words taken from simple. Use move only for real movement.`;
+const Simple = z.object({ simple: z.string(), items: z.array(Part.extend({ move: Move })).max(4) });
+export async function explain(sentence: string, before: string[]): Promise<{ simple: string; scene: Scene | null }> {
+  const text = await askJson(EXPLAIN_PROMPT, JSON.stringify({ sentence, linesBefore: before, pictures }), Simple);
+  const got = z.object({ simple: z.string().trim().min(1).max(300), items: z.array(Part).nullish() }).parse(JSON.parse(text));
+  const items = (got.items ?? []).filter(x => Object.hasOwn(PICTURES, x.pic));
+  const scene: Scene | null = items.length > 1 ? { items, arrows: [] } : null;
+  return { simple: got.simple, scene: scene && !checkScene(got.simple, scene).errors.length ? scene : null };
 }

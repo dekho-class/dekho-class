@@ -4,6 +4,7 @@ import { ALL, chosen } from "../shared/contract";
 import { press } from "../shared/buttons";
 import { Icon } from "../shared/Icon";
 import { HOW, type BoardState, type Msg } from "../shared/messages";
+import { written } from "../shared/script";
 import { SceneView } from "../drawing/SceneView";
 import { DemoWords } from "./DemoWords";
 import { PICTURES } from "../drawing/pictures";
@@ -84,7 +85,7 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
       <aside className="side">{side}<div className="press">{buttons}</div></aside>
     </div>
   );
-  const title = s.showLabels && <span className="ur title">{s.lesson?.title}</span>; // the name can give the topic away
+  const title = s.showLabels && <span {...written(s.lesson?.title, "title")}>{s.lesson?.title}</span>; // the name can give the topic away
   if (s.view === "question" && s.question) {
     const q = s.question;
     return screen(<header className="top"><Steps nav={s.nav} />{title}</header>,
@@ -93,6 +94,7 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
   }
 
   const live = s.view === "scene" && !s.explain;
+  const alone = !s.scene && s.showLabels && !!s.said?.trim(); // a sentence with no drawing: "I don't understand" means all of it
   const parts = !!s.scene; // the teacher's own picture or text has no parts to choose: only "I have a question" works there
   // What is chosen: one part, several, or the whole drawing. A tap on a part adds it, a second tap takes it out again.
   const lit = chosen(s.scene?.highlight);
@@ -103,7 +105,7 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
     : [`حصہ ${ns[0]} چن لیا`, `Part ${ns[0]} chosen`];
   const tap = (itemId: string) => send({ t: "tap", itemId });
   const dontUnderstand = () => {
-    if (!ns.length) return setHint(h => h + 1); // a part must be chosen first: the line beside the buttons shakes
+    if (!ns.length && !alone) return setHint(h => h + 1); // a part must be chosen first: the line beside the buttons shakes
     send({ t: "ask", meaning: "dont_understand", input: "button" });
   };
   // The sentence under the drawing can be tapped too. A word that is the name of a part chooses that part, and lights
@@ -113,15 +115,16 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
   const go = (dir: -1 | 1) => send({ t: "go", dir });
   // One line that always tells the student what to do now.
   const [ur, en] = s.place ? [`آپ کی باری کا نمبر: ${s.place}`, `Your place in the line: ${s.place}`]
-    : !parts ? ["", ""]
+    : !parts && !alone ? ["", ""]
     : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
     : s.explain ? ["دوبارہ غور سے دیکھیں", "Watch again carefully"]
+    : alone ? ["سمجھ نہ آئے تو بٹن دبائیں", "If it is not clear, press the button"]
     : ns.length ? [`${got}۔ اب بٹن دبائیں`, `${gotEn}. Now press a button`]
     : ["جو حصہ سمجھ نہ آئے، اسے چھوئیں", "Tap the part you did not understand"];
   return screen(
     <header className="top">
       {s.explain ? ( // which kind of explanation is playing, and which picture of it
-        <p className="how"><Icon name="again" /><span className="ur">{HOW[s.explain.way][0]}</span><small>{HOW[s.explain.way][1]}, {s.explain.n} of {s.explain.of}</small></p>
+        <p className="how"><Icon name="again" /><span className="ur">{HOW[s.explain.way][0]}</span><small>{HOW[s.explain.way][1]}{s.explain.of > 1 && `, ${s.explain.n} of ${s.explain.of}`}</small></p>
       ) : s.nav?.n ? ( // the student may look back at any step the class was shown
         <nav>
           <button className="look" aria-label="Back" disabled={!live || s.nav.n <= 1} onClick={() => go(-1)}>◀ <span className="ur">پچھلا</span><small>Back</small></button>
@@ -137,12 +140,12 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
         : s.image ? <img className="own" src={s.image} alt="" />
         : s.showLabels && (demo
           ? <DemoWords key={s.stepId} text={s.said ?? ""} />
-          : <p className="ur words">{s.said}</p>)}
+          : <p {...written(s.said, "words")}>{s.said}</p>)}
     </div>,
     s.showLabels && s.said && (s.scene || s.image) ? (
       <section className="told">
         {!s.explain && <h2><span className="ur">استاد کہہ رہے ہیں</span><small>Your teacher is saying</small></h2>}
-        <p className={live && parts ? "sub ur tap" : "sub ur"} lang="ur" onClick={live && parts ? () => tap(ALL) : undefined}>
+        <p {...written(s.said, live && parts ? "sub tap" : "sub")} onClick={live && parts ? () => tap(ALL) : undefined}>
           {pieces.map((w, i) => {
             const it = named.find(x => x.label === w);
             return it ? <span key={i} className={lit.includes(it.id) ? "word hl" : "word"} onClick={live ? e => { e.stopPropagation(); tap(it.id); } : undefined}>{w}</span> : w;
@@ -155,7 +158,7 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
         <span className="ur">{ur}{s.view === "thinking" && !s.place && <i className="dots"> …</i>}</span><small>{en}</small>
       </p>
       {parts && s.scene!.items.length > 1 && <button className="help all" aria-pressed={whole} disabled={!live} onClick={() => tap(ALL)}><span className="ur">پوری تصویر</span><small>Whole drawing</small></button>}
-      <button className={ns.length && live ? "help key ready" : "help key"} disabled={!live || !parts} onPointerDown={press("again")} onClick={dontUnderstand}><Icon name="again" /><span><span className="ur">سمجھ نہیں آیا</span><small>I don't understand</small></span></button>
+      <button className={ns.length && live ? "help key ready" : "help key"} disabled={!live || (!parts && !alone)} onPointerDown={press("again")} onClick={dontUnderstand}><Icon name="again" /><span><span className="ur">سمجھ نہیں آیا</span><small>I don't understand</small></span></button>
       {callTeacher}
     </>,
   );

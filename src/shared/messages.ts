@@ -15,7 +15,7 @@ export type BoardState = {
   nav?: { n: number; of: number };    // step n of the steps the class has been shown: the student may look back at them
   slow?: boolean;
   fitTo?: Scene;                      // size the drawing for this scene, so parts stay in place while it is built up
-  explain?: { way: Fix["way"]; n: number; of: number }; // an explanation is playing, picture n of `of`: watch, do not tap
+  explain?: { way: Fix["way"] | "simple_words"; n: number; of: number }; // an explanation is playing, picture n of `of`: watch, do not tap
   question?: Question;
   stepScenes?: Record<string, Scene>; // thumbnails for next/before questions
   showLabels: boolean;                // names under the pictures and the subtitle. Off during the impact test
@@ -23,7 +23,8 @@ export type BoardState = {
   ack?: "seen" | "not_sure";          // the board always answers a tap or sign
 };
 // The kinds of explanation, named on the board while one plays, and in the notes. Urdu, then English.
-export const HOW: Record<Fix["way"], [string, string]> = {
+export const HOW: Record<Fix["way"] | "simple_words", [string, string]> = {
+  simple_words: ["آسان الفاظ میں", "In simpler words"], // for a sentence that has no drawing
   replay_slower: ["دوبارہ، آہستہ آہستہ", "Again, slowly"],
   go_back_one_step: ["ایک قدم پیچھے سے", "From one step back"],
   smaller_steps: ["تھوڑا تھوڑا کر کے", "Bit by bit"],

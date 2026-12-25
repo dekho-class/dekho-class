@@ -13,7 +13,7 @@ import type { Question } from "../src/shared/checks.ts";
 import type { Scene } from "../src/shared/contract.ts";
 import { LIMITS } from "../src/shared/limits.ts";
 import { cleanLesson } from "../src/store/lessons.ts";
-import { draw, warmUp } from "./draw.ts";
+import { draw, explain, warmUp } from "./draw.ts";
 import { agentTurn, hasKey, modelName, pictureModel, tokens } from "./model.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env */ }
@@ -52,6 +52,21 @@ const SENTENCES: { said: string; english: string; want: string[] | null; after?:
   { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (the library has no chlorophyll: a new picture is made, or it draws the rest and says so)", want: ["leaf", "sun"], make: true },
   { said: "یہ عمل بار بار ہوتا رہتا ہے", english: "This goes on again and again (nothing to draw: it must be kept as text)", want: null, kind: "text" },
   { said: "سب بچے اپنی کتابیں کھولیں", english: "All children, open your books (classroom talk: it must be left out)", want: null, kind: "skip" },
+];
+
+// The newest parts, in a report of their own: a lesson in English, and simpler words for a sentence with no drawing.
+// Nothing here is marked right or wrong by code, except the pictures: a person reads it.
+const ENGLISH: { said: string; want: string[] | "text" | "skip" }[] = [
+  { said: "The sun heats the water of the sea", want: ["sun", "sea"] },
+  { said: "Rain falls from the cloud", want: ["cloud", "rain"] },
+  { said: "This happens again and again", want: "text" },
+  { said: "Everyone open your books please", want: "skip" },
+];
+const UNCLEAR: { said: string; before: string[] }[] = [
+  { said: "یہ عمل بار بار ہوتا رہتا ہے", before: ["بادل سے پہاڑ پر بارش برستی ہے", "بارش کا پانی دریا سے ہو کر واپس سمندر میں جاتا ہے"] },
+  { said: "حرارت بڑھنے سے عملِ تبخیر تیز ہو جاتا ہے", before: ["سورج سمندر کے پانی کو گرم کرتا ہے"] },
+  { said: "پودے اپنی خوراک خود تیار کرتے ہیں", before: [] },
+  { said: "Water does not disappear when it evaporates", before: ["The sun heats the water of the sea"] },
 ];
 
 // A student who follows a plan. shown = explanations seen so far: 0 while the agent is still checking the step before.
@@ -152,6 +167,25 @@ async function run(model: string | undefined) {
     say(`    => ${moment.outcome}${moment.outcome === m.expect ? "" : `, NOT the planned ${m.expect}`}. ${mine.length} AI calls, slowest ${secs(Math.max(0, ...mine))}, AI time ${secs(mine.reduce((a, b) => a + b, 0))}.`);
   }
   say(` ${asExpected} of ${MOMENTS.length} ended as planned.`);
+
+  say(`\nENGLISH: ${ENGLISH.length} sentences.`);
+  for (const s of ENGLISH) {
+    guard();
+    try {
+      const a = await call(() => draw(s.said, null, false));
+      const got = a.scene ? a.scene.items.map(i => `${i.pic} "${i.label}"`).join(", ") : a.skip ? "skip" : "text";
+      const ok = Array.isArray(s.want) ? !!a.scene && s.want.every(p => a.scene!.items.some(i => i.pic === p)) && a.scene.items.every(i => /[a-z]/i.test(i.label)) : got === s.want;
+      say(` ${secs(times.at(-1)!)}  ${s.said}  =>  ${got}   ${ok ? "as wanted" : `NOT as wanted: ${s.want}`}`);
+    } catch (e) { say(` FAILED: ${s.said}: ${e instanceof Error ? e.message : e}`); }
+  }
+  say(`\nSIMPLER WORDS: ${UNCLEAR.length} sentences. Read each one: is it simpler, and does it say the same thing with nothing added?`);
+  for (const s of UNCLEAR) {
+    guard();
+    try {
+      const a = await call(() => explain(s.said, s.before));
+      say(` ${secs(times.at(-1)!)}  ${s.said}\n        =>  ${a.simple}\n        pictures: ${a.scene?.items.map(i => `${i.pic} "${i.label}"`).join(", ") ?? "none"}`);
+    } catch (e) { say(` FAILED: ${s.said}: ${e instanceof Error ? e.message : e}`); }
+  }
 
   say(`\nTOTAL for ${name}: ${times.length + withPicture.length} live AI calls, ${failed} failed or too slow. Slowest with no new picture: ${secs(Math.max(0, ...times))} (limit ${secs(LIMITS.callMs)}).`);
   if (withPicture.length) say(` ${withPicture.length} sentences also made a new picture, one more call each: ${withPicture.map(secs).join(", ")} for the drawing and the picture together.`);

@@ -35,8 +35,8 @@ The model decides and gives a reason each time, and the log shows it (open "How 
 
 ## What it does
 
-- **For the teacher:** speak or type Urdu, one sentence or a whole passage. Correct a word that was heard wrong. Add your own picture. Tick "Ask me first" to approve each drawing and explanation before the class sees it.
-- **For the student:** read the teacher's words live, also the ones that are not drawn, such as "open page 12". Choose one part, several parts, a word or the whole drawing. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
+- **For the teacher:** start a lesson with a name and find it again in "My lessons". Speak or type Urdu or English, one sentence or a whole passage. Correct a word that was heard wrong. Add your own picture. Tick "Ask me first" to approve each drawing and explanation before the class sees it.
+- **For the student:** read the teacher's words live, also the ones that are not drawn, such as "open page 12". Choose one part, several parts, a word or the whole drawing. On a sentence with no drawing, "I don't understand" gives simpler words. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
 - **For the class:** join from a phone with a QR code and nothing to install. Private help, and a line when several students are stuck.
 - **After the lesson:** notes as a Word file with all that the class was taught, in order, with the drawings, a transcript of what was said, a private copy for the teacher, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
 
@@ -234,6 +234,13 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 4. "Private copy + drafts" is for the teacher only: the whole lesson, the sentences still waiting and the saved explanations. Where a student was confused and then picked the right pictures, the explanation that worked is under that step: a line that names the part and the kind of explanation, then the pictures it showed, each with its sentence. The teacher's own sentence stays above it. A part that was handed to the teacher adds nothing: what she then teaches through the app is a step of its own.
 5. The file can be edited and printed like any Word file.
 
+**8a. My lessons, English, and simpler words**
+
+1. Click "New lesson", give it a name, choose Urdu or English and press Start. It has its own steps and notes, and it is in the list "My lessons" after a restart. Everything is kept in Chrome on this laptop.
+2. "اردو / English" beside the microphone changes what it listens for, also in the middle of a lesson. Chrome listens for one language at a time and cannot find out by itself which one is spoken. English words inside an Urdu sentence come out in Urdu letters.
+3. Drawings, labels, captions and notes follow the language of each sentence. The buttons are in both languages.
+4. Type a sentence and press "Text only". On the student's side press "I don't understand". One AI call says it in simpler words, with a drawing when the library has the pictures, and two picture questions check it. A second press on the same sentence calls the teacher. This is one AI call and not the agent, so it is not counted on `/impact`.
+
 **8b. Live captions**
 
 1. Open `/stage`, leave "Ask me first" unticked and press `M`. Each word shows above the board while the teacher speaks, before any drawing is ready. Words Chrome is still guessing have a dotted line and may change.
@@ -344,6 +351,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
 - Speech going into the line has been run with a fake microphone, not with a real one.
 - The notes ask for the font "Urdu Typesetting", an optional Windows font; on a laptop without it, Word picks another Urdu font. WPS showed boxes in numbered lines, so Arial is now named beside it. A new file has not been opened in WPS yet.
+- English, "My lessons" and simpler words have been run with made-up speech and a stand-in for the AI, not with a real key or a real voice. `npm run real` tries English and simpler words with the real AI. The microphone uses Indian English (`en-IN`), which is a guess at the nearest accent.
 - Live captions have been run with made-up speech events in Chrome, on `/stage` and on a phone-sized student page. No real voice, no real phone and no real AI key was used.
 - Offline replay has not been tried with the Wi-Fi itself turned off.
 

@@ -81,5 +81,7 @@ export function notesName(snapshot: NotesSnapshot) {
   const date = new Date(snapshot.exportedAt);
   const stamp = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString()
     .slice(0, 19).replace("T", "_").replaceAll(":", "-");
-  return `${snapshot.lesson.id}-${snapshot.privateCopy ? "private-" : ""}notes_${stamp}.docx`;
+  const { id, title } = snapshot.lesson; // a lesson the teacher started is found by its name
+  const name = id.startsWith("lesson-") ? title.replace(/[^\p{L}\p{M}\p{N} _-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60) || id : id;
+  return `${name}-${snapshot.privateCopy ? "private-" : ""}notes_${stamp}.docx`;
 }

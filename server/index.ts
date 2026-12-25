@@ -6,7 +6,7 @@ import { Scene, Way } from "../src/shared/contract.ts";
 import { STUDENT_PORT } from "../src/shared/classroom.ts";
 import { accountRoutes, isTeacher } from "./account.ts";
 import { createClassroom } from "./classroom.ts";
-import { draw, warmUp } from "./draw.ts";
+import { draw, explain, warmUp } from "./draw.ts";
 import { agentTurn, callsToday, hasKey, modelName, pictureModel } from "./model.ts";
 import { remake } from "./picture.ts";
 
@@ -31,6 +31,15 @@ app.post("/api/draw", async (req, res) => {
   try {
     const { sentence, previous, useCache } = DrawRequest.parse(req.body);
     res.json(await draw(sentence, previous, useCache));
+  } catch (e) { fail(res, e); }
+});
+
+// A sentence with no drawing, in simpler words. One AI call, for the student who asked.
+const ExplainRequest = z.object({ sentence: z.string().trim().min(1).max(2000), before: z.array(z.string().max(2000)).max(3) });
+app.post("/api/explain", async (req, res) => {
+  try {
+    const { sentence, before } = ExplainRequest.parse(req.body);
+    res.json(await explain(sentence, before));
   } catch (e) { fail(res, e); }
 });
 

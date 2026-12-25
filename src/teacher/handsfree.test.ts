@@ -16,7 +16,7 @@ vi.stubGlobal("BroadcastChannel", class { onmessage: any; postMessage(m: any) { 
 vi.stubGlobal("fetch", async (url: string) => ({ ok: true, json: async () => (url === "/api/draw" ? { canDraw: true, scene: { items: [{ id: "sun", pic: "sun", slot: "A1", label: "سورج", move: "none" }], arrows: [] } } : { hasKey: true, callsToday: 0 }) }));
 
 const { cleanLesson } = await import("../store/lessons");
-const { getState, key, loadClean, start, submit, toggleMic } = await import("./controller");
+const { addOwn, getState, key, loadClean, set, start, submit, toggleMic } = await import("./controller");
 const { classNotes, teacherNotes } = await import("./notesSnapshot");
 const steps = () => getState().lesson.steps.map(x => x.id);
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -214,5 +214,24 @@ test("a long talk: every spoken sentence is in the class notes, also when its dr
   expect(notes.lesson.steps.some(x => x.scene)).toBe(true);
   expect(getState().queue.length).toBeLessThanOrEqual(8); // the drawings do not fall minutes behind
   toggleMic();
+  vi.stubGlobal("fetch", real);
+});
+
+test("I don't understand on a sentence with no drawing: simpler words once, then the teacher", async () => {
+  const real = fetch;
+  let calls = 0;
+  vi.stubGlobal("fetch", async (url: string, o: any) => url !== "/api/explain" ? real(url, o) : (calls++, { ok: true, json: async () => ({ simple: "پانی گرم ہوتا ہے۔", scene: null }) }));
+  set({ fake: false, health: { hasKey: true, model: "m", pictureModel: "m", callsToday: 0 } });
+  await addOwn("حرارت سے مالیکیول تیز ہوتے ہیں۔");
+  seen.from("ali", { t: "ask", meaning: "dont_understand", input: "button" });
+  await wait(100);
+  expect(seen.ali).toMatchObject({ view: "scene", said: "پانی گرم ہوتا ہے۔", explain: { way: "simple_words" } });
+  expect(seen.board.said).toBe("حرارت سے مالیکیول تیز ہوتے ہیں۔"); // the help is private
+  await wait(9_000);
+  expect(getState()).toMatchObject({ running: false, alert: null });
+  seen.from("ali", { t: "ask", meaning: "dont_understand", input: "button" });
+  await wait(100);
+  expect([calls, seen.ali.view, getState().alert]).toEqual([1, "teacher_coming", expect.stringContaining("The teacher is needed")]);
+  key("other");
   vi.stubGlobal("fetch", real);
 });

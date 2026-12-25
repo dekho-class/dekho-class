@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { frameSaid } from "../shared/checks";
 import { chosen, type Step, type Scene } from "../shared/contract";
 import { HOW } from "../shared/messages";
+import { isUrdu } from "../shared/script";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
 import { notesName, SPOKEN, type NotesSnapshot } from "./notesSnapshot";
@@ -50,10 +51,12 @@ const XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
 // "Urdu Typesetting" is the font seen working in Microsoft Word. A reader may take the Latin font instead when a
 // paragraph starts with "1. ", so that one is named too: Arial comes with Windows and has the Urdu letters.
 const para = (inside: string, props = "") => `<w:p><w:pPr>${props}</w:pPr>${inside}</w:p>`;
-const text = (s: string, size: number) =>
+const text = (s: string, size: number) => !isUrdu(s)
+  ? `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="${size - 6}"/><w:szCs w:val="${size - 6}"/><w:lang w:val="en-GB"/></w:rPr><w:t xml:space="preserve">${esc(s)}</w:t></w:r>` :
   `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Urdu Typesetting" w:hint="cs"/>`
   + `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/><w:rtl/><w:lang w:val="ur-PK" w:bidi="ur-PK"/>`
   + `</w:rPr><w:t xml:space="preserve">${esc(s)}</w:t></w:r>`;
+const rtl = (s: string) => (isUrdu(s) ? "<w:bidi/>" : "");
 // Picture n of the file, 12 cm wide unless `wide` says otherwise, or 14 cm high when it is a tall one
 // (360000 units to the cm). shape = height / width.
 const picture = (n: number, shape: number, wide = 4320000) => {
@@ -88,11 +91,11 @@ export function docx(title: string, steps: NoteStep[], cover?: Cover): Uint8Arra
   const pngs: Uint8Array[] = []; // every picture of the file, in the order they appear
   const pic = (png: Uint8Array, shape: number, wide?: number) => picture(pngs.push(png), shape, wide);
   let n = 0;
-  const body = steps.map((s, i) => s.spoken ? para(text(s.said, 30), `<w:bidi/><w:spacing w:before="240" w:line="420" w:lineRule="auto"/>`) :
+  const body = steps.map((s, i) => s.spoken ? para(text(s.said, 30), `${rtl(s.said)}<w:spacing w:before="240" w:line="420" w:lineRule="auto"/>`) :
     (i === cover?.pendingStart ? english("Unpublished drafts") + urdu("غیر شائع شدہ مسودے") : "")
-    + para(text(`${++n}. ${s.said}`, 36), `<w:keepNext/><w:bidi/><w:spacing w:before="360"/>`)
+    + para(text(`${++n}. ${s.said}`, 36), `<w:keepNext/>${rtl(s.said)}<w:spacing w:before="360"/>`)
     + (s.png ? para(pic(s.png, s.shape ?? 0.75), `<w:keepNext/><w:jc w:val="center"/>`) : "")
-    + (s.labels.length ? para(text(s.labels.map((l, k) => `${k + 1}  ${l}`).join("      "), 28), `<w:bidi/><w:jc w:val="center"/>`) : "")
+    + (s.labels.length ? para(text(s.labels.map((l, k) => `${k + 1}  ${l}`).join("      "), 28), `${rtl(s.labels.join(" "))}<w:jc w:val="center"/>`) : "")
     + (s.again ?? []).map(a => para(text(a.title, 28), `<w:keepNext/><w:bidi/><w:spacing w:before="240"/>`)
       + a.frames.map(f => para(pic(f.png, 0.75, 2880000), `<w:keepNext/><w:jc w:val="center"/>`) + (f.said ? para(text(f.said, 28), `<w:bidi/><w:jc w:val="center"/>`) : "")).join("")).join(""),
   ).join("");

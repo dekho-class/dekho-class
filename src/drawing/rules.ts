@@ -1,9 +1,9 @@
 import type { Scene } from "../shared/contract";
 import { PICTURES } from "./pictures";
 
-const UP = ["اوپر", "اٹھتا", "اٹھتی", "اٹھتے", "اٹھ", "چڑھتا", "چڑھتی", "چڑھتے"];
-const DOWN = ["گرتا", "گرتی", "گرتے", "برستا", "برستی", "برستے"];
-const NOT = ["نہیں", "نہ", "مت"];
+const UP = ["اوپر", "اٹھتا", "اٹھتی", "اٹھتے", "اٹھ", "چڑھتا", "چڑھتی", "چڑھتے", "up", "rise", "rises", "rising", "climbs"];
+const DOWN = ["گرتا", "گرتی", "گرتے", "برستا", "برستی", "برستے", "down", "fall", "falls", "falling", "drops"];
+const NOT = ["نہیں", "نہ", "مت", "not", "never", "no", "cannot"];
 
 // Whole words only. گر is inside گرم (hot), so matching parts of words would flag our own lesson.
 const words = (s: string) => s.split(/[\s،۔؟!.,:؛]+/).filter(Boolean);
@@ -29,7 +29,7 @@ export function checkScene(sentence: string, scene: Scene): { errors: string[]; 
   }
   if (scene.arrows.some(a => !ids.includes(a.from) || !ids.includes(a.to))) errors.push("An arrow points to a part that is not there.");
 
-  const said = words(sentence);
+  const said = words(sentence.toLowerCase());
   const has = (list: string[]) => list.some(w => said.includes(w));
   const moves = scene.items.map(x => x.move);
   if (has(UP) && !has(DOWN) && moves.includes("fall")) warnings.push("The sentence says UP, but a part falls.");
