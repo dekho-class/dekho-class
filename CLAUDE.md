@@ -29,7 +29,7 @@ Also built, because real tests asked for it:
 - Two separate systems (`new-screens`): the teacher signs in to a timetable (`src/teacher/App.tsx`, `Home.tsx`), and a student signs in with a roll number and a PIN to the lesson that is on now and to "My notes" (`src/student/Student.tsx`). The server keeps classes, students and notes in `server/.data` (`server/school.ts`). `/stage` is a hidden backup for the demo.
 - A lesson runs from "Start lesson" to "End lesson" (`src/teacher/session.ts`), and is saved every few seconds. `remember()` in `src/teacher/lecture.ts` puts an explanation that helped into that student's own notes.
 - "My lessons", kept in Chrome. Urdu and English, one at a time, with a switch beside the microphone.
-- "I don't understand" on a sentence with no drawing: one AI call in simpler words (`/api/explain`). It is not the agent and is not counted on `/impact`.
+- The agent for words (`src/agent/textAgent.ts`, `/api/explain`): "I don't understand" on words marked in the captions, or on a sentence with no drawing. It explains in its own words, asks one question, tries another way, then calls the teacher. It is not counted on `/impact`. The agent for drawings stays pictures only.
 - The class notes are made from `src/teacher/classRecord.ts`: everything that was spoken to the class, with each drawing in its place.
 - Live captions on the board and on students' own devices, before any drawing is ready. The words are saved in Chrome (`dekho` is version 2 now: an older version of the app cannot open it).
 - A student can choose several parts, the whole drawing, or a word of the sentence that names a part.

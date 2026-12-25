@@ -18,6 +18,7 @@ vi.stubGlobal("fetch", async (url: string) => ({ ok: true, json: async () => (ur
 const { cleanLesson } = await import("../store/lessons");
 const { addOwn, getState, key, loadClean, set, start, submit, toggleMic } = await import("./controller");
 const { classNotes, teacherNotes } = await import("./notesSnapshot");
+const { allHelp, forgetHelp } = await import("./lecture");
 const steps = () => getState().lesson.steps.map(x => x.id);
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -217,21 +218,107 @@ test("a long talk: every spoken sentence is in the class notes, also when its dr
   vi.stubGlobal("fetch", real);
 });
 
-test("I don't understand on a sentence with no drawing: simpler words once, then the teacher", async () => {
-  const real = fetch;
-  let calls = 0;
-  vi.stubGlobal("fetch", async (url: string, o: any) => url !== "/api/explain" ? real(url, o) : (calls++, { ok: true, json: async () => ({ simple: "پانی گرم ہوتا ہے۔", scene: null }) }));
+// The agent for words, with a script in the place of the AI. right: is each answer of the student right?
+const EASY = "پانی گرم ہوتا ہے۔";
+function wordsAI(id: string) {
+  const real = fetch, asked: any[] = [];
+  vi.stubGlobal("fetch", async (url: string, o: any) => {
+    if (url !== "/api/explain") return real(url, o);
+    const { history, allowed } = JSON.parse(o.body);
+    asked.push({ first: JSON.parse(history[0].parts[0].text), allowed });
+    const functionCall = allowed.includes("ask_question")
+      ? { name: "ask_question", args: { why: "Check it.", ask: `سوال ${asked.length}؟`, right: "صحیح", wrong1: "غلط ایک", wrong2: "غلط دو" } }
+      : { name: allowed[0], args: { why: "Hard words.", text: EASY } };
+    return { ok: true, json: async () => ({ content: { role: "model", parts: [{ functionCall }] } }) };
+  });
   set({ fake: false, health: { hasKey: true, model: "m", pictureModel: "m", callsToday: 0 } });
-  await addOwn("حرارت سے مالیکیول تیز ہوتے ہیں۔");
-  seen.from("ali", { t: "ask", meaning: "dont_understand", input: "button" });
+  const board = () => (id === "ali" ? seen.ali : seen.board);
+  return {
+    asked, off: () => vi.stubGlobal("fetch", real),
+    press: (words?: string) => seen.from(id, { t: "ask", meaning: "dont_understand", input: "button", words }),
+    answer: async (right: boolean) => { await wait(20_100); expect(board().view).toBe("quiz"); seen.from(id, { t: "answer", questionId: board().quiz.id, choice: right ? "صحیح" : "غلط ایک" }); await wait(50); },
+  };
+}
+
+test("I don't understand on a sentence with no drawing: the agent explains, asks, tries another way, then the teacher", async () => {
+  forgetHelp();
+  const ai = wordsAI("ali"), said = "حرارت سے مالیکیول تیز ہوتے ہیں۔";
+  await addOwn(said);
+  ai.press();
   await wait(100);
-  expect(seen.ali).toMatchObject({ view: "scene", said: "پانی گرم ہوتا ہے۔", explain: { way: "simple_words" } });
-  expect(seen.board.said).toBe("حرارت سے مالیکیول تیز ہوتے ہیں۔"); // the help is private
-  await wait(9_000);
-  expect(getState()).toMatchObject({ running: false, alert: null });
-  seen.from("ali", { t: "ask", meaning: "dont_understand", input: "button" });
+  expect(seen.ali).toMatchObject({ view: "words", words: { about: said, text: EASY, n: 1 } });
+  expect(seen.board).toMatchObject({ view: "scene", said }); // the help is private
+  await ai.answer(true);
+  expect(seen.ali.view).toBe("done");
+  expect(allHelp()).toEqual({ ali: { [said]: EASY } });
+  expect(getState().log.map(l => l.action)).toEqual(["start", "explain_simpler", "not_asked", "ask_question", "question", "fixed_first"]);
+  await wait(3_000);
+  forgetHelp();
+  ai.press(); // the same sentence again: only ways this student has not seen
   await wait(100);
-  expect([calls, seen.ali.view, getState().alert]).toEqual([1, "teacher_coming", expect.stringContaining("The teacher is needed")]);
+  expect(ai.asked.at(-2).allowed).toEqual(["explain_with_example", "explain_in_steps", "call_teacher"]);
+  await ai.answer(false);
+  expect(seen.ali).toMatchObject({ view: "words", words: { n: 2 } });
+  await ai.answer(false);
+  expect([seen.ali.view, getState().running, allHelp()]).toEqual(["teacher_coming", false, {}]); // nothing worked: nothing is remembered
+  expect(getState().alert).toContain("Two explanations did not work.");
   key("other");
-  vi.stubGlobal("fetch", real);
+  ai.off();
+});
+
+test("words marked in the captions are explained with a drawing on the board, and before the first drawing", async () => {
+  const ai = wordsAI("ali");
+  let r: any;
+  vi.stubGlobal("window", { SpeechRecognition: class { constructor() { r = this; } start() {} stop() { r.onend(); } } });
+  set({ lesson: { ...getState().lesson, level: "Class 4" } });
+  ai.press("پانی کیا ہے"); // the board is still empty
+  await wait(100);
+  expect(seen.ali).toMatchObject({ view: "words", words: { about: "پانی کیا ہے" } });
+  await ai.answer(true);
+  await wait(3_000);
+  toggleMic();
+  const results = ["سورج گرم ہے", "گرم پانی بخارات بنتا ہے"].map(transcript => ({ 0: { transcript }, isFinal: true }));
+  r.onresult({ resultIndex: 0, results });
+  await wait(8_000);
+  toggleMic();
+  expect(seen.ali.scene).toBeTruthy();
+  seen.from("ali", { t: "tap", itemId: "sun" }); // a tap from before does not turn it into a question about the drawing
+  ai.press("بخارات");
+  await wait(100);
+  expect(ai.asked.findLast(x => !x.allowed.includes("ask_question")).first)
+    .toMatchObject({ notUnderstood: "بخارات", sentence: "گرم پانی بخارات بنتا ہے", linesBefore: ["سورج گرم ہے"], class: "Class 4" });
+  expect(seen.ali).toMatchObject({ view: "words", words: { about: "بخارات" } });
+  key("t"); // the teacher takes over: at once, and the student is back with the lesson
+  await wait(10);
+  expect([getState().running, getState().alert, seen.ali.view]).toEqual([false, null, "scene"]);
+  ai.off();
+});
+
+test("a question stops the agent for words at once, and marked words wait in the line with no drawing on the board", async () => {
+  const ai = wordsAI("board");
+  ai.press("پہلے الفاظ");
+  await wait(100);
+  expect(seen.board.view).toBe("words");
+  seen.from("ali", { t: "ask", meaning: "dont_understand", input: "button", words: "دوسرے الفاظ" });
+  expect(seen.ali).toMatchObject({ view: "thinking", place: 1, said: "دوسرے الفاظ" });
+  seen.from("board", { t: "ask", meaning: "question", input: "button", text: "کیوں؟" });
+  await wait(10);
+  expect([getState().running, seen.board.view]).toEqual([false, "teacher_coming"]);
+  expect(getState().alert).toContain("کیوں؟");
+  key("other");
+  key("h");
+  await wait(100);
+  expect(seen.ali).toMatchObject({ view: "words", words: { about: "دوسرے الفاظ" } });
+  key("t");
+  await wait(10);
+  ai.off();
+});
+
+test("with no key, marked words go to the teacher, who sees which words", async () => {
+  set({ fake: true });
+  seen.from("ali", { t: "ask", meaning: "dont_understand", input: "button", words: "مشکل الفاظ" });
+  await wait(10);
+  expect(seen.ali.view).toBe("teacher_coming");
+  expect(getState().alert).toContain("مشکل الفاظ");
+  key("other");
 });
