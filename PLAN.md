@@ -143,7 +143,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | AI | Gemini, or Claude when there is no Gemini key. Called only by our server. The model names are in `.env`. Gemini default: `gemini-3.1-flash-lite`. Claude: `claude-haiku-5-5` for everything live, and `claude-opus-5-6` only to draw a new picture |
 | Drawing | The AI picks a picture name and a grid square. It never chooses coordinates. For a thing the library has no picture of, the heavier model draws one small picture. Code lets through plain shapes only. The picture is kept on the laptop and inside the lesson |
 | Approval | Off by default. A drawing or an explanation that passes the code checks goes straight to the class. `Backspace` takes a drawing off, and `T` stops the agent. The switch "Ask me first" makes both wait for `Enter`, and then no speech reaches the students either |
-| Agent content | The agent may only reuse pictures that are already in the lesson, and the examples in the lesson file. It cannot add facts |
+| Agent content | The agent for drawings may only reuse pictures that are already in the lesson, and the examples in the lesson file. Beside them it writes 1 to 3 short sentences of its own. Code checks the language, a "not" and the length, not whether they are true: the teacher sees them in the log and can take over |
 | Lessons | One real lesson (water cycle) and one invented test lesson. The teacher starts her own with "New lesson". `live` is a quick one with no name |
 | Who codes | Two people commit, each with Claude Code: Unnus and raahim, both on `main` now that `new-ui` is merged. `git pull` before you start and before you push |
 
