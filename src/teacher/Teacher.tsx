@@ -92,7 +92,7 @@ export function Teacher() {
         <section className={s.mic ? "speech on" : "speech"}>
           <b><Icon name="mic" />{s.mic ? "Listening in Urdu" : "Microphone off"}</b>
           <button type="button" className="quiet" onClick={toggleMic} title="Speak continuously in Urdu. Your browser may use an online speech service.">{s.mic ? "Stop · روکیں" : "Speak · بولیں"}<kbd>M</kbd></button>
-          {!(demo && s.mic) && <small>{s.askFirst ? "Review before sharing. Your transcript stays on this screen." : s.showLabels ? "Live captions share speech immediately, including tentative words." : "Student captions hidden."} Final speech saves on this device.</small>}
+          {!(demo && s.mic) && <small>{s.askFirst ? "Only you see your words until you show them." : s.showLabels ? "The class reads your words as you speak." : "The class does not see your words."} They are saved on this laptop.</small>}
           {s.micNote && <p className="warn">{s.micNote}</p>}
         </section>
         {!demo && <ClassPanel />}
@@ -117,9 +117,7 @@ export function Teacher() {
       </header>
       <LiveTranscript listening={s.mic} warning={!!s.micNote} compact={demo && !s.askFirst && s.showLabels} />
       <details className="more">
-        <summary>Lesson files and settings
-          <span className="status">{!s.health ? "Server not reached" : fake ? (s.health.hasKey ? "Fake model" : "No AI key: fake model") : `AI on, ${s.health.callsToday} calls today`}, {s.tag}</span>
-        </summary>
+        <summary>Notes, files and settings{(!s.health || fake) && <span className="status">{!s.health ? "Server not reached" : "Practice mode: no AI"}</span>}</summary>
         <div className="row">
           <button disabled={!notes.shared} onClick={() => downloadNotes()} title="Only the steps shown to this class">
             Download class notes · <span className="ur" lang="ur" dir="rtl">کلاس کے نوٹس</span>
@@ -139,6 +137,9 @@ export function Teacher() {
           <input ref={file} type="file" accept=".json,application/json" hidden
             onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openFile(f); }} />
         </div>
+        <details className="team">
+        <summary>For the team: testing</summary>
+        <p className="status">{fake ? (s.health?.hasKey ? "Fake model" : "No AI key: fake model") : `AI on, ${s.health!.callsToday} calls today`}, {s.tag}</p>
         <div className="row">
           <label title="Who is this run with? It is saved with every result, so the impact screen can count them apart.">Who is watching <select value={s.tag} onChange={e => set({ tag: e.target.value as Moment["tag"] })}>
             <option value="rehearsal">rehearsal (the team)</option><option value="demo">demo (on stage)</option><option value="hearing_adult">hearing_adult (a tester)</option>
@@ -158,12 +159,14 @@ export function Teacher() {
           <a href="/impact" target="_blank">Impact</a>
           <a href="/" target="_top">Start page</a>
         </div>
+        </details>
         {s.health?.hasKey && <p className="status">AI: {s.health.model}. New pictures: {s.health.pictureModel}.</p>}
         {demo && <ClassPanel />}
       </details>
 
       {s.alert && <div className="alert">{s.alert}<div className="row">{act("other", "", "Give the board back", true)}<small>or press any key</small></div></div>}
       {s.need && <div className="need"><div>{s.need}{s.now && <div className="now">Now: {s.now}</div>}</div><button type="button" onClick={() => key("t")} title="Stop the AI at once.">Take over<kbd>T</kbd></button></div>}
+      {s.tooFar > 0 && <p className="status">To keep up with you, {s.tooFar} {s.tooFar === 1 ? "sentence stayed" : "sentences stayed"} as words with no drawing. The class read {s.tooFar === 1 ? "it" : "them"} live, and {s.tooFar === 1 ? "it is" : "they are"} in the notes.</p>}
       <HelpLine />
       {demo && <AskIn />}
 
@@ -230,7 +233,10 @@ export function Teacher() {
       {s.fixing && <FixWords key={`${typeof s.fixing.target === "string" ? s.fixing.target : "draft"} ${s.fixing.said}`} f={s.fixing} />}
 
       {s.outcome && <div className="outcome">{s.outcome}</div>}
-      {s.log.length > 0 && <Log lines={s.log} />}
+      {s.log.length > 0 && <details className="why">
+        <summary>How the AI decided <small>{s.log.filter(l => l.who === "model").length} decisions, with reasons</small></summary>
+        <Log lines={s.log} />
+      </details>}
 
       <form className="say" onSubmit={e => { e.preventDefault(); submit(box.current!.value); box.current!.value = ""; box.current!.blur(); }}>
         <input ref={box} type="text" dir="rtl" className="ur" placeholder="ایک جملہ لکھیں" aria-label="Type an Urdu sentence or a passage" title="One sentence, or a whole passage: each sentence becomes its own step, one drawing at a time." />

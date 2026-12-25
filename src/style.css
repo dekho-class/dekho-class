@@ -254,7 +254,11 @@ kbd { margin-left: 8px; font: 14px/1 var(--latin); opacity: .92; }
 .missed p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0 0; }
 .missed small { flex: 1 1 200px; color: var(--soft); }
 img.mini { display: block; max-width: 100%; object-fit: contain; }
-.teacher:has(.log) .shown .mini { display: none; } /* the board shows this drawing already: the room is for the agent's log */
+.teacher:has(.why) .shown .mini { height: 20vh; }
+.teacher:has(.why[open]) .shown .mini { display: none; } /* the board shows this drawing already: the room is for the agent's log */
+.why { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.why summary, .team summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.why summary small { font-weight: 400; color: var(--soft); margin-left: 6px; }
 .outcome { border-left: 5px solid var(--leaf); padding: 4px 12px; font-weight: 700; }
 .log { border-collapse: collapse; font-size: 14px; line-height: 1.4; width: 100%; font-variant-numeric: tabular-nums; }
 .log td { padding: 4px 10px 4px 0; vertical-align: top; border-top: 1px solid var(--line); }

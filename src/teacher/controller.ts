@@ -13,13 +13,15 @@ import { openLesson, saveLesson, saveResult } from "../store/db";
 import { cleanLesson, readLessonFile } from "../store/lessons";
 import { openRoom, roomState, sendBoard, tellRoom } from "./room";
 import { captionFeed, type Captions } from "../shared/captions";
+import { keepRecord, keptRecord, type Entry } from "./classRecord";
 import { microphone } from "./transcription";
 import { transcript } from "./transcriptLog";
 
 // A sentence the teacher said or typed, with the scene the AI drew for it. Only the teacher sees it.
 // `heard` is what was said, kept when the AI cleaned it into `said` for the subtitle.
 // `image` is the teacher's own picture: a draft with it, or with a sentence alone, used no AI.
-export type Draft = { said: string; heard: string | null; busy: boolean; scene: Scene | null; image: string | null; errors: string[]; warnings: string[]; note: string | null; fromCache: boolean };
+// `from` is the text exactly as it was spoken or typed: the notes find the place of the drawing by it.
+export type Draft = { from?: string; said: string; heard: string | null; busy: boolean; scene: Scene | null; image: string | null; errors: string[]; warnings: string[]; note: string | null; fromCache: boolean };
 
 // "Fix words": the step whose sentence the teacher is correcting, or a draft that is not in the lesson yet.
 export type Fixing = { target: string | Draft; said: string };
@@ -36,6 +38,8 @@ export type TeacherState = {
   cursor: number;             // the step in the teacher's preview
   onBoard: string | null;     // id of the step the class can see
   seen: string[];             // ids of the steps the class has been shown: the student may go back to these
+  record: Entry[];            // what this class was given, in order: the notes are made from it
+  tooFar: number;             // spoken sentences that got no drawing, so that the drawings keep up with the teacher
   at: Record<string, string>;   // who -> an earlier step they are looking back at. Showing a step brings everyone back
   taps: Record<string, string>; // who -> what they chose: one part, several, or the whole drawing (see `chosen`)
   waits: Record<string, string>; // who -> the step they tapped on, when a newer drawing came. Their board waits there while the tap is open
@@ -67,7 +71,7 @@ export type TeacherState = {
 };
 
 let state: TeacherState = {
-  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, waits: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true, askFirst: false,
+  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], record: [], tooFar: 0, at: {}, taps: {}, waits: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true, askFirst: false,
   tag: "rehearsal", health: null, fake: true, draft: null, queue: [], remaking: null, notice: {}, missed: [], fixing: null, useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
@@ -75,11 +79,14 @@ const onStage = new URLSearchParams(location.search).has("stage");
 state.useCache = !onStage; // on stage the live sentence is always drawn fresh
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const LOOK_MS = 5_000;  // a drawing stays on the board this long before the next one takes its place by itself
+const HURRY_MS = 2_500; // or this long, when three or more sentences are waiting behind it
+const BEHIND = 8;        // more spoken sentences than this never wait for a drawing: the oldest stay as words
 const WAIT_MS = 20_000; // a board waits this long for a student who tapped a part and pressed no button
 let shownAt = 0;        // when the board last changed
 let channel: BroadcastChannel | undefined;
 let localNotesKey = crypto.randomUUID();
 const captions = captionFeed();
+const heardAs = new Map<string, string>(); // step id -> the spoken words it was drawn from
 let switching = false;
 let loadNumber = 0;
 
@@ -134,6 +141,13 @@ export function set(patch: Partial<TeacherState>) {
     mic.cancel();
     sendCaptions(captions.clear());
   }
+  if (patch.seen && patch.seen !== state.seen) { // a step that is shown joins the notes, one that is taken off leaves them
+    const { seen } = patch, had = patch.record ?? state.record;
+    const kept = had.filter(e => !("step" in e) || seen.includes(e.step) || !state.seen.includes(e.step));
+    const added = seen.filter(id => !kept.some(e => "step" in e && e.step === id)).map(step => ({ step, heard: heardAs.get(step) }));
+    patch = { ...patch, record: [...kept, ...added] };
+  }
+  if (patch.record && patch.record !== state.record) keepRecord((patch.lesson ?? state.lesson).id, patch.record);
   if (patch.lesson) saveLesson(patch.lesson); // every change to a lesson is kept on this laptop at once
   if (patch.onBoard && patch.onBoard !== state.onBoard) shownAt = Date.now();
   state = { ...state, ...patch };
@@ -210,7 +224,7 @@ const gemini: ModelFn = async (req, signal) => {
   return body.content;
 };
 
-const fresh = { cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, need: null, log: [], outcome: null, draft: null, queue: [], fixing: null, notice: {}, missed: [] };
+const fresh = { cursor: 0, onBoard: null, seen: [], record: [], tooFar: 0, at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, need: null, log: [], outcome: null, draft: null, queue: [], fixing: null, notice: {}, missed: [] };
 
 // The lesson as it was left on this laptop: new steps, saved fixes and memory included.
 function resetLesson(lesson: Lesson, clear = false) {
@@ -221,7 +235,8 @@ function resetLesson(lesson: Lesson, clear = false) {
   sendCaptions(captions.clear());
   void transcript.open(lesson.id, clear);
   localNotesKey = crypto.randomUUID();
-  set({ ...fresh, lesson, micNote: null, mic: false });
+  state = { ...state, seen: [] };
+  set({ ...fresh, record: clear ? [] : keptRecord(lesson.id), lesson, micNote: null, mic: false });
 }
 
 export async function openSaved(id: string) {
@@ -296,6 +311,7 @@ const newId = () => crypto.randomUUID().slice(0, 8);
 function approve(d: Draft, byKey: boolean) {
   const s = state, steps = s.lesson.steps, { said, scene, image } = d;
   const id = newId();
+  if (d.from) heardAs.set(id, d.from);
   const made = { id, said, scene, ...(image ? { image } : {}), approved: true, madeBy: scene ? "ai" as const : "hand" as const, savedFixes: {} };
   set({ lesson: { ...s.lesson, steps: [...steps, made] }, cursor: steps.length, draft: s.draft === d ? null : s.draft, ...show(id, byKey) });
   for (const who of Object.keys(state.waits)) if (!s.waits[who]) waitFor(who);
@@ -327,7 +343,13 @@ let newest = 0;
 export async function submit(text: string, spoken = false) {
   const all = sentences(text);
   // With "Ask me first", Enter belongs to the explanation while a student is helped: new sentences wait until that ends.
-  if ((state.askFirst && state.running) || (spoken && held())) return set({ queue: [...state.queue, ...all] });
+  if ((state.askFirst && state.running) || (spoken && held())) {
+    const queue = [...state.queue, ...all];
+    // The teacher speaks faster than drawings are made. A drawing that comes minutes late only confuses, so the oldest
+    // sentences stay as words: the class had them as captions, and they are in the notes.
+    const extra = spoken && !state.askFirst && state.showLabels ? Math.max(0, queue.length - BEHIND) : 0;
+    return set({ queue: queue.slice(extra), tooFar: state.tooFar + extra });
+  }
   const [said, ...queue] = spoken ? [...state.queue, ...all] : all;
   if (!said) return;
   const mine = ++newest; // a newer typed sentence replaces an older one that is still being drawn
@@ -342,7 +364,7 @@ export async function submit(text: string, spoken = false) {
     const first: string = body.first ?? said;   // a longer text: this drawing is for its first sentence
     if (body.rest) rest = [body.rest];
     const clean: string = body.caption || first; // the subtitle: the same sentence without repeats and fillers
-    const base = { ...empty, said: clean, heard: clean === first ? null : first };
+    const base = { ...empty, from: first, said: clean, heard: clean === first ? null : first };
     draft = body.canDraw
       ? { ...base, scene: body.scene, ...checkScene(first, body.scene), note: madeAndMissing(body) || null, fromCache: body.fromCache }
       : { ...base, note: body.skip ? "Left out: the AI took this for classroom talk, not for the lesson." : body.missing ? `Shown as text. No picture yet for: ${body.missing}` : null };
@@ -351,9 +373,10 @@ export async function submit(text: string, spoken = false) {
     draft = { ...empty, note: `The AI did not draw this (${e instanceof Error ? e.message : e}). Try again, or use a prepared step.` };
   }
   checkHealth();
+  if (draft.note?.startsWith("Left out: the AI took this")) set({ record: [...state.record, { skip: draft.from! }] });
   // The class first gets time to look at the drawing that is on the board now. The next one was drawn meanwhile.
   const ready = asText || (!!draft.scene && !draft.errors.length);
-  for (let ms; ready && !state.askFirst && state.onBoard && mine === newest && (ms = shownAt + LOOK_MS - Date.now()) > 0;) await sleep(ms);
+  for (let ms; ready && !state.askFirst && state.onBoard && mine === newest && (ms = shownAt + (state.queue.length + rest.length >= 3 ? HURRY_MS : LOOK_MS) - Date.now()) > 0;) await sleep(Math.min(ms, 500));
   if (mine !== newest || !state.draft) return; // replaced or rejected while it was being drawn
   set({ draft, queue: [...rest, ...state.queue] });
   if (state.askFirst) return;                  // it waits for Enter or Backspace
@@ -410,6 +433,7 @@ export async function fixWords(f: Fixing, text: string, redraw: boolean): Promis
     fixing: null, notice: addNotice(id, notice), cursor: state.askFirst ? i : state.cursor,
     lesson: put({ id, said, scene, approved: true, madeBy: scene ? "ai" : "hand", savedFixes: {} }),
     onBoard: state.onBoard === target ? to ?? null : state.onBoard,
+    record: state.record.flatMap(e => !("step" in e) || e.step !== target ? [e] : state.askFirst ? [] : [{ ...e, step: id }]),
     seen: state.seen.flatMap(x => (x !== target ? [x] : state.askFirst ? [] : [id])),
     at: Object.fromEntries(Object.entries(state.at).flatMap(([who, x]) => (x !== target ? [[who, x]] : state.askFirst ? [] : [[who, id]]))),
     taps: Object.fromEntries(Object.entries(state.taps).filter(([who]) => elsewhere(who))),
@@ -465,6 +489,7 @@ const mic = microphone({
   words(final, preview) {
     transcript.receive(final, preview);
     if (!state.askFirst && state.showLabels) {
+      if (final.length) set({ record: [...state.record, ...final.map(said => ({ said }))] });
       const update = captions.push(final, preview, !state.mic ? "paused" : state.micNote ? "gap" : "listening");
       if (update) sendCaptions(update);
     }
