@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import express from "express";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { createSchool } from "./school.ts";
+import { createSchool, SAMPLE } from "./school.ts";
 import { personal } from "../src/shared/school.ts";
 
 let dir: string, server: Server, school: ReturnType<typeof createSchool>;
@@ -36,6 +36,19 @@ test("only the teacher reaches the school, and no PIN is ever sent or written do
   expect(body.pupils).toEqual([{ id: expect.any(String), roll: "401", name: "Ali", level: "Class 4" }]);
   expect(readFileSync(`${dir}/school.json`, "utf8")).not.toContain("1234");
   expect((await add("401", "Class 5")).body.error).toContain("taken");
+});
+
+test("a laptop with no student gets one to try the app with, once, and never beside real students", async () => {
+  school.addSample();
+  school.addSample();
+  const { body } = await call("school");
+  expect(body.pupils).toMatchObject([{ roll: SAMPLE.roll, name: SAMPLE.name, level: "Class 4" }]);
+  expect(body.classes).toHaveLength(1);
+  expect((await signIn(SAMPLE.roll, SAMPLE.pin)).status).toBe(200);
+  await call(`school/pupil/${body.pupils[0].id}`, "DELETE");
+  await add("7", "Class 5");
+  school.addSample();
+  expect((await call("school")).body.pupils).toMatchObject([{ roll: "7" }]);
 });
 
 test("a class needs a day, and a time that ends after it starts", async () => {

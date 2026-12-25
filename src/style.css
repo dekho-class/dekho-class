@@ -113,6 +113,7 @@ fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap
 .signin h1 { display: flex; align-items: baseline; justify-content: space-between; flex-direction: row-reverse; } .signin h1 .ur { font-size: 30px; } .signin h1 small { font-size: 22px; font-weight: 700; color: var(--peacock); }
 .signin label > span, .choose { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; gap: 10px; } .signin label .ur, .choose > .ur { font-size: 20px; line-height: 2.2; } .signin label small, .choose > small { font-size: 16px; font-weight: 600; color: var(--ink); }
 .signin input { min-height: 56px; font-size: 21px; border-color: var(--peacock); }
+.known { display: flex; flex-direction: column; padding: 8px 14px; background: var(--peacock-pale); border-radius: 10px; } .known b { font-size: 21px; } .known small { display: flex; justify-content: space-between; align-items: center; } .known .ur { font-size: 15px; }
 .choose { padding-top: 4px; } .choose .lang { order: 0; color: var(--peacock); } .choose > .ur { order: -1; } .choose > small { order: 1; }
 .signin .btn.primary { min-height: 66px; gap: 14px; } .signin .btn.primary .ur { font-size: 24px; } .signin .btn.primary small { font-size: 18px; font-weight: 700; }
 .signin > a, .signin > .link { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--peacock); } .signin > a small, .signin > .link small { color: inherit; }

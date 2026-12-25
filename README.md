@@ -101,7 +101,7 @@ npm start
 Open `http://localhost:3000` and choose:
 
 - **Teacher** (`/teacher`): the first time, make the teacher account. Add a class with a subject and a time, and add the students. Then "Start lesson".
-- **Student** (`/student`): sign in with the roll number and the PIN. A second tab or window on the same laptop works like a student's own device.
+- **Student** (`/student`): sign in with the roll number and the PIN. A new laptop has one student to try it with, "Sample student": roll number **401**, PIN **1234**. Remove it before real students use the app. A second tab or window on the same laptop works like a student's own device.
 
 Two addresses are not linked anywhere. `/stage` shows a board and the teacher side by side with no sign in: it is the backup for a demo. `/board` is the class board for a projector.
 
@@ -112,6 +112,7 @@ The look is by Raahim. Each colour has one job: peacock is the frame, marigold i
 With a Claude key there are two models, and "Testing", under the three dots in a lesson, shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
 
 - `npm run dev` runs the app with live reload.
+- `npm run fresh` starts again as on the first day: stop the app first. The old account, students and notes are moved to `server/.data/old-...`, not deleted.
 - `npm run check` runs the type check and the tests. Run it before each commit.
 
 ## Keys

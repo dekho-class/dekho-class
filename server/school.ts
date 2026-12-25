@@ -15,6 +15,7 @@ const Notes = z.object({
 });
 const hashOf = (pin: string, salt: string) => scryptSync(pin, salt, 32).toString("hex");
 const WRONG_PER_MINUTE = 20;
+export const SAMPLE = { name: "Sample student", level: "Class 4", roll: "401", pin: "1234" };
 
 export function createSchool(dir = "server/.data") {
   const file = `${dir}/school.json`, notesFile = (id: string) => `${dir}/lessons/${id}.json`;
@@ -29,6 +30,16 @@ export function createSchool(dir = "server/.data") {
   const all = (): School => { const s = read(); return { ...s, pupils: s.pupils.map(open) }; };
   const bad = (res: Response, e: unknown, code = 400) => { res.status(code).json({ error: e instanceof z.ZodError ? e.issues[0].message : e instanceof Error ? e.message : String(e) }); };
   const readNotes = (id: string) => { try { return Notes.parse(JSON.parse(readFileSync(notesFile(Taught.shape.id.parse(id)), "utf8"))); } catch { return null; } };
+
+  // A laptop with no student yet gets one to try the app with, and a class for it. The teacher can remove both.
+  function addSample() {
+    if (read().pupils.length) return;
+    change(s => {
+      if (!s.classes.length) s.classes.push({ id: "sample", subject: "Science", level: SAMPLE.level, days: [0, 1, 2, 3, 4, 5, 6], from: "08:00", to: "14:00" });
+      const salt = randomBytes(12).toString("hex");
+      s.pupils.push({ id: "psample", name: SAMPLE.name, roll: SAMPLE.roll, level: s.classes[0].level, salt, hash: hashOf(SAMPLE.pin, salt) });
+    });
+  }
 
   // ---- the teacher, on this laptop and signed in ----
   function teacherRoutes(isTeacher: (cookie?: string) => boolean) {
@@ -113,5 +124,5 @@ export function createSchool(dir = "server/.data") {
     });
     return r;
   }
-  return { teacherRoutes, studentRoutes, pupilOf };
+  return { teacherRoutes, studentRoutes, pupilOf, addSample };
 }

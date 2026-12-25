@@ -16,6 +16,7 @@ try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with t
 const app = express();          // the teacher's app, on this laptop only
 const students = express();     // what other devices can open: the student page and nothing else
 const school = createSchool();
+school.addSample();
 const classroom = createClassroom(isTeacher, school.pupilOf);
 app.use("/api/school", school.teacherRoutes(isTeacher));
 for (const a of [app, students]) a.use("/api/student", school.studentRoutes(classroom.live)); // a second tab on this laptop, or another device
