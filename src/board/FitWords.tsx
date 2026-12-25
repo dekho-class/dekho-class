@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 import { written } from "../shared/script";
 
-// Fit the actual Urdu lines inside the space left by the question panel and navigation.
-export function DemoWords({ text }: { text: string }) {
+// Fit the actual Urdu lines inside the space there is.
+export function FitWords({ text }: { text: string }) {
   const area = useRef<HTMLDivElement>(null);
   const paragraph = useRef<HTMLParagraphElement>(null);
 
@@ -32,7 +32,7 @@ export function DemoWords({ text }: { text: string }) {
   }, [text]);
 
   return (
-    <div className="demo-reading" tabIndex={0} role="region" aria-label="Lesson text" ref={area}>
+    <div className="fit-words" tabIndex={0} role="region" aria-label="Lesson text" ref={area}>
       <p {...written(text)} ref={paragraph}>{text}</p>
     </div>
   );

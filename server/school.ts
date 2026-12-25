@@ -1,0 +1,115 @@
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import express, { Router, type Request, type Response } from "express";
+import { z } from "zod";
+import { Lesson } from "../src/shared/contract.ts";
+import { ClassForm, personal, PupilForm, Taught, type Live, type Me, type Pupil, type School, type SchoolClass } from "../src/shared/school.ts";
+
+// Classes, students and taught lessons, in files on this laptop. Nothing here is sent to the AI or to the internet.
+// ponytail: JSON files, read and written whole. One school laptop has a few hundred rows; use SQLite if that grows.
+type Row = Pupil & { salt: string; hash: string };
+type Saved = { classes: SchoolClass[]; pupils: Row[]; lessons: Taught[] };
+const Notes = z.object({
+  snapshot: z.looseObject({ lesson: Lesson, exportedAt: z.string(), privateCopy: z.literal(false), pending: z.array(z.unknown()).max(0) }), // only what the class was given
+  helped: z.record(z.string(), z.record(z.string(), z.string())).default({}), // student -> the sentence -> the explanation that helped
+});
+const hashOf = (pin: string, salt: string) => scryptSync(pin, salt, 32).toString("hex");
+const WRONG_PER_MINUTE = 20;
+
+export function createSchool(dir = "server/.data") {
+  const file = `${dir}/school.json`, notesFile = (id: string) => `${dir}/lessons/${id}.json`;
+  const read = (): Saved => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return { classes: [], pupils: [], lessons: [] }; } };
+  const put = (path: string, data: unknown) => { // written beside the old file first, so a crash never leaves half a file
+    mkdirSync(`${dir}/lessons`, { recursive: true });
+    writeFileSync(`${path}.new`, JSON.stringify(data), { mode: 0o600 });
+    renameSync(`${path}.new`, path);
+  };
+  const change = (f: (s: Saved) => void) => { const s = read(); f(s); put(file, s); return s; };
+  const open = ({ salt: _, hash: __, ...pupil }: Row): Pupil => pupil;
+  const all = (): School => { const s = read(); return { ...s, pupils: s.pupils.map(open) }; };
+  const bad = (res: Response, e: unknown, code = 400) => { res.status(code).json({ error: e instanceof z.ZodError ? e.issues[0].message : e instanceof Error ? e.message : String(e) }); };
+  const readNotes = (id: string) => { try { return Notes.parse(JSON.parse(readFileSync(notesFile(Taught.shape.id.parse(id)), "utf8"))); } catch { return null; } };
+
+  // ---- the teacher, on this laptop and signed in ----
+  function teacherRoutes(isTeacher: (cookie?: string) => boolean) {
+    const r = Router();
+    r.use((req, res, next) => { if (isTeacher(req.headers.cookie)) next(); else res.status(401).json({ error: "Sign in first." }); });
+    r.use(express.json({ limit: "40mb" })); // a lesson with the teacher's own photos in it
+    r.get("/", (_req, res) => { res.json(all()); });
+    r.post("/class", (req, res) => {
+      try {
+        const c = ClassForm.parse(req.body), id = c.id ?? randomBytes(6).toString("hex");
+        change(s => { s.classes = [...s.classes.filter(x => x.id !== id), { ...c, id }]; });
+        res.json(all());
+      } catch (e) { bad(res, e); }
+    });
+    r.delete("/class/:id", (req, res) => { change(s => { s.classes = s.classes.filter(x => x.id !== req.params.id); }); res.json(all()); });
+    r.post("/pupil", (req, res) => {
+      try {
+        const { pin, ...p } = PupilForm.parse(req.body);
+        if (read().pupils.some(x => x.roll.toLowerCase() === p.roll.toLowerCase())) throw new Error(`Roll number ${p.roll} is taken.`);
+        const salt = randomBytes(12).toString("hex");
+        change(s => { s.pupils.push({ ...p, id: `p${randomBytes(6).toString("hex")}`, salt, hash: hashOf(pin, salt) }); });
+        res.json(all());
+      } catch (e) { bad(res, e); }
+    });
+    r.delete("/pupil/:id", (req, res) => {
+      change(s => { s.pupils = s.pupils.filter(x => x.id !== req.params.id); });
+      for (const [token, id] of inside) if (id === req.params.id) inside.delete(token);
+      res.json(all());
+    });
+    r.put("/lesson", (req, res) => {
+      try {
+        const { taught, ...notes } = z.object({ taught: Taught }).extend(Notes.shape).parse(req.body);
+        put(notesFile(taught.id), notes);
+        change(s => { s.lessons = [taught, ...s.lessons.filter(x => x.id !== taught.id)].sort((a, b) => b.startedAt.localeCompare(a.startedAt)); });
+        res.json(all());
+      } catch (e) { bad(res, e); }
+    });
+    r.get("/lesson/:id", (req, res) => { const n = readNotes(req.params.id); if (n) res.json(n.snapshot); else bad(res, "These notes are not on this laptop.", 404); });
+    r.delete("/lesson/:id", (req, res) => {
+      if (Taught.shape.id.safeParse(req.params.id).success) rmSync(notesFile(req.params.id), { force: true });
+      change(s => { s.lessons = s.lessons.filter(x => x.id !== req.params.id); });
+      res.json(all());
+    });
+    return r;
+  }
+
+  // ---- a student, on any device in the class network ----
+  const inside = new Map<string, string>(); // token -> student. Forgotten when the server stops: sign in again
+  let wrong: number[] = [];
+  const pupilOf = (token?: string): Pupil | null => { const id = token && inside.get(token), row = id && read().pupils.find(x => x.id === id); return row ? open(row) : null; };
+  const mine = (p: Pupil) => read().lessons.filter(x => x.level === p.level);
+  function studentRoutes(live: (level: string) => Live | null) {
+    const r = Router();
+    const who = (req: Request) => pupilOf(/^Bearer ([\w-]+)$/.exec(req.headers.authorization ?? "")?.[1]);
+    r.use(express.json({ limit: "2kb" }));
+    r.post("/sign-in", async (req, res) => {
+      const got = z.object({ roll: z.string().trim().max(12), pin: z.string().max(4) }).safeParse(req.body), now = Date.now();
+      wrong = wrong.filter(t => now - t < 60_000);
+      if (wrong.length >= WRONG_PER_MINUTE) return bad(res, "too_many", 429);
+      const row = got.success ? read().pupils.find(x => x.roll.toLowerCase() === got.data.roll.toLowerCase()) : undefined;
+      if (!row || !timingSafeEqual(Buffer.from(hashOf(got.data!.pin, row.salt)), Buffer.from(row.hash))) {
+        wrong.push(now);
+        await new Promise(done => setTimeout(done, 500)); // makes guessing slow
+        return bad(res, "wrong", 401);
+      }
+      const token = randomBytes(24).toString("base64url");
+      inside.set(token, row.id);
+      res.json({ token });
+    });
+    r.get("/me", (req, res) => {
+      const p = who(req);
+      if (!p) return bad(res, "out", 401);
+      res.json({ name: p.name, roll: p.roll, level: p.level, live: live(p.level), lessons: mine(p) } satisfies Me);
+    });
+    r.get("/lesson/:id", (req, res) => { // only a lesson of their own class, with their own explanations in it
+      const p = who(req), n = p && mine(p).some(x => x.id === req.params.id) ? readNotes(req.params.id) : null;
+      if (!p || !n) return bad(res, "Not found.", 404);
+      const { snapshot, helped } = n;
+      res.json({ ...snapshot, lesson: { ...snapshot.lesson, steps: personal(snapshot.lesson.steps, helped[p.id] ?? {}) } });
+    });
+    return r;
+  }
+  return { teacherRoutes, studentRoutes, pupilOf };
+}
