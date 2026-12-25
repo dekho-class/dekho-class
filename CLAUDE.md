@@ -43,11 +43,11 @@ Also built, because real tests asked for it:
 - "I have a question" opens a box where the student may write the question in their own words. Only the teacher sees it.
 - Teaching with no key pressed: `M` once, then the microphone comes back by itself after a silence or a lost connection. A drawing stays at least 5 seconds, and the board waits for a student who has tapped a part (at most 20 seconds with no button).
 
-The real AI was run again on Friday morning: 12 of 12 sentences and 6 of 6 planned moments. A sentence the class did not get stays in a list for the teacher, and the app makes one tiny AI call when it starts, because the first call of a day is slow. A test script then played 8 confused moments, a class with two student pages, the notes in Word, offline replay and a fresh copy from GitHub: the results are in the README under "Checked with a real key".
+The real AI was run again on Friday morning: 12 of 12 sentences and 6 of 6 planned moments. A sentence the class did not get stays in a list for the teacher, and the app makes one tiny AI call when it starts, because the first call of a day is slow. A test script then played 8 confused moments, a class with two student pages, the notes in Word, offline replay and a fresh copy from GitHub: the results are in `docs/RESULTS.md`.
 
 The judges mark technology 30, impact 30, design 20 and the idea 20, and a working demo is mandatory (top of `PLAN.md`). So a demo that never breaks is worth more than any new feature.
 
-After the new look was merged, a script pressed every button in Chrome with the real AI, at the sizes of a phone, a laptop and a projector. What was wrong is corrected: the README says what, under "The new look".
+After the new look was merged, a script pressed every button in Chrome with the real AI, at the sizes of a phone, a laptop and a projector. What was wrong is corrected: `docs/RESULTS.md` says what, under "The new look". The README is the front page for judges: keep it short, and put steps in `docs/TESTING.md` and test results in `docs/RESULTS.md`.
 
 What is left is checking by people, not building. The list is in section 2 of `PLAN.md`.
 
