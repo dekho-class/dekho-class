@@ -1,8 +1,82 @@
 # Dekho Class
 
-The teacher speaks, the app draws each sentence on the board, a deaf student taps the part they did not understand, an AI agent explains it again and checks with picture questions, and the app counts the result. The teacher can take any drawing off again, or tick "Ask me first" to approve each drawing and explanation before the class sees it.
+**A deaf child can be in the room but not in the lesson.** Dekho Class makes one lesson that the whole class can follow. *Dekho* means "look" in Urdu.
 
-This is a prototype. No deaf person has used it yet.
+The teacher speaks Urdu and the lesson draws itself. When a deaf student points at the part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that does not work.
+
+![The demo page. On the left, the student has chosen the vapour. On the right, the teacher's side.](docs/stage.png)
+
+*Taken with no AI key, so the page says "fake model".*
+
+This is a prototype. **No deaf person has used it yet, and that comes first.** It does not replace sign language, interpreters or trained teachers.
+
+Made for HACKX, 23 to 26 December 2026, by team 014, Masala Fries: Muhammad Ayaan, Unnus Usmani, Raahim Ghani and Bilal Asif.
+
+## The problem
+
+A student who cannot hear loses the lesson at one point and has no easy way to show the teacher which one. In a [small study in Karachi](https://www.opml.co.uk/sites/default/files/migrated_bolt_files/opm-sensa-deaf-education-report-es-web.pdf) (Oxford Policy Management, 2021, 15 teachers), government teachers of deaf pupils had no formal knowledge of Pakistan Sign Language, and pupils copied the lesson from the board.
+
+It is for deaf and hard of hearing students whose teacher does not know sign language, in special schools and in ordinary schools.
+
+## Where the AI is, and why it is an agent
+
+Turning a sentence into a drawing is one AI call, or two when a new picture has to be made. **The agent is the part that helps a student who is lost.** It has a goal: this student picks the right pictures for the part they pointed at.
+
+![A picture question: which picture goes in place of the question mark?](docs/question.png)
+
+1. **It looks** at the part, the lesson so far, what failed before, and the exact wrong picture the student chose.
+2. **It decides** its next step: check the step before, explain another way, or call the teacher. It can explain with an everyday example, the same again slowly, one step back, or bit by bit.
+3. **It checks.** Two new picture questions, and both must be right.
+4. **It changes its mind.** After a wrong answer it must choose a different explanation or call the teacher.
+5. **It remembers.** An explanation that worked is saved for that part. Next time it comes first, with no AI and no internet.
+6. **It stops.** After two explanations or six AI calls the teacher is called. The teacher can stop it at any time with one key.
+
+The model decides and gives a reason each time, and the log shows it. Code sets the limits. The loop is in `src/agent/loop.ts`.
+
+## What it does
+
+- **For the teacher:** speak or type Urdu, one sentence or a whole passage. Correct a word that was heard wrong. Add your own picture. Tick "Ask me first" to approve each drawing and explanation before the class sees it.
+- **For the student:** choose one part, several parts, a word or the whole drawing. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
+- **For the class:** join from a phone with a QR code and nothing to install. Private help, and a line when several students are stuck.
+- **After the lesson:** notes as a Word file, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  P["Students' phones"] <-->|"Wi-Fi, port 3001"| S
+  B["Class board"] <--> T["Teacher's page in Chrome"]
+  T <--> S["Small server on the teacher's laptop"]
+  S <-->|"sentence, lesson, picture answers"| AI["Claude or Gemini"]
+  T -->|"voice"| G["Chrome's speech service"]
+```
+
+| Part | What we use | Why |
+| --- | --- | --- |
+| Live AI | Claude Haiku 5.5 | It must answer within 8 seconds |
+| New pictures | Claude Opus 5.6 | Slower and stronger. Each picture is drawn once and kept |
+| Checks on the AI | Zod and our own rules | A drawing that fails a check never reaches the class |
+| Hand shapes | MediaPipe, on the laptop | No internet, and the camera picture stays there |
+| Speech | Chrome, in Urdu | Built in. It needs internet |
+| Screens | React, TypeScript, Vite | One app for the board, the teacher and the phones |
+| Server | Node, Express, WebSockets | It keeps the AI key secret. No cloud server and no database |
+
+Gemini can be used in place of Claude, but it has not been run with a real key.
+
+## Privacy and safety
+
+- Students' names, camera pictures and written questions are never saved and never sent to the AI.
+- The teacher's voice goes to Chrome's speech service. The sentence, the lesson and the picture answers go to the AI.
+- Students' devices never talk to the AI.
+- Code checks every drawing. By default one that passes goes straight to the class. The teacher can take it off with one key, or approve everything first with "Ask me first".
+
+## What is built and what is planned
+
+| Built | Built, not tried with real people yet | Planned |
+| --- | --- | --- |
+| Sentence to drawing, the agent and its log, saved explanations, the impact page, Word notes, lesson files | A real Urdu voice, a real hand at the camera, a class on real phones, a second laptop | A review by deaf adults and teachers of the deaf, then one class for 6 to 8 weeks. Real Pakistan Sign Language, built with deaf signers. More subjects and languages |
+
+With the real AI, a script drew 12 of 12 test sentences and finished 6 of 6 planned moments as planned, for about 5 US cents. No student or teacher took part. The details, with what went wrong, are under "Checked with a real key".
 
 ## Run it
 
@@ -16,7 +90,7 @@ npm install
 cp .env.example .env
 ```
 
-Put one key in `.env`: a Gemini key (`GEMINI_API_KEY`), or a Claude key (`ANTHROPIC_API_KEY`) if you have no Gemini key. Gemini is used when both are there. Without a key the app still runs: the agent uses the fake model (a fixed script, no AI) and new sentences cannot be drawn.
+Put one key in `.env`: a Gemini key (`GEMINI_API_KEY`), or a Claude key (`ANTHROPIC_API_KEY`) if you have no Gemini key. **Gemini is used when both are there, and it has not been run with a real key, so for a demo put in the Claude key only.** Without a key the app still runs: the agent uses the fake model (a fixed script, no AI) and new sentences cannot be drawn.
 
 ```bash
 npm start
@@ -63,6 +137,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 - Student names are kept in memory during the class only. They are not saved and not sent to the AI.
 - Students' devices use port 3001, which has the student page only: no teacher page and no AI calls. Port 3000 answers this laptop only.
 - The password is saved as a salted hash in `server/.data/teacher.json`. Forgotten password: delete that file and make a new account.
+- Up to 40 students can join one class. It has been tried with two.
 - If the server stops, the class ends. The teacher signs in and starts it again, and students join again. Lessons and results are kept.
 - Students need the Wi-Fi or hotspot, but not the internet. The connection is plain HTTP, so use a network you trust.
 
@@ -282,17 +357,22 @@ src/student/    the page on a student's own device
 src/store/      lessons on this laptop (IndexedDB)
 src/impact/     impact screen
 src/hands/      the camera in the question box: hand shapes and their sentences
+src/fonts/      the Latin font, served from this laptop
 lessons/        water-cycle.json, test-lesson.json
 public/pictures SVG pictures
 public/mediapipe Google's gesture recogniser, served from this laptop
+public/audio    the three clips the teacher hears
+docs/           the screenshots in this file
 ```
 
 `PLAN.md` has the full plan. `CLAUDE.md` has the working rules.
 
 ## Credits
 
+- [Trido](https://blog.google/innovation-and-ai/technology/developers-tools/winning-entries-gemma-4-good-challenge/), a voice-controlled whiteboard for teachers from the Gemma 4 Good Challenge, inspired this project.
 - All pictures are from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), except the ones in the next line.
 - A picture made by the AI while teaching is not part of this repository. It stays on the teacher's laptop and inside the lessons that use it.
 - `vapour`, `rain`, `river`, `seed`, `roots`, `soil`, `carbon_dioxide`, `oxygen`, `sugar`, `solid`, `liquid` and `gas` are our own, drawn in the same style.
 - The Urdu font is Noto Nastaliq Urdu, licensed under the SIL Open Font License.
+- The Latin font is Atkinson Hyperlegible Next, under the SIL Open Font License. The button icons are from Tabler Icons (MIT).
 - Hand shapes are recognised by [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) by Google. MediaPipe is licensed Apache 2.0. The files in `public/mediapipe/` are copies from `@mediapipe/tasks-vision` 1.5.0 and Google's ready-made model `gesture_recognizer.task`.
