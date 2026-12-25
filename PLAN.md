@@ -63,11 +63,12 @@ The status column says what has been reported to this plan. If one of us has alr
 | 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Works with a real Claude key** and two student pages on one laptop. The QR code held a wrong address: corrected | Try it with two real phones on a hotspot. `/stage` on one laptop stays as the backup |
 | 14 | Teaching with no approval stops, and "Ask me first". A drawing stays at least 5 seconds, and the board waits for a student who tapped | **Works with a real Claude key**, typed and with a stand-in for the microphone | Teach a passage with a real voice |
 | 15 | A picture made by the AI | **Works with a real Claude key**: an elephant, a forest and a giraffe were made and are easy to recognise. "Make again" works | Look at each new one while teaching |
-| 16 | Notes as a Word file, with the explanation that worked under its step | **Works**: opened in Microsoft Word, with fixed moments in it | Nothing |
+| 16 | Notes as a Word file. The class copy has only the steps that were shown. The teacher's private copy also has the drafts, and the explanation that worked under its step | **Works**, but the new files have not been opened in Word or WPS | Open one new file in WPS on the build laptop: no boxes in the numbered lines |
 | 17 | The teacher's own pictures and text | **Works**: tried on the board and in the notes | Nothing |
 | 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Works with a real Claude key**, on typed sentences | Say a sentence, fix one word, and press "Draw again" |
 | 19 | "I have a question" with the student's own words | **Works** on the board, also in the middle of a real AI moment, and at a phone's screen size | Try it on a real phone with an Urdu keyboard |
 | 20 | The new look: colours, start page, "Demo" and "Separate screens" | **On `main` since Friday morning, and it works with a real Claude key.** Every screen was opened and every button pressed by a script in Chrome, at 10 sizes of the demo screen, 8 of the board and 6 of a phone. Corrected: the top row was too wide for many screens, and the agent's log was below the edge | A person looks at every screen on the laptop and the projector we present with. Never merge `ui-redesign`: we rejected it |
+| 21 | Live captions: the teacher's words on the student's board while she speaks, before any drawing | **Built, not proven**: run with made-up speech in Chrome, on `/stage` and a phone-sized page | Speak to it with a real voice, once with the real key |
 
 All 62 automatic tests on `main` pass. They do not prove that the demo works in the room.
 
@@ -163,7 +164,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 3. `Backspace` takes the drawing off again. With "Ask me first" ticked, the teacher sees each drawing first, and `Enter` sends it to the board.
 4. Every part on the board has a number, and the two buttons are always visible. A third button, "Whole drawing", chooses every part at once.
 5. A sentence that was heard wrong is corrected with "Fix words", beside the sentence on the teacher's side. "Words only" changes the text and keeps the drawing, with no AI. "Draw again" is one AI call for a new drawing. The step keeps its place. A new drawing starts with no saved explanations, because they showed the old one.
-6. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file: each step is the teacher's sentence and its drawing, and where a student was confused and then got it right, the explanation that worked is under that step.
+6. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file: each step is the teacher's sentence and its drawing, and in the teacher's private copy, where a student was confused and then got it right, the explanation that worked is under that step.
 
 | Key | What it does |
 | --- | --- |

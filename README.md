@@ -225,11 +225,18 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 
 **8. Notes as a Word file**
 
-1. Choose a lesson and click "Download notes". Chrome saves a file such as `water-cycle-notes.docx`. It works with Wi-Fi off.
+1. Show at least one step to the class. Open "Lesson files and settings" and click "Download class notes", or use the notes button on the board. Chrome saves a file such as `water-cycle-notes_2026-12-25_10-30-00.docx`. It works with Wi-Fi off. It holds only the steps this class was shown since the page was opened.
 2. Open it in Word. Each step has the teacher's sentence, its drawing with numbered parts, and the names of the parts.
 3. A picture the teacher added is in the notes at its own shape. A step with no picture has its sentence only.
-4. Where a student was confused and then picked the right pictures, the explanation that worked is under that step: a line that names the part and the kind of explanation, then the pictures it showed, each with its sentence. The teacher's own sentence stays above it. A part that was handed to the teacher adds nothing: what she then teaches through the app is a step of its own.
+4. "Private copy + drafts" is for the teacher only: the whole lesson, the sentences still waiting and the saved explanations. Where a student was confused and then picked the right pictures, the explanation that worked is under that step: a line that names the part and the kind of explanation, then the pictures it showed, each with its sentence. The teacher's own sentence stays above it. A part that was handed to the teacher adds nothing: what she then teaches through the app is a step of its own.
 5. The file can be edited and printed like any Word file.
+
+**8b. Live captions**
+
+1. Open `/stage`, leave "Ask me first" unticked and press `M`. Each word shows above the board while the teacher speaks, before any drawing is ready. Words Chrome is still guessing have a dotted line and may change.
+2. Classroom talk such as "open page 12" is in the captions too, though it is not drawn. Captions go on while a student is being helped.
+3. With "Ask me first" ticked, no speech reaches the students: only what the teacher shows. Changing the tick stops the microphone.
+4. Final words are kept on the teacher's laptop. Close every open Dekho Class tab before starting this version for the first time. **After that, an older version of the app cannot open the lessons saved in that Chrome**, so click "Download lesson" first if a saved lesson matters.
 
 **9. A question with the hands**
 
@@ -333,7 +340,8 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - All the Urdu in the app and the two lessons was read once by the coder, which is an AI, and two mistakes were corrected. It still needs a check by a person who reads Urdu well.
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
 - Speech going into the line has been run with a fake microphone, not with a real one.
-- The notes ask for the font "Urdu Typesetting", which comes with Windows; on a laptop without it, Word picks another Urdu font. That has not been looked at.
+- The notes ask for the font "Urdu Typesetting", an optional Windows font; on a laptop without it, Word picks another Urdu font. WPS showed boxes in numbered lines, so Arial is now named beside it. A new file has not been opened in WPS yet.
+- Live captions have been run with made-up speech events in Chrome, on `/stage` and on a phone-sized student page. No real voice, no real phone and no real AI key was used.
 - Offline replay has not been tried with the Wi-Fi itself turned off.
 
 ## Limits

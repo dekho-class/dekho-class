@@ -6,12 +6,22 @@ import { cleanLesson } from "./lessons";
 // lessons: the working copy of each lesson, with new steps, saved fixes and memory.
 // results: every finished moment. "Load clean lesson" never clears it, and /impact reads only this.
 let opened: Promise<IDBPDatabase> | undefined;
-const db = () => (opened ??= openDB("dekho", 1, {
-  upgrade(d) {
-    d.createObjectStore("lessons", { keyPath: "id" });
-    d.createObjectStore("results", { keyPath: "id" });
+export const db = () => (opened ??= openDB("dekho", 2, {
+  upgrade(d, oldVersion) {
+    if (oldVersion < 1) {
+      d.createObjectStore("lessons", { keyPath: "id" });
+      d.createObjectStore("results", { keyPath: "id" });
+    }
+    if (oldVersion < 2) {
+      d.createObjectStore("lectures", { keyPath: "lessonId" });
+      d.createObjectStore("segments", { keyPath: ["lectureId", "seq"] });
+    }
   },
-}));
+  blocking(_, __, event) {
+    (event.target as IDBDatabase).close();
+    opened = undefined;
+  },
+}).catch(error => { opened = undefined; throw error; }));
 
 export async function openLesson(id: string): Promise<Lesson> {
   const saved = Lesson.safeParse(await (await db()).get("lessons", id));

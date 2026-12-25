@@ -1,4 +1,5 @@
-import { notesFile, save } from "./notes";
+import { saveNotes, save } from "./notes";
+import { classNotes, teacherNotes } from "./notesSnapshot";
 import { fakeModel } from "../agent/fakeModel";
 import { runMoment, type ModelFn } from "../agent/loop";
 import { PICTURES } from "../drawing/pictures";
@@ -10,7 +11,10 @@ import type { FromStudent } from "../shared/classroom";
 import type { BoardState, Msg } from "../shared/messages";
 import { openLesson, saveLesson, saveResult } from "../store/db";
 import { cleanLesson, readLessonFile } from "../store/lessons";
-import { openRoom, roomState, sendBoard } from "./room";
+import { openRoom, roomState, sendBoard, tellRoom } from "./room";
+import { captionFeed, type Captions } from "../shared/captions";
+import { microphone } from "./transcription";
+import { transcript } from "./transcriptLog";
 
 // A sentence the teacher said or typed, with the scene the AI drew for it. Only the teacher sees it.
 // `heard` is what was said, kept when the AI cleaned it into `said` for the subtitle.
@@ -74,6 +78,20 @@ const LOOK_MS = 5_000;  // a drawing stays on the board this long before the nex
 const WAIT_MS = 20_000; // a board waits this long for a student who tapped a part and pressed no button
 let shownAt = 0;        // when the board last changed
 let channel: BroadcastChannel | undefined;
+let localNotesKey = crypto.randomUUID();
+const captions = captionFeed();
+let switching = false;
+let loadNumber = 0;
+
+function sendCaptions(update: Captions, who?: string) {
+  if (!who || who === HERE) channel?.postMessage({ t: "captions", update } satisfies Msg);
+  if (who === HERE) return;
+  for (const student of roomState().info?.students ?? []) {
+    if (student.status === "in" && student.online && (!who || who === student.id)) {
+      tellRoom({ t: "captions", id: student.id, update });
+    }
+  }
+}
 let stop: AbortController | undefined;                                      // the T key
 let answerTeacher: ((ok: boolean) => void) | undefined;                     // Enter or Backspace on a proposal
 let answerStudent: { id: string; done: (choice: string) => void } | undefined;
@@ -104,13 +122,25 @@ function boardState(who: string): BoardState {
 const without = (all: Record<string, string>, who: string) => { const { [who]: _, ...rest } = all; return rest; };
 
 export function set(patch: Partial<TeacherState>) {
+  // End the recognition run at a privacy boundary. Results from the old
+  // microphone must never be evaluated under the new sharing rules.
+  if (patch.askFirst !== undefined && patch.askFirst !== state.askFirst) {
+    if (state.askFirst && (state.draft || state.queue.length)) {
+      return set({ micNote: "Review or remove waiting sentences before switching to live captions." });
+    }
+    mic.cancel();
+  }
+  if (patch.showLabels !== undefined && patch.showLabels !== state.showLabels) {
+    mic.cancel();
+    sendCaptions(captions.clear());
+  }
   if (patch.lesson) saveLesson(patch.lesson); // every change to a lesson is kept on this laptop at once
   if (patch.onBoard && patch.onBoard !== state.onBoard) shownAt = Date.now();
   state = { ...state, ...patch };
   // A board waits only while the tap is open. When it was helped or taken back, that screen is with the lesson again.
   state.waits = Object.fromEntries(Object.entries(state.waits).filter(([who]) => state.taps[who]));
   subs.forEach(f => f());
-  channel?.postMessage({ t: "state", state: boardState(HERE) } satisfies Msg);
+  channel?.postMessage({ t: "state", state: { ...boardState(HERE), localNotesKey } } satisfies Msg);
   for (const x of roomState().info?.students ?? []) if (x.status === "in") sendBoard(x.id, boardState(x.id));
 }
 
@@ -119,6 +149,13 @@ export function start() {
   channel = new BroadcastChannel("dekho");
   channel.onmessage = (e: MessageEvent<Msg>) => {
     const m = e.data;
+    if (m.t === "classNotes" || m.t === "captions") return;
+    if (m.t === "getNotes") {
+      if (m.key === localNotesKey) {
+        channel?.postMessage({ t: "classNotes", requestId: m.requestId, snapshot: classNotes(state) } satisfies Msg);
+      }
+      return;
+    }
     if (m.t === "key") key(m.key);
     else if (m.t !== "state") fromStudent(HERE, m);
   };
@@ -129,7 +166,10 @@ export function start() {
 }
 
 function fromStudent(who: string, m: FromStudent) {
-  if (m.t === "hello") set({});
+  if (m.t === "hello") {
+    set({});
+    sendCaptions(captions.snapshot(), who);
+  }
   if (m.t === "go") go(who, m.dir);
   if (m.t === "ask") ask(who, m.meaning, m.input, m.text);
   if (m.t === "tap") {
@@ -173,16 +213,39 @@ const gemini: ModelFn = async (req, signal) => {
 const fresh = { cursor: 0, onBoard: null, seen: [], at: {}, taps: {}, line: [], alert: null, override: null, overrideFor: HERE, need: null, log: [], outcome: null, draft: null, queue: [], fixing: null, notice: {}, missed: [] };
 
 // The lesson as it was left on this laptop: new steps, saved fixes and memory included.
+function resetLesson(lesson: Lesson, clear = false) {
+  ++loadNumber;
+  ++newest;
+  switching = false;
+  mic.cancel();
+  sendCaptions(captions.clear());
+  void transcript.open(lesson.id, clear);
+  localNotesKey = crypto.randomUUID();
+  set({ ...fresh, lesson, micNote: null, mic: false });
+}
+
 export async function openSaved(id: string) {
   if (state.running) return; // press T first
-  localStorage.setItem("lesson", id);
-  set({ ...fresh, lesson: await openLesson(id) });
+  const mine = ++loadNumber;
+  switching = true;
+  mic.cancel();
+  try {
+    const lesson = await openLesson(id);
+    if (mine !== loadNumber) return;
+    localStorage.setItem("lesson", id);
+    resetLesson(lesson);
+  } catch {
+    if (mine !== loadNumber) return;
+    switching = false;
+    void transcript.open(state.lesson.id);
+    set({ micNote: "Could not open the saved lesson. Check browser storage." });
+  }
 }
 
 // The original lesson file: saved fixes and memory are empty again. Results for /impact are kept.
 export function loadClean(id: string) {
   if (state.running) return;
-  set({ ...fresh, lesson: cleanLesson(id) });
+  resetLesson(cleanLesson(id), true);
 }
 
 // "Download lesson": this lesson as it is on this laptop, in one file. Every approved drawing,
@@ -191,10 +254,11 @@ export function downloadLesson() {
   save(new Blob([JSON.stringify(state.lesson, null, 1)], { type: "application/json" }), `${state.lesson.id}.json`);
 }
 
-// "Download notes": this lesson as a Word file, for the class to keep. Each step is the sentence, the drawing and the names of its parts.
-export function downloadNotes() {
-  const lesson = state.lesson;
-  notesFile(lesson).then(file => save(file, `${lesson.id}-notes.docx`), e => set({ alert: `The notes could not be made. ${e instanceof Error ? e.message : e}` }));
+// Neither export approves drafts or advances the board.
+export function downloadNotes(privateCopy = false) {
+  const snapshot = privateCopy ? teacherNotes(state) : classNotes(state);
+  if (!snapshot) return;
+  return saveNotes(snapshot).catch(e => set({ alert: `The notes could not be made. ${e instanceof Error ? e.message : e}` }));
 }
 
 // "Open lesson": a file made by "Download lesson" on any laptop. No internet is used.
@@ -207,7 +271,7 @@ export async function openFile(file: File) {
   const changed = mine !== JSON.stringify(cleanLesson(lesson.id)) && mine !== JSON.stringify(lesson);
   if (changed && !confirm(`This laptop has its own changes to "${lesson.id}". Opening the file replaces them. Go on?`)) return;
   localStorage.setItem("lesson", lesson.id);
-  set({ ...fresh, lesson });
+  resetLesson(lesson, true);
 }
 
 // A step goes on the board. The teacher's own key brings every student to it. A drawing that arrives by itself
@@ -394,43 +458,37 @@ export async function addOwn(text: string, file?: File) {
   set({ draft: own });
 }
 
-// Chrome speech recognition in Urdu. It needs internet. The typed box does the same job without it.
-// It stays on until M is pressed again: after a silence it starts again at once, and after a lost connection every 2 seconds.
-const RETRY_MS = 2_000;
-let recognition: { start(): void; stop(): void } | undefined;
+// Stream captions before starting any drawing work. A failed/slow drawing,
+// a question or a five-second viewing delay never stalls the transcript.
+const mic = microphone({
+  filter: text => withoutClip(text),
+  words(final, preview) {
+    transcript.receive(final, preview);
+    if (!state.askFirst && state.showLabels) {
+      const update = captions.push(final, preview, !state.mic ? "paused" : state.micNote ? "gap" : "listening");
+      if (update) sendCaptions(update);
+    }
+    for (const text of final) void submit(text, true);
+  },
+  status(active, note) {
+    set({ mic: active, micNote: note });
+    if (!state.askFirst && state.showLabels) {
+      const update = captions.push([], "", active ? (note ? "gap" : "listening") : "paused");
+      if (update) sendCaptions(update);
+    }
+  },
+});
 export function toggleMic() {
-  if (state.mic) { set({ mic: false, micNote: null }); recognition?.stop(); return; }
-  const Recognition = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
-  if (!Recognition) return set({ micNote: "This browser has no speech recognition. Use the typed box." });
-  const r = new Recognition();
-  r.lang = "ur-PK";
-  r.continuous = true;
-  r.interimResults = false;
-  let lost = false; // the last try ended because the internet was gone
-  const hears = () => { if (state.micNote && recognition === r && state.mic) set({ micNote: null }); }; // the connection is back
-  r.onresult = (e: any) => {
-    hears();
-    const last = e.results[e.results.length - 1];
-    const said = withoutClip(last[0].transcript);
-    if (last.isFinal && said) submit(said, true);
-  };
-  r.onerror = (e: any) => {
-    if (e.error === "no-speech") return hears(); // it listened, and nobody spoke
-    if (e.error !== "network") return set({ mic: false, micNote: `Speech failed (${e.error}). Use the typed box.` });
-    lost = true;
-    if (recognition === r && state.mic) set({ micNote: "No internet, so the microphone does not hear you. It keeps trying by itself: go on teaching, and this line goes away when it hears you again. What you said meanwhile is not in the lesson." });
-  };
-  r.onend = () => {
-    const again = () => {
-      if (!state.mic || recognition !== r) return; // M was pressed meanwhile
-      try { r.start(); } catch { set({ mic: false, micNote: "Speech stopped. Press M to start it again, or use the typed box." }); }
-    };
-    if (lost) setTimeout(again, RETRY_MS); else again();
-    lost = false;
-  };
-  recognition = r;
-  r.start();
-  set({ mic: true, micNote: null });
+  if (state.mic) return mic.stop();
+  if (switching || transcript.get().status === "loading") return set({ micNote: "Opening the saved transcript. Try again in a moment." });
+  mic.start();
+}
+
+export function clearTranscript() {
+  if (state.mic) return;
+  mic.cancel();
+  sendCaptions(captions.clear());
+  void transcript.open(state.lesson.id, true);
 }
 
 // Three short Urdu clips in public/audio, in a computer voice. When a clip cannot play, the teacher hears a beep.
@@ -559,6 +617,7 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
 
 export function key(k: string) {
   const s = state;
+  if (k === "m" && s.mic) return toggleMic();
   if (s.running) {
     if (k === "t") stop?.abort(); // the teacher takes over: the agent stops at once
     else if (answerTeacher && (k === "Enter" || k === "Backspace")) {

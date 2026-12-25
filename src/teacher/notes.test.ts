@@ -1,6 +1,16 @@
 import { expect, test } from "vitest";
 import { crc32, docx } from "./notes";
 
+test("numbered Urdu notes keep editable text and use an Urdu font even for a numeric prefix", () => {
+  const sentence = "اچھا بچو آج ہم پانی کے چکر کے بارے میں پڑھیں گے۔";
+  const xml = new TextDecoder().decode(docx("نیا سبق", [{ said: sentence, png: null, labels: [] }]));
+  const body = xml.split("<w:r>").find(run => run.includes(`1. ${sentence}</w:t>`));
+  expect(body).toBeDefined();
+  for (const font of ['w:ascii="Arial"', 'w:hAnsi="Arial"', 'w:cs="Urdu Typesetting"']) expect(body).toContain(font);
+  expect(body).toContain('w:bidi="ur-PK"');
+  expect(body).toContain("<w:rtl/>");
+});
+
 test("the notes file is a zip with the right checksum, every part listed, and the sentence inside", () => {
   const bytes = (s: string) => new TextEncoder().encode(s);
   expect(crc32(bytes("123456789"))).toBe(0xcbf43926); // the standard check value for this checksum

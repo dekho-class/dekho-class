@@ -6,6 +6,8 @@ import { LESSON_IDS } from "../store/lessons";
 import { addOwn, downloadLesson, downloadNotes, fixWords, getState, key, loadClean, openFile, openSaved, remakePicture, set, start, submit, subscribe, toggleMic, type Fixing } from "./controller";
 import { AskIn, ClassPanel, HelpLine } from "./ClassPanel";
 import { teacherKey } from "./keys";
+import { notesAvailable } from "./notesSnapshot";
+import { LiveTranscript } from "./LiveTranscript";
 
 const clock = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
@@ -79,6 +81,7 @@ export function Teacher() {
   const shown = !!step && s.onBoard === step.id;
   const live = s.lesson.steps.find(x => x.id === s.onBoard);
   const d = s.draft;
+  const notes = notesAvailable(s);
   const fake = s.fake || !s.health?.hasKey;
   // The same actions as the keys, for a teacher who uses the mouse.
   const act = (k: string, name: string, text: string, main = false, off = false) =>
@@ -87,8 +90,9 @@ export function Teacher() {
     <div className="teacher">
       <aside className="side">
         <section className={s.mic ? "speech on" : "speech"}>
-          <b><Icon name="mic" />{s.mic ? "Listening. Every sentence you say is drawn." : "Microphone off"}</b>
-          <button type="button" className="quiet" onClick={toggleMic} title="Speak the lesson in Urdu. Keep talking: every sentence is drawn in turn, and nothing you say is dropped.">{s.mic ? "Stop" : "Speak"}<kbd>M</kbd></button>
+          <b><Icon name="mic" />{s.mic ? "Listening in Urdu" : "Microphone off"}</b>
+          <button type="button" className="quiet" onClick={toggleMic} title="Speak continuously in Urdu. Your browser may use an online speech service.">{s.mic ? "Stop · روکیں" : "Speak · بولیں"}<kbd>M</kbd></button>
+          {!(demo && s.mic) && <small>{s.askFirst ? "Review before sharing. Your transcript stays on this screen." : s.showLabels ? "Live captions share speech immediately, including tentative words." : "Student captions hidden."} Final speech saves on this device.</small>}
           {s.micNote && <p className="warn">{s.micNote}</p>}
         </section>
         {!demo && <ClassPanel />}
@@ -106,17 +110,29 @@ export function Teacher() {
           {LESSON_IDS.map(id => <option key={id}>{id}</option>)}
         </select>
         {!demo && <button onClick={openStudent} title="The class board in its own window, for the projector or a second display.">Open student screen</button>}
-        <label title="Unticked: a new drawing and an explanation go straight to the class, and Backspace takes a drawing off again. Ticked: each one waits for your Enter first.">
+        <label title="Review speech and drawings before sharing. Changing this setting stops the microphone.">
           <input type="checkbox" checked={s.askFirst} onChange={e => set({ askFirst: e.target.checked })} /> Ask me first
         </label>
         <b className="ur">{s.lesson.title}</b>
       </header>
+      <LiveTranscript listening={s.mic} warning={!!s.micNote} compact={demo && !s.askFirst && s.showLabels} />
       <details className="more">
         <summary>Lesson files and settings
           <span className="status">{!s.health ? "Server not reached" : fake ? (s.health.hasKey ? "Fake model" : "No AI key: fake model") : `AI on, ${s.health.callsToday} calls today`}, {s.tag}</span>
         </summary>
         <div className="row">
-          <button onClick={downloadNotes} title="Save this lesson as a Word file: each step's sentence, its drawing and the names of its parts.">Download notes</button>
+          <button disabled={!notes.shared} onClick={() => downloadNotes()} title="Only the steps shown to this class">
+            Download class notes · <span className="ur" lang="ur" dir="rtl">کلاس کے نوٹس</span>
+          </button>
+          <button disabled={!notes.privateCopy} onClick={() => downloadNotes(true)} title="Full lesson with unpublished drafts, queued text and missed sentences. For the teacher only.">
+            Private copy + drafts · <span className="ur" lang="ur" dir="rtl">استاد کی ذاتی نقل اور مسودے</span>
+          </button>
+        </div>
+        {!notes.shared && <p className="status" role="status">
+          {notes.privateCopy ? "Nothing shared yet. Use Private copy to save unreleased material." : "Speak or add a sentence to start your notes."}
+          {" "}<span className="ur" lang="ur" dir="rtl">{notes.privateCopy ? "غیر شائع شدہ مواد کے لیے ذاتی نقل محفوظ کریں۔" : "نوٹس کے لیے بولیں یا کوئی جملہ لکھیں۔"}</span>
+        </p>}
+        <div className="row">
           <button onClick={downloadLesson} title="Save this lesson as one file: its drawings, saved fixes and memory. Give the file to another laptop.">Download lesson</button>
           <button disabled={s.running} onClick={() => file.current?.click()} title="Open a lesson file from another laptop. It takes the place of this laptop's copy of that lesson. No internet is needed.">Open lesson</button>
           <button disabled={s.running} onClick={() => loadClean(s.lesson.id)} title="Back to the original lesson file: saved fixes and memory are emptied. Results on /impact are kept.">Load clean lesson</button>

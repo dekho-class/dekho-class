@@ -3,6 +3,7 @@ import { Board, type Link } from "../board/Board";
 import { Icon } from "../shared/Icon";
 import { STUDENT_PORT, type FromStudent, type JoinStatus, type ToStudent } from "../shared/classroom";
 import type { BoardState } from "../shared/messages";
+import type { Captions } from "../shared/captions";
 
 // A student's own device. It asks to join, waits for the teacher, then shows the same board as the classroom.
 const TOKEN = "dekho-student"; // kept for this tab only, so a refresh keeps the student's place
@@ -20,6 +21,7 @@ export function Student() {
   const [teacherHere, setTeacherHere] = useState(true);
   const ws = useRef<WebSocket | null>(null);
   const show = useRef<(s: BoardState) => void>(() => {});
+  const caption = useRef<(update: Captions) => void>(() => {});
   const inside = useRef(false);
   const unsent = useRef<FromStudent[]>([]); // pressed while the connection was lost
 
@@ -31,6 +33,7 @@ export function Student() {
       w.onmessage = e => {
         const m: ToStudent = JSON.parse(e.data);
         if (m.t === "state") return show.current(m.state);
+        if (m.t === "captions") return caption.current(m.update);
         setTeacherHere(m.teacherHere);
         setStatus(m.status);
         if (m.token) token.set(m.token);
@@ -44,11 +47,12 @@ export function Student() {
     return () => { closed = true; clearTimeout(retry); ws.current?.close(); };
   }, []);
 
-  const link = useMemo<Link>(() => onState => {
+  const link = useMemo<Link>(() => (onState, onCaptions) => {
     show.current = onState;
+    caption.current = onCaptions;
     return {
       send: m => { if (inside.current && ws.current?.readyState === 1) ws.current.send(JSON.stringify(m)); else if (m.t !== "hello") unsent.current.push(m); },
-      close: () => { show.current = () => {}; },
+      close: () => { show.current = () => {}; caption.current = () => {}; },
     };
   }, []);
 

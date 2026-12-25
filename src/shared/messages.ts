@@ -1,9 +1,12 @@
 import type { Fix, Scene } from "./contract";
 import type { Question } from "./checks";
+import type { NotesSnapshot } from "../teacher/notesSnapshot";
+import type { Captions } from "./captions";
 
 // One BroadcastChannel named "dekho". The teacher window owns all state. The board only draws it and sends events.
 export type BoardState = {
   lesson?: { id: string; title: string }; // which lesson this is, for the name at the top and the notes
+  localNotesKey?: string; // only the local board can request a snapshot for this lesson run
   view: "blank" | "scene" | "question" | "thinking" | "teacher_coming" | "done"; // done: fixed, shown for a moment
   stepId?: string;
   scene?: Scene;
@@ -28,6 +31,9 @@ export const HOW: Record<Fix["way"], [string, string]> = {
 };
 
 export type Msg =
+  | { t: "captions"; update: Captions }
+  | { t: "getNotes"; requestId: string; key: string }
+  | { t: "classNotes"; requestId: string; snapshot: NotesSnapshot | null }
   | { t: "hello" }                                                   // board opened, please send state
   | { t: "state"; state: BoardState }                                // teacher -> board
   | { t: "key"; key: string }                                        // keys pressed while the board has focus

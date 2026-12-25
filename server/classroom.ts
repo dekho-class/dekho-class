@@ -68,6 +68,10 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean) {
       if (m.t === "start" && !room) room = { code: String(randomInt(1000, 10000)), members: new Map() };
       if (m.t === "end") return end();
       const who = "id" in m ? room?.members.get(m.id) : undefined;
+      if (m.t === "captions") {
+        if (who?.status === "in") send(who.ws, { t: "captions", update: m.update });
+        return;
+      }
       if (m.t === "board") { if (who?.status === "in") send(who.ws, { t: "state", state: m.state }); return; } // never before the teacher lets them in
       if (m.t === "admit" && who) { who.status = "in"; status(who); }
       if (m.t === "remove" && who) out(who);

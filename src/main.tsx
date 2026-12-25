@@ -12,7 +12,7 @@ import { forwardKeys } from "./teacher/keys";
 // The projector copies the laptop: board on the left for the student, teacher on the right.
 function Stage() {
   useEffect(forwardKeys, []);
-  return <div className="stage"><iframe src="/board" title="Board" /><iframe src="/teacher?stage" title="Teacher" /></div>;
+  return <div className="stage"><iframe src="/board?stage" title="Board" /><iframe src="/teacher?stage" title="Teacher" /></div>;
 }
 
 // The first page. Demo: both screens on one display. Or each screen in its own window or on its own device.

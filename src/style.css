@@ -408,6 +408,52 @@ img.mini { display: block; max-width: 100%; object-fit: contain; }
   .home { grid-template-columns: 1fr; }
 }
 
+/* Only the student iframe in Demo. Auto margins center short passages without
+   pushing the first line of a long one above the scrollable area. */
+.board-demo .demo-reading {
+  height: 100%; display: flex; flex-direction: column; overflow: auto; scrollbar-gutter: stable both-edges;
+}
+.board-demo .demo-reading p {
+  flex: none; margin: auto 0; padding: 0.2em 0.35em 0.35em;
+  overflow-wrap: anywhere; text-align: center; font-weight: 700;
+}
+.board-demo .lesson { min-height: 0; overflow: auto; }
+.board-demo .boardScene { min-height: 100px; }
+.board-demo .askbox { max-height: 48vh; overflow: auto; }
+.board-demo .side { overflow-y: auto; }
+
+/* Captions stay independent of the selected diagram and the student's help flow. */
+.caption-board { display: flex; flex-direction: column; height: 100%; min-height: 0; flex: 1; }
+.caption-board > .board { height: auto; flex: 1; min-height: 0; }
+.caption-board .lesson, .caption-board .side { overflow-y: auto; }
+.caption-board .boardScene { min-height: 100px; }
+.transcript { display: flex; flex-direction: column; min-width: 0; color: var(--ink); background: white;
+  border-bottom: 2px solid var(--line); }
+.teacher-transcript .transcript { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.transcript-tools, .transcript-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.transcript-tools { background: var(--peacock); color: white; padding: 4px 14px; }
+.transcript-tools .ur { margin-right: auto; }
+.transcript-tools button, .teacher .transcript-tools button:not(.key, .quiet) {
+  background: white; color: var(--peacock); padding: 4px 10px; min-height: 34px;
+  border: none; border-radius: 7px; font-size: 15px; font-weight: 600;
+}
+.transcript-actions { justify-content: space-between; margin-top: 5px; color: var(--soft); }
+.transcript-actions [role=alert] { color: var(--red); }
+.transcript-lines { padding: 4px 18px 10px; overflow: auto; overflow-wrap: anywhere; overflow-anchor: none;
+  font-size: clamp(20px, 2.1vw, 29px); line-height: 2.15; height: clamp(98px, 17vh, 168px); }
+.transcript-lines p { margin: 0; }
+.transcript-lines .provisional { color: var(--soft); border-right: 3px dotted var(--marigold-edge); padding-right: 9px; }
+.caption-only { padding: clamp(10px, 3vw, 40px); }
+.caption-only .transcript { border-radius: 16px; overflow: hidden; flex: 1; }
+.caption-only .transcript-lines { height: auto; flex: 1; padding: 16px 24px; font-size: clamp(24px, 3.7vw, 38px); }
+@media (max-width: 640px) {
+  .transcript-tools { gap: 4px 8px; font-size: 15px; padding: 5px 9px; }
+  .transcript-lines { padding-inline: 12px; }
+}
+@media (max-height: 560px) {
+  .caption-board:not(.caption-only) .transcript-lines { height: 64px; }
+}
+
 /* Pictures still move when less motion is asked for: rising and falling is part of the lesson. Buttons do not. */
 @media (prefers-reduced-motion: reduce) {
   .ack.nudge, .dots, .key.ready, .notice .icon, .speech.on .icon { animation: none !important; }
