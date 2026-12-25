@@ -9,7 +9,7 @@ import { chosen, type Step, type Scene } from "../shared/contract";
 import { HOW } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
-import { notesName, type NotesSnapshot } from "./notesSnapshot";
+import { notesName, SPOKEN, type NotesSnapshot } from "./notesSnapshot";
 
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
 export const crc32 = (d: Uint8Array) => { let c = ~0; for (const b of d) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return ~c >>> 0; };
@@ -68,7 +68,8 @@ const picture = (n: number, shape: number, wide = 4320000) => {
 // png: the drawing or the teacher's own picture, or null for a sentence alone. shape: its height / width, 0.75 for a drawing.
 // again: the explanations that worked on this step. Each has a line that names the part and the kind of explanation,
 // and the pictures it showed before the step's own drawing, with the sentence shown under each.
-export type NoteStep = { said: string; labels: string[]; png: Uint8Array | null; shape?: number; again?: { title: string; frames: { said?: string; png: Uint8Array }[] }[] };
+// spoken: words with no drawing, as a passage between the numbered steps.
+export type NoteStep = { said: string; spoken?: boolean; labels: string[]; png: Uint8Array | null; shape?: number; again?: { title: string; frames: { said?: string; png: Uint8Array }[] }[] };
 
 type Cover = Pick<NotesSnapshot, "exportedAt" | "privateCopy"> & { pendingStart?: number; omitted?: boolean };
 const english = (s: string) => para(`<w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>${esc(s)}</w:t></w:r>`, '<w:jc w:val="center"/>');
@@ -86,11 +87,12 @@ function notice(cover: Cover) {
 export function docx(title: string, steps: NoteStep[], cover?: Cover): Uint8Array {
   const pngs: Uint8Array[] = []; // every picture of the file, in the order they appear
   const pic = (png: Uint8Array, shape: number, wide?: number) => picture(pngs.push(png), shape, wide);
-  const body = steps.map((s, i) =>
+  let n = 0;
+  const body = steps.map((s, i) => s.spoken ? para(text(s.said, 30), `<w:bidi/><w:spacing w:before="240" w:line="420" w:lineRule="auto"/>`) :
     (i === cover?.pendingStart ? english("Unpublished drafts") + urdu("غیر شائع شدہ مسودے") : "")
-    + para(text(`${i + 1}. ${s.said}`, 36), `<w:keepNext/><w:bidi/><w:spacing w:before="360"/>`)
+    + para(text(`${++n}. ${s.said}`, 36), `<w:keepNext/><w:bidi/><w:spacing w:before="360"/>`)
     + (s.png ? para(pic(s.png, s.shape ?? 0.75), `<w:keepNext/><w:jc w:val="center"/>`) : "")
-    + (s.labels.length ? para(text(s.labels.map((l, n) => `${n + 1}  ${l}`).join("      "), 28), `<w:bidi/><w:jc w:val="center"/>`) : "")
+    + (s.labels.length ? para(text(s.labels.map((l, k) => `${k + 1}  ${l}`).join("      "), 28), `<w:bidi/><w:jc w:val="center"/>`) : "")
     + (s.again ?? []).map(a => para(text(a.title, 28), `<w:keepNext/><w:bidi/><w:spacing w:before="240"/>`)
       + a.frames.map(f => para(pic(f.png, 0.75, 2880000), `<w:keepNext/><w:jc w:val="center"/>`) + (f.said ? para(text(f.said, 28), `<w:bidi/><w:jc w:val="center"/>`) : "")).join("")).join(""),
   ).join("");
@@ -173,7 +175,7 @@ export async function notesFile(snapshot: NotesSnapshot): Promise<Blob> {
       }
       again.push({ title: `دوبارہ سمجھایا گیا · ${what} · ${HOW[saved.fix.way][0]}`, frames });
     }
-    if (s.said.trim() || png || s.scene) steps.push({ said: s.said, labels: s.scene?.items.map(it => it.label) ?? [], png, shape, again });
+    if (s.said.trim() || png || s.scene) steps.push({ said: s.said, spoken: s.id.startsWith(SPOKEN) || undefined, labels: s.scene?.items.map(it => it.label) ?? [], png, shape, again });
   };
   for (const step of lesson.steps) await render(step);
   if (privateCopy && snapshot.pending.length) {

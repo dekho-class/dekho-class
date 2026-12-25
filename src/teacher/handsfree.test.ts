@@ -17,6 +17,7 @@ vi.stubGlobal("fetch", async (url: string) => ({ ok: true, json: async () => (ur
 
 const { cleanLesson } = await import("../store/lessons");
 const { getState, key, loadClean, start, submit, toggleMic } = await import("./controller");
+const { classNotes, teacherNotes } = await import("./notesSnapshot");
 const steps = () => getState().lesson.steps.map(x => x.id);
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -186,4 +187,32 @@ test("manual preview and final stay off caption stream, including after the teac
   seen.from("ali", { t: "hello" });
   expect(JSON.stringify(seen.captions)).not.toContain("PRIVATE");
   expect(seen.ali.view).toBe("blank");
+});
+
+test("a long talk: every spoken sentence is in the class notes, also when its drawing failed or had no turn", async () => {
+  let r: any;
+  vi.stubGlobal("window", { SpeechRecognition: class { constructor() { r = this; } start() {} stop() { r.onend(); } } });
+  const real = fetch;
+  vi.stubGlobal("fetch", async (url: string, o: any) => {
+    if (url !== "/api/draw") return real(url, o);
+    await new Promise(done => setTimeout(done, 3_000));
+    const n = +JSON.parse(o.body).sentence.match(/\d+/)[0];
+    return n % 4 === 0 ? { ok: false, json: async () => ({ error: "too slow" }) } : real(url, o);
+  });
+  toggleMic();
+  const results: any[] = [];
+  for (let n = 1; n <= 30; n++) {
+    results.push({ 0: { transcript: `جملہ نمبر ${n}` }, isFinal: true });
+    r.onresult({ resultIndex: n - 1, results });
+    await wait(1_500);
+  }
+  const notes = classNotes(getState())!, copy = teacherNotes(getState())!;
+  const numbers = (steps: { said: string }[]) => steps.flatMap(x => x.said.match(/\d+/g) ?? []).map(Number);
+  expect(numbers(notes.lesson.steps)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+  expect(numbers(copy.lesson.steps)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+  expect(copy.pending).toEqual([]);
+  expect(notes.lesson.steps.some(x => x.scene)).toBe(true);
+  expect(getState().queue.length).toBeLessThanOrEqual(8); // the drawings do not fall minutes behind
+  toggleMic();
+  vi.stubGlobal("fetch", real);
 });

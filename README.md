@@ -31,14 +31,14 @@ Turning a sentence into a drawing is one AI call, or two when a new picture has 
 5. **It remembers.** An explanation that worked is saved for that part. Next time it comes first, with no AI and no internet.
 6. **It stops.** After two explanations or six AI calls the teacher is called. The teacher can stop it at any time with one key.
 
-The model decides and gives a reason each time, and the log shows it. Code sets the limits. The loop is in `src/agent/loop.ts`.
+The model decides and gives a reason each time, and the log shows it (open "How the AI decided" on the teacher's side). Code sets the limits. The loop is in `src/agent/loop.ts`.
 
 ## What it does
 
 - **For the teacher:** speak or type Urdu, one sentence or a whole passage. Correct a word that was heard wrong. Add your own picture. Tick "Ask me first" to approve each drawing and explanation before the class sees it.
 - **For the student:** read the teacher's words live, also the ones that are not drawn, such as "open page 12". Choose one part, several parts, a word or the whole drawing. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
 - **For the class:** join from a phone with a QR code and nothing to install. Private help, and a line when several students are stuck.
-- **After the lesson:** notes as a Word file with only what the class was shown, a transcript of what was said, a private copy for the teacher, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
+- **After the lesson:** notes as a Word file with all that the class was taught, in order, with the drawings, a transcript of what was said, a private copy for the teacher, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
 
 ## How it is built
 
@@ -161,7 +161,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 3. Press "I don't understand" before choosing a part. Nothing starts: the line shakes and asks for a part.
 4. Click part 2, then "I don't understand". Answer the picture question on the board.
    A student can also choose more than one part. A click on another part adds it, and a second click on a part takes it out again. "Whole drawing" chooses every part. A click on the sentence under the drawing does the same, and a word of the sentence with dots under it is the name of a part: a click on it chooses that part, and the word lights up with it. The line beside the buttons says what is chosen. The explanation then lights up everything that was chosen, each chosen part gets its own picture question before any other, and the fix is saved for that choice.
-5. The explanation plays at once, with no key from the teacher. The log says "not_asked". Tick "Ask me first" to change that: the teacher's side then says "Your turn" and shows what is proposed, the board says "Please wait", and `Enter` approves.
+5. The explanation plays at once, with no key from the teacher. The log, under "How the AI decided", says "not_asked". Tick "Ask me first" to change that: the teacher's side then says "Your turn" and shows what is proposed, the board says "Please wait", and `Enter` approves.
 6. The board plays the explanation, then asks two picture questions. A yellow strip at the top names the kind of explanation and counts its pictures.
    For part 2 of step 2 (the vapour) the first explanation is an everyday example: a teapot with vapour rising, with its own sentence, then the step itself. The lesson file has two examples for the vapour and one of them also for the sun. A part with no example in the lesson file is never offered this way.
 7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
@@ -172,7 +172,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 **3. The agent with a real model**
 
 1. Put the key in `.env` and restart. The header shows the model name and the calls made today.
-2. Untick "Fake model" and repeat test 2. The log now shows the model's own reasons.
+2. Untick "Fake model" (in "Notes, files and settings", "For the team") and repeat test 2. The log now shows the model's own reasons.
 
 **4. A sentence becomes a drawing**
 
@@ -183,7 +183,8 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 5. The same AI call cleans the sentence for the subtitle: repeated words and filler sounds are taken out. A version that adds words is not used.
 6. Speech is never dropped. Keep talking: each sentence waits in a line and is drawn in turn. Speech has no full stops, so the AI takes the first sentence of a longer stretch and the rest is drawn next.
    `M` is pressed once, at the start. After a silence the microphone goes on by itself. When the internet drops, a line says that it does not hear you, it tries again every 2 seconds, and the line goes away when it hears again. What was said while the internet was gone is not in the lesson.
-   Each drawing stays on the board for at least 5 seconds before the next one takes its place. A student who has tapped a part keeps that drawing, on the class board or on their own device, while the lesson goes on. When they were helped, took the tap back, or pressed no button for 20 seconds, their screen shows the newest drawing again. The teacher's own `Enter` on a step always brings everyone to it.
+   When the teacher speaks faster than drawings are made, at most 8 sentences wait. The oldest stay as words: the class read them live, and they are in the notes.
+   Each drawing stays on the board for at least 5 seconds (2.5 when three or more sentences are waiting) before the next one takes its place. A student who has tapped a part keeps that drawing, on the class board or on their own device, while the lesson goes on. When they were helped, took the tap back, or pressed no button for 20 seconds, their screen shows the newest drawing again. The teacher's own `Enter` on a step always brings everyone to it.
 7. A thing the library has no picture of gets a new picture, made by the AI: one more call, to the heavier model, which may take up to 45 seconds the first time. The teacher's side says "The AI made a new picture". The picture is kept in `server/.data/pictures.json`, so the next sentence about the same thing uses it with no new call and no internet.
 8. A made picture passes a check first: plain shapes only, with no text, script, link or image inside. One that fails is left out and named. "Make again" under the drawing asks for another try and replaces the picture everywhere in the lesson. There is a limit of 30 new pictures a day.
 9. A made picture is inside the lesson: it is in the picture questions, in the notes and in the lesson file, and it works on another laptop with Wi-Fi off.
@@ -227,7 +228,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 
 **8. Notes as a Word file**
 
-1. Show at least one step to the class. Open "Lesson files and settings" and click "Download class notes", or use the notes button on the board. Chrome saves a file such as `water-cycle-notes_2026-12-25_10-30-00.docx`. It works with Wi-Fi off. It holds only the steps this class was shown since the page was opened.
+1. Show at least one step to the class. Open "Lesson files and settings" and click "Download class notes", or use the notes button on the board. Chrome saves a file such as `water-cycle-notes_2026-12-25_10-30-00.docx`. It works with Wi-Fi off. It holds everything this class was given, in order: every sentence that was spoken to them, with each drawing in the place of the words it was made from. A sentence is there also when its drawing failed or had no turn yet. Classroom talk, such as "open your books", is left out. After a refresh in the middle of a class the notes go on. After two hours, a class starts new notes.
 2. Open it in Word. Each step has the teacher's sentence, its drawing with numbered parts, and the names of the parts.
 3. A picture the teacher added is in the notes at its own shape. A step with no picture has its sentence only.
 4. "Private copy + drafts" is for the teacher only: the whole lesson, the sentences still waiting and the saved explanations. Where a student was confused and then picked the right pictures, the explanation that worked is under that step: a line that names the part and the kind of explanation, then the pictures it showed, each with its sentence. The teacher's own sentence stays above it. A part that was handed to the teacher adds nothing: what she then teaches through the app is a step of its own.
