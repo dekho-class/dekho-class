@@ -20,12 +20,13 @@ export function addSentence(text: string, sentence: string) {
 // Which shape counts, from what the camera sees in each frame. A shape counts when it is held still, and only once:
 // the hand must change or leave before the same shape counts again. A few wrong frames in between do not matter.
 export const HOLD_MS = 800, FLICKER_MS = 200;
-export function holder() {
+// counts: which names are a shape. The class's own signs come in under their own names.
+export function holder(counts = (name: string) => !!GESTURES[name]) {
   let shape = "", since = 0, next = "", nextSince = 0, counted = false;
   return (seen: string, now: number): string | null => {
     if (seen !== next) { next = seen; nextSince = now; }
     if (next !== shape && now - nextSince >= FLICKER_MS) { shape = next; since = nextSince; counted = false; }
-    if (counted || next !== shape || !GESTURES[shape] || now - since < HOLD_MS) return null;
+    if (counted || next !== shape || !counts(shape) || now - since < HOLD_MS) return null;
     counted = true;
     return shape;
   };

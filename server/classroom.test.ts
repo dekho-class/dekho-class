@@ -9,7 +9,7 @@ const port = (s: Server) => (s.address() as AddressInfo).port;
 const listen = (s: Server) => new Promise<void>(done => s.listen(0, "127.0.0.1", done));
 beforeEach(async () => {
   [a, b, sockets] = [createServer(), createServer(), []];
-  const room = createClassroom(cookie => cookie === "teacher=good", token => ({ ali4: { id: "p1", roll: "401", name: "Ali", level: "Class 4" }, sara5: { id: "p2", roll: "501", name: "Sara", level: "Class 5" } } as Record<string, any>)[token] ?? null);
+  const room = createClassroom(cookie => cookie === "teacher=good", token => ({ ali4: { id: "p1", roll: "401", name: "Ali", level: "Class 4" }, sara5: { id: "p2", roll: "501", name: "Sara", level: "Class 5" } } as Record<string, any>)[token] ?? null, level => level ? [{ id: "s1", means: `sign of ${level}` } as any] : []);
   room.attachTeacher(a);
   room.attachStudents(b);
   await Promise.all([listen(a), listen(b)]);
@@ -168,4 +168,17 @@ test("the QR code holds the address a phone can reach, not one of a virtual mach
   expect(phonesFirst(["10.0.0.7", ...all], "10.0.0.7")[0]).toBe("10.0.0.7");           // a school network
   expect(phonesFirst([...all, "192.168.137.1"], "192.168.1.4")[0]).toBe("192.168.137.1"); // this laptop's own hotspot
   expect(phonesFirst(all, "").slice(2)).toEqual(["26.122.62.246", "172.22.16.1"]);        // on no network: as before
+});
+
+test("the class's own signs go to a student only after the teacher let them in", async () => {
+  const t = await teacherAt();
+  t.send({ t: "start", about: { title: "پانی", subject: "Science", level: "Class 4" } });
+  const { code } = (await t.until(m => m.info)).info;
+  const ali = await student();
+  ali.send({ t: "enter", token: "ali4", code });
+  await ali.until(m => m.status === "waiting");
+  await pause();
+  expect(ali.got.some(m => m.t === "signs")).toBe(false);
+  t.send({ t: "admit", id: "p1" });
+  expect(await ali.until(m => m.t === "signs")).toEqual({ t: "signs", signs: [{ id: "s1", means: "sign of Class 4" }] });
 });

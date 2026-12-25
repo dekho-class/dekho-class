@@ -14,6 +14,7 @@ import { requestClassNotes } from "./localNotes";
 import { forwardKeys } from "../teacher/keys";
 import { saveNotes } from "../teacher/notes";
 import { applyCaptions, type Captions } from "../shared/captions";
+import type { Sign } from "../shared/school";
 import { TranscriptReader } from "../shared/TranscriptReader";
 
 // How a board talks to the teacher window. On the teacher's laptop: between windows. On a student's device: over the network.
@@ -35,7 +36,8 @@ const canCamera = () => window.isSecureContext && !!navigator.mediaDevices; // o
 
 // The board owns nothing. It draws the state the teacher window sends, and reports taps, buttons and answers.
 // tools: what a student's own page adds to the top line.
-export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React.ReactNode }) {
+// signs: the class's own signs, for the camera in the question box.
+export function Board({ link = sameLaptop, tools, signs }: { link?: Link; tools?: React.ReactNode; signs?: Sign[] }) {
   useLang();
   const [s, setS] = useState<BoardState>({ view: "blank", showLabels: true });
   const [captions, setCaptions] = useState<Captions>();
@@ -99,7 +101,7 @@ export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React
         {canCamera() && <button type="button" className="btn" aria-pressed={hands} onClick={() => setHands(!hands)}><Icon name="camera" /><T en="Use your hands" ur="ہاتھ سے بتائیں" /></button>}
         <button type="button" className="btn" onClick={() => { setWriting(null); setHands(false); }}><T en="Close" ur="بند کریں" /></button>
       </div>
-      {hands && <Suspense><HandCamera add={x => setWriting(w => addSentence(w ?? "", x))} /></Suspense>}
+      {hands && <Suspense><HandCamera signs={signs} add={x => setWriting(w => addSentence(w ?? "", x))} /></Suspense>}
     </form>
   );
 

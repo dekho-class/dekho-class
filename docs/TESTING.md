@@ -179,4 +179,18 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 6. A shape that fails in your room: delete its line in `src/hands/gestures.ts`.
 7. A student's own device has no "Use your hands": a browser gives the camera to a page on the laptop itself, not to a page reached over the class Wi-Fi.
 
-These are seven common gestures that Google's recogniser knows, with sentences we chose. They are not Pakistan Sign Language, and this is not sign language translation.
+**10. The class's own signs**
+
+Every class has a few signs of its own. The teacher adds them once, and a student then uses them in the question box.
+
+1. Sign in on `/teacher` and press "Signs" at the side. Choose the class, then "Add the first sign".
+2. Write what the sign means, for example "آہستہ بولیں", and press "Show the sign". Allow the camera.
+3. Hold the sign still until the ring is full. Lower the hand. Do it twice more, best with another person each time, then once more as a check. No key is pressed in between. Then "Save the sign".
+4. Things to see: a sign that looks like one the class has is refused, with its name. A hand that moves, or another shape in between, is not recorded.
+5. "Try them" shows which sign the camera sees now.
+6. Start a lesson of that class and open `/student` in another tab of the same laptop. After the teacher lets the student in: "I have a question", "Use your hands". The class's signs stand first, then the seven shapes. Hold a sign for a second and its words are written in the box.
+7. Another class can take the signs over with one press ("Copy the signs of Class 4").
+
+Limits: one hand, held still. No movement and no two hands. At most 12 signs in a class. Signs that differ only in where the thumb touches are easily mixed up. A sign made with one of the seven shapes, such as ✌️, takes its place in that class. The camera works on the teacher's laptop only, as above. Only 21 points on the hand are kept, as numbers, in `server/.data/school.json`: never a picture.
+
+The seven shapes are common gestures that Google's recogniser knows, with sentences we chose. Neither they nor the class's own signs are Pakistan Sign Language, and this is not sign language translation.

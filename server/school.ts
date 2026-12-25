@@ -3,17 +3,23 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import express, { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { Lesson } from "../src/shared/contract.ts";
-import { ClassForm, digits, Outline, personal, PupilForm, Taught, type Live, type Me, type Pupil, type School, type SchoolClass } from "../src/shared/school.ts";
+import { ClassForm, digits, Outline, personal, MOST_SIGNS, PupilForm, SignForm, Taught, type Live, type Me, type Pupil, type School, type SchoolClass, type Sign } from "../src/shared/school.ts";
 
 // Classes, students and taught lessons, in files on this laptop. Nothing here is sent to the AI or to the internet.
 // ponytail: JSON files, read and written whole. One school laptop has a few hundred rows; use SQLite if that grows.
 type Row = Pupil & { salt: string; hash: string };
-type Saved = { classes: SchoolClass[]; pupils: Row[]; lessons: Taught[] };
+type Saved = { classes: SchoolClass[]; pupils: Row[]; lessons: Taught[]; signs: Sign[] };
 const Notes = z.object({
   snapshot: z.looseObject({ lesson: Lesson, exportedAt: z.string(), privateCopy: z.literal(false), pending: z.array(z.unknown()).max(0), outline: Outline.optional() }), // only what the class was given
   helped: z.record(z.string(), z.record(z.string(), z.string())).default({}), // student -> the sentence -> the explanation that helped
 });
 const hashOf = (pin: string, salt: string) => scryptSync(pin, salt, 32).toString("hex");
+const withSign = (all: Sign[], sign: Omit<Sign, "id">): Sign[] => {
+  const mine = all.filter(x => x.level === sign.level);
+  if (mine.some(x => x.means === sign.means)) throw new Error("This class already has a sign for that.");
+  if (mine.length >= MOST_SIGNS) throw new Error(`A class can have ${MOST_SIGNS} signs. Remove one first.`);
+  return [...all, { ...sign, id: `s${randomBytes(6).toString("hex")}` }];
+};
 const WRONG_PER_MINUTE = 20;
 export const SAMPLE = { name: "Sample student", level: "Class 4", roll: "401", pin: "1234" };
 
@@ -21,7 +27,8 @@ const WAIT_MS = 75_000; // how long somebody who opens notes waits for the part 
 // writeOutline: the title, summary, key words, headings and explanations of the notes (server/outline.ts). Not given: there is no AI key.
 export function createSchool(dir = "server/.data", writeOutline?: (lesson: Lesson) => Promise<Outline>) {
   const file = `${dir}/school.json`, notesFile = (id: string) => `${dir}/lessons/${id}.json`;
-  const read = (): Saved => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return { classes: [], pupils: [], lessons: [] }; } };
+  const empty = (): Saved => ({ classes: [], pupils: [], lessons: [], signs: [] });
+  const read = (): Saved => { try { return { ...empty(), ...JSON.parse(readFileSync(file, "utf8")) }; } catch { return empty(); } };
   const put = (path: string, data: unknown) => { // written beside the old file first, so a crash never leaves half a file
     mkdirSync(`${dir}/lessons`, { recursive: true });
     writeFileSync(`${path}.new`, JSON.stringify(data), { mode: 0o600 });
@@ -94,6 +101,22 @@ export function createSchool(dir = "server/.data", writeOutline?: (lesson: Lesso
       for (const [token, id] of inside) if (id === req.params.id) inside.delete(token);
       res.json(all());
     });
+    r.post("/sign", (req, res) => {
+      try {
+        const sign = SignForm.parse(req.body);
+        change(s => { s.signs = withSign(s.signs, sign); });
+        res.json(all());
+      } catch (e) { bad(res, e); }
+    });
+    r.delete("/sign/:id", (req, res) => { change(s => { s.signs = s.signs.filter(x => x.id !== req.params.id); }); res.json(all()); });
+    // A new class, or a new year, begins with the signs of another class. One that the class has already is left out.
+    r.post("/signs/copy", (req, res) => {
+      try {
+        const { from, to } = z.object({ from: z.string(), to: z.string().min(1).max(40) }).parse(req.body);
+        change(s => { for (const x of s.signs.filter(x => x.level === from)) if (from !== to && !s.signs.some(y => y.level === to && y.means === x.means)) s.signs = withSign(s.signs, { ...x, level: to }); });
+        res.json(all());
+      } catch (e) { bad(res, e); }
+    });
     r.put("/lesson", (req, res) => {
       try {
         const { taught, ...notes } = z.object({ taught: Taught }).extend(Notes.shape).parse(req.body);
@@ -152,5 +175,7 @@ export function createSchool(dir = "server/.data", writeOutline?: (lesson: Lesso
     });
     return r;
   }
-  return { teacherRoutes, studentRoutes, pupilOf, addSample };
+  // The signs of the class that is taught. A lesson without a timetable has no class: then all of them.
+  const signsOf = (level?: string) => read().signs.filter(x => !level || x.level === level);
+  return { teacherRoutes, studentRoutes, pupilOf, addSample, signsOf };
 }

@@ -4,7 +4,7 @@ import type { IncomingMessage, Server } from "node:http";
 import { networkInterfaces } from "node:os";
 import QR from "qrcode";
 import { WebSocketServer, type WebSocket } from "ws";
-import type { Live, Pupil } from "../src/shared/school.ts";
+import type { Live, Pupil, Sign } from "../src/shared/school.ts";
 import { FromStudent, FromTeacher, Join, STUDENT_PORT, type ClassInfo, type Student, type ToStudent, type ToTeacher } from "../src/shared/classroom.ts";
 
 // One class at a time, kept in memory only. Names are never written to disk and never sent to the AI.
@@ -28,12 +28,14 @@ const mainAddress = () => new Promise<string>(done => {
 const addresses = async () => phonesFirst(Object.values(networkInterfaces()).flat()
   .filter(a => a && a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254.")).map(a => a!.address), await mainAddress());
 
-export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf: (token: string) => Pupil | null = () => null) {
+export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf: (token: string) => Pupil | null = () => null, signsOf: (level?: string) => Sign[] = () => []) {
   let room: Room | null = null;
   let teacher: WebSocket | null = null;
   let wrong: number[] = [];
   const send = (ws: WebSocket | null, m: ToStudent | ToTeacher) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
   const status = (m: Member) => send(m.ws, { t: "status", status: m.status, token: m.token, teacherHere: !!teacher });
+  // The class's own signs go to a student once, when they are in. Only the teacher's laptop has a camera for them.
+  const signs = (m: Member) => { if (m.status === "in") send(m.ws, { t: "signs", signs: signsOf(room?.about?.level) }); };
 
   async function tellTeacher() {
     if (!room) return send(teacher, { t: "class", info: null });
@@ -74,7 +76,7 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf
         return;
       }
       if (m.t === "board") { if (who?.status === "in") send(who.ws, { t: "state", state: m.state }); return; } // never before the teacher lets them in
-      if (m.t === "admit" && who) { who.status = "in"; status(who); }
+      if (m.t === "admit" && who) { who.status = "in"; status(who); signs(who); }
       if (m.t === "remove" && who) out(who);
       tellTeacher();
     });
@@ -126,6 +128,7 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf
         me.ws = ws;
         me.online = true;
         status(me);
+        signs(me);
         tellTeacher();
         return;
       }

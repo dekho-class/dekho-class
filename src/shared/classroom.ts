@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BoardState } from "./messages";
+import type { Sign } from "./school.ts";
 import { Captions } from "./captions.ts";
 
 // A class: students open the board on their own devices. Everything runs on the teacher's laptop.
@@ -27,6 +28,7 @@ export type JoinStatus = "wrong_code" | "too_many" | "waiting" | "in" | "out" | 
 export type ToStudent =
   | { t: "captions"; update: Captions }
   | { t: "status"; status: JoinStatus; token?: string; teacherHere: boolean }
+  | { t: "signs"; signs: Sign[] }      // the class's own signs, once a student is in
   | { t: "state"; state: BoardState };
 
 export type Student = { id: string; name: string; roll?: string; status: "waiting" | "in"; online: boolean };

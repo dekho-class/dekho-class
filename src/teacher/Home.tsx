@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../shared/Icon";
 import { LangSwitch, locale, page as inLang, T, t, useLang } from "../shared/lang";
 import { NotesView, Preparing } from "../shared/NotesView";
@@ -20,7 +20,9 @@ const time = (at: string) => new Date(at).toLocaleTimeString("en-GB", { hour: "2
 const now = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const useClock = () => { const [c, set] = useState(now); useEffect(() => { const i = setInterval(() => set(now()), 10_000); return () => clearInterval(i); }, []); return c; };
 
-type Page = "today" | "lessons" | "students";
+const Signs = lazy(() => import("./Signs")); // it brings the hand recogniser with it
+
+type Page = "today" | "lessons" | "students" | "signs";
 export function Home() {
   useLang();
   const [page, setPage] = useState<Page>("today");
@@ -28,7 +30,7 @@ export function Home() {
   const r = useRoom(), school = useSchool();
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => { void change().then(setProblem); }, []);
-  const tab = (to: Page, icon: "calendar" | "book" | "people", en: string, ur: string) =>
+  const tab = (to: Page, icon: "calendar" | "book" | "people" | "hand", en: string, ur: string) =>
     <button aria-current={page === to ? "page" : undefined} onClick={() => setPage(to)}><Icon name={icon} /><T en={en} ur={ur} /></button>;
   return (
     <div className="desk" {...inLang()}>
@@ -37,6 +39,7 @@ export function Home() {
         {tab("today", "calendar", "Today", "آج")}
         {tab("lessons", "book", "Lessons", "اسباق")}
         {tab("students", "people", "Students", "طلبہ")}
+        {tab("signs", "hand", "Signs", "اشارے")}
         <div className="me"><LangSwitch /><b><bdi>{r.account?.name}</bdi></b><button className="link" onClick={() => account("sign-out")}><T en="Sign out" ur="لاگ آؤٹ" /></button></div>
       </nav>
       <main>
@@ -44,6 +47,7 @@ export function Home() {
         {!school ? null
           : page === "today" ? <Today classes={school.classes} levels={new Set(school.pupils.map(p => p.level))} lessons={school.lessons} start={setStarting} go={setPage} />
           : page === "lessons" ? <Lessons lessons={school.lessons} />
+          : page === "signs" ? <Suspense><Signs school={school} /></Suspense>
           : <Students />}
       </main>
       {starting && <StartLesson of={starting === "other" ? null : starting} close={() => setStarting(null)} />}

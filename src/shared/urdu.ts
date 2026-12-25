@@ -11,6 +11,8 @@ const SAY: [RegExp, string][] = [
   [/The AI is deciding what to do\./g, "اے آئی فیصلہ کر رہی ہے کہ کیا کرے۔"],
   [/The (class|student) is watching the explanation\./g, "وضاحت دکھائی جا رہی ہے۔"],
   [/Waiting for you\./g, "آپ کا انتظار ہے۔"],
+  [/This class already has a sign for that\./g, "اس کلاس میں اس بات کا اشارہ پہلے سے ہے۔"],
+  [/A class can have (\d+) signs\. Remove one first\./g, "ایک کلاس کے $1 اشارے ہو سکتے ہیں۔ پہلے ایک ہٹائیں۔"],
   // who is lost, and where
   [/^(\u2068“[\s\S]*”\u2069) needs another go$/g, "$1 سمجھ نہیں آیا"],
   [/Step (\d+) needs another go: a sentence with no drawing/g, "قدم $1 سمجھ نہیں آیا: بغیر تصویر والا جملہ"],

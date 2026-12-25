@@ -21,6 +21,17 @@ export const PupilForm = z.object({
 });
 export type Pupil = { id: string; roll: string; name: string; level: string };
 
+// A sign of one class's own: a hand held still, and what it means there. The teacher adds it, with a student in front of
+// the camera. takes: the hand as numbers, three times (src/hands/signs.ts). look: 21 points, to draw it. Never a picture.
+const n = z.number().min(-20).max(20);
+export const SignForm = z.object({
+  level: line, means: z.string().trim().min(1).max(60),
+  takes: z.array(z.array(n).length(66)).length(3), look: z.array(n).length(42),
+  shape: z.string().max(20).optional(), // the ready-made hand shape that looks the same: in this class it has the class's own meaning
+});
+export type Sign = z.infer<typeof SignForm> & { id: string };
+export const MOST_SIGNS = 12; // in one class. With more, two of them look too much alike
+
 // One lesson that was taught. Its notes are in a file of their own.
 export const Taught = z.object({
   id: z.string().regex(/^[\w-]{8,60}$/),
@@ -30,7 +41,7 @@ export const Taught = z.object({
   drawings: z.number().int().nonnegative(), sentences: z.number().int().nonnegative(),
 });
 export type Taught = z.infer<typeof Taught>;
-export type School = { classes: SchoolClass[]; pupils: Pupil[]; lessons: Taught[] };
+export type School = { classes: SchoolClass[]; pupils: Pupil[]; lessons: Taught[]; signs: Sign[] };
 export type Live = { title: string; subject?: string; level?: string };
 export type Me = { name: string; roll: string; level: string; live: Live | null; lessons: Taught[] };
 
