@@ -4,9 +4,9 @@
 
 The teacher speaks Urdu. Her words appear on the student's screen as she says them, and the lesson draws itself. When a deaf student points at the part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that does not work.
 
-![The demo page. On the left, live captions above the drawing, and the student has chosen the vapour. On the right, the teacher's side.](docs/stage.png)
+![On the left, a student's own page: the drawing, the teacher's words beside it, and two buttons. On the right, the teacher's page while the AI helps a student.](docs/stage.png)
 
-*Taken with no AI key, so the page says "fake model". The caption came from a test script, not from a voice.*
+*Taken by a test script, with made-up speech, a stand-in for the AI and sample names.*
 
 This is a prototype. **No deaf person has used it yet, and that comes first.** It does not replace sign language, interpreters or trained teachers.
 
@@ -37,8 +37,8 @@ The model decides and gives a reason each time, and the log shows it (open "How 
 
 - **For the teacher:** start a lesson with a name and find it again in "My lessons". Speak or type Urdu or English, one sentence or a whole passage. Correct a word that was heard wrong. Add your own picture. Tick "Ask me first" to approve each drawing and explanation before the class sees it.
 - **For the student:** read the teacher's words live, also the ones that are not drawn, such as "open page 12". Choose one part, several parts, a word or the whole drawing. On a sentence with no drawing, "I don't understand" gives simpler words. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
-- **For the class:** join from a phone with a QR code and nothing to install. Private help, and a line when several students are stuck.
-- **After the lesson:** notes as a Word file with all that the class was taught, in order, with the drawings, a transcript of what was said, a private copy for the teacher, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
+- **For the class:** a timetable for the teacher, and an account for each student, with a roll number and a PIN. Students join from a phone, with nothing to install, or from a tab on the same laptop. Private help, and a line when several students are stuck.
+- **After the lesson:** every student finds the notes of every lesson on their own page, with the explanation that helped them in the place of the sentence they did not understand. Notes as a Word file with all that the class was taught, in order, with the drawings, a transcript of what was said, a private copy for the teacher, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
 
 ## How it is built
 
@@ -65,7 +65,7 @@ Gemini can be used in place of Claude, but it has not been run with a real key.
 
 ## Privacy and safety
 
-- Students' names, camera pictures and written questions are never saved and never sent to the AI.
+- Students' names and roll numbers are kept on the teacher's laptop only, with the PIN as a salted hash. They are never sent to the AI or to the internet. Camera pictures and written questions are never saved.
 - With "Ask me first" unticked, the student sees every word Chrome hears, at once. With it ticked, no speech reaches the students. Changing it stops the microphone.
 - The words of the lesson are saved in Chrome on the teacher's laptop, and the teacher can clear them. No sound is saved. A student in the class can download the captions they saw.
 - The teacher's voice goes to Chrome's speech service. The sentence, the lesson and the picture answers go to the AI.
@@ -100,14 +100,14 @@ npm start
 
 Open `http://localhost:3000` and choose:
 
-- **Demo** (`/stage`): both screens side by side. The board is on the left for the student, the teacher is on the right.
-- **Separate screens**: the teacher in one tab (`/teacher`), the student screen in its own window (`/board`), on the same laptop. "Open student screen" on the teacher's page does the same.
+- **Teacher** (`/teacher`): the first time, make the teacher account. Add a class with a subject and a time, and add the students. Then "Start lesson".
+- **Student** (`/student`): sign in with the roll number and the PIN. A second tab or window on the same laptop works like a student's own device.
 
-"Lesson files and settings" on the teacher's side switches between the two. The switch keeps the lesson, and the board starts empty again.
+Two addresses are not linked anywhere. `/stage` shows a board and the teacher side by side with no sign in: it is the backup for a demo. `/board` is the class board for a projector.
 
 The colours are peacock (the frame), marigold (press this, or look here), brick (call the teacher) and leaf (a right answer). They are at the top of `src/style.css`. The Latin font is Atkinson Hyperlegible Next, under the SIL Open Font License (`src/fonts/LICENSE-atkinson.txt`). The button icons are from Tabler Icons (MIT).
 
-With a Claude key there are two models, and "Lesson files and settings" shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
+With a Claude key there are two models, and "Testing", under the three dots in a lesson, shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
 
 - `npm run dev` runs the app with live reload.
 - `npm run check` runs the type check and the tests. Run it before each commit.
@@ -125,22 +125,23 @@ With a Claude key there are two models, and "Lesson files and settings" shows bo
 
 Keys are ignored while the typed box has focus.
 
-## A class with students' own devices
+## Lessons, students and notes
 
-Everything runs on the teacher's laptop. There is no cloud account and no database. `/stage` still works on one laptop with no sign in.
+Everything runs on the teacher's laptop. There is no cloud account. The classes, the students and the notes are files in `server/.data`.
 
-1. Put the teacher's laptop and the students' devices on the same Wi-Fi. If the Wi-Fi blocks devices from seeing each other, use a phone hotspot.
-2. Open `http://localhost:3000/teacher`. Make the teacher account once, then sign in.
-3. Press "Start a class". If the laptop asks whether Node may accept connections, allow it.
-4. Students scan the QR code, or open the address shown and type the class code. A laptop can have several addresses: the QR code holds the first one, and if it does not open, try the next. The teacher presses "Let in".
-5. A student taps a part and presses "I don't understand". Only that student sees the explanation and the questions. The class board stays on the lesson.
-6. More students wait in a line, first come first served. `H` helps the next one.
+1. Open `http://localhost:3000/teacher` and sign in. "Today" shows the classes of this day, and marks the one that is on now.
+2. "Start lesson": give it a name, or begin with a ready lesson or one that was taught before. Students of that class can now join.
+3. A student opens `/student`, signs in and presses "Join the lesson". On their own device: the same Wi-Fi, then the QR code or the address under the "students" button. If the Wi-Fi blocks devices from seeing each other, use a phone hotspot. If the laptop asks whether Node may accept connections, allow it.
+4. A student taps a part of the drawing, or a sentence of the teacher's words, and presses "I don't understand". Only that student sees the explanation and the questions. The others stay on the lesson. More students wait in a line, and `H` helps the next one.
+5. "End lesson": the notes are saved, and every student of the class finds them under "My notes", now and later. The teacher finds them under "Lessons".
 
-- Student names are kept in memory during the class only. They are not saved and not sent to the AI.
+- The notes are saved every few seconds during the lesson, so a refresh or a crash loses nothing. A refresh goes on with the same lesson, for the teacher and for the student.
+- A student sees only the lessons of their own class. The teacher can remove a student, a class or a lesson.
+- A guest with no account can join with the class code. The teacher lets guests in, and they get no notes page.
 - Students' devices use port 3001, which has the student page only: no teacher page and no AI calls. Port 3000 answers this laptop only.
-- The password is saved as a salted hash in `server/.data/teacher.json`. Forgotten password: delete that file and make a new account.
+- Passwords and PINs are saved as salted hashes. Forgotten teacher password: delete `server/.data/teacher.json` and make a new account.
 - Up to 40 students can join one class. It has been tried with two.
-- If the server stops, the class ends. The teacher signs in and starts it again, and students join again. Lessons and results are kept.
+- If the server stops, start it again: the teacher and the students sign in again, and the lesson goes on.
 - Students need the Wi-Fi or hotspot, but not the internet. The connection is plain HTTP, so use a network you trust.
 
 ## Try it by hand
@@ -172,7 +173,7 @@ Everything runs on the teacher's laptop. There is no cloud account and no databa
 **3. The agent with a real model**
 
 1. Put the key in `.env` and restart. The header shows the model name and the calls made today.
-2. Untick "Fake model" (in "Notes, files and settings", "For the team") and repeat test 2. The log now shows the model's own reasons.
+2. Untick "Fixed script instead of the AI" (under the three dots, "Testing") and repeat test 2. The log now shows the model's own reasons.
 
 **4. A sentence becomes a drawing**
 
@@ -228,7 +229,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 
 **8. Notes as a Word file**
 
-1. Show at least one step to the class. Open "Lesson files and settings" and click "Download class notes", or use the notes button on the board. Chrome saves a file such as `water-cycle-notes_2026-12-25_10-30-00.docx`. It works with Wi-Fi off. It holds everything this class was given, in order: every sentence that was spoken to them, with each drawing in the place of the words it was made from. A sentence is there also when its drawing failed or had no turn yet. Classroom talk, such as "open your books", is left out. After a refresh in the middle of a class the notes go on. After two hours, a class starts new notes.
+1. Show at least one step to the class. Open the three dots and click "Class notes, so far". After "End lesson" they are under "Lessons" too. Chrome saves a file such as `water-cycle-notes_2026-12-25_10-30-00.docx`. It works with Wi-Fi off. It holds everything this class was given, in order: every sentence that was spoken to them, with each drawing in the place of the words it was made from. A sentence is there also when its drawing failed or had no turn yet. Classroom talk, such as "open your books", is left out. After a refresh in the middle of a class the notes go on. After two hours, a class starts new notes.
 2. Open it in Word. Each step has the teacher's sentence, its drawing with numbered parts, and the names of the parts.
 3. A picture the teacher added is in the notes at its own shape. A step with no picture has its sentence only.
 4. "Private copy + drafts" is for the teacher only: the whole lesson, the sentences still waiting and the saved explanations. Where a student was confused and then picked the right pictures, the explanation that worked is under that step: a line that names the part and the kind of explanation, then the pictures it showed, each with its sentence. The teacher's own sentence stays above it. A part that was handed to the teacher adds nothing: what she then teaches through the app is a step of its own.
@@ -236,7 +237,7 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 
 **8a. My lessons, English, and simpler words**
 
-1. Click "New lesson", give it a name, choose Urdu or English and press Start. It has its own steps and notes, and it is in the list "My lessons" after a restart. Everything is kept in Chrome on this laptop.
+1. Click "Start lesson", give it a name, choose Urdu or English and press "Start lesson". It has its own steps and notes, and it can be taught again: choose it under "Begin with". Everything is kept in Chrome on this laptop.
 2. "اردو / English" beside the microphone changes what it listens for, also in the middle of a lesson. Chrome listens for one language at a time and cannot find out by itself which one is spoken. English words inside an Urdu sentence come out in Urdu letters.
 3. Drawings, labels, captions and notes follow the language of each sentence. The buttons are in both languages.
 4. Type a sentence and press "Text only". On the student's side press "I don't understand". One AI call says it in simpler words, with a drawing when the library has the pictures, and two picture questions check it. A second press on the same sentence calls the teacher. This is one AI call and not the agent, so it is not counted on `/impact`.
@@ -368,7 +369,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 server/         Express server, the two AI calls (Gemini or Claude), the drawing call, the teacher account, the class
 src/shared/     data formats, picture questions, window messages, limits
 src/drawing/    pictures, scene drawing, checks on AI scenes
-server/.data/   on this laptop only, never committed: the teacher account, the pictures the AI made
+server/.data/   on this laptop only, never committed: the teacher account, the school (classes, students, notes), the pictures the AI made
 src/agent/      the loop, the three tools, the prompt, the fake model, tests
 src/teacher/    teacher window: preview, keys, speech, log, notes as a Word file
 src/board/      board: scene, buttons, question screen

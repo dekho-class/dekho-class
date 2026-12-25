@@ -26,7 +26,9 @@ Also built, because real tests asked for it:
 - A class with students' own devices.
 - The AI sorts each sentence: a drawing, text only, or classroom talk that is left out.
 - The teacher's private copy of the notes shows the explanation that worked, under the step it was for. The class notes have only what the class was given.
-- "My lessons" and "New lesson", kept in Chrome. Urdu and English, one at a time, with a switch beside the microphone.
+- Two separate systems (`new-screens`): the teacher signs in to a timetable (`src/teacher/App.tsx`, `Home.tsx`), and a student signs in with a roll number and a PIN to the lesson that is on now and to "My notes" (`src/student/Student.tsx`). The server keeps classes, students and notes in `server/.data` (`server/school.ts`). `/stage` is a hidden backup for the demo.
+- A lesson runs from "Start lesson" to "End lesson" (`src/teacher/session.ts`), and is saved every few seconds. `remember()` in `src/teacher/lecture.ts` puts an explanation that helped into that student's own notes.
+- "My lessons", kept in Chrome. Urdu and English, one at a time, with a switch beside the microphone.
 - "I don't understand" on a sentence with no drawing: one AI call in simpler words (`/api/explain`). It is not the agent and is not counted on `/impact`.
 - The class notes are made from `src/teacher/classRecord.ts`: everything that was spoken to the class, with each drawing in its place.
 - Live captions on the board and on students' own devices, before any drawing is ready. The words are saved in Chrome (`dekho` is version 2 now: an older version of the app cannot open it).

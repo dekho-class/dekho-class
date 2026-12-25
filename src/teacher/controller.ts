@@ -241,7 +241,7 @@ function resetLesson(lesson: Lesson, clear = false) {
   set({ ...fresh, record: clear ? [] : keptRecord(lesson.id), lesson, micNote: null, mic: false });
 }
 
-export async function openSaved(id: string) {
+export async function openSaved(id: string, newClass = false) { // newClass: the steps stay, the notes and the transcript start again
   if (state.running) return; // press T first
   const mine = ++loadNumber;
   switching = true;
@@ -250,7 +250,7 @@ export async function openSaved(id: string) {
     const lesson = await openLesson(id);
     if (mine !== loadNumber) return;
     localStorage.setItem("lesson", id);
-    resetLesson(lesson);
+    resetLesson(lesson, newClass);
   } catch {
     if (mine !== loadNumber) return;
     switching = false;
@@ -262,9 +262,9 @@ export async function openSaved(id: string) {
 async function listLessons() { try { set({ mine: await ownLessons() }); } catch { /* no storage: the ready-made lessons still open */ } }
 
 // A new lesson, empty, with its own notes. It is in the list from now on.
-export async function startLesson(title: string, lang: "ur" | "en") {
+export async function startLesson(title: string, lang: "ur" | "en", about: Pick<Lesson, "subject" | "level"> = {}) {
   if (state.running) return;
-  const lesson = newLesson(title, lang);
+  const lesson = { ...newLesson(title, lang), ...about };
   try { localStorage.setItem("lesson", lesson.id); } catch { /* opened again from the list */ }
   resetLesson(lesson, true); // this saves it
   await listLessons();

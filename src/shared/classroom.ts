@@ -18,8 +18,10 @@ export type FromStudent = z.infer<typeof FromStudent>;
 export const Join = z.discriminatedUnion("t", [
   z.object({ t: z.literal("join"), code: z.string().max(10), name: z.string().trim().max(30) }),
   z.object({ t: z.literal("rejoin"), token: z.string().max(80) }), // after a refresh or a lost connection
+  z.object({ t: z.literal("enter"), token: z.string().max(80) }),  // a student with an account: the teacher made it, so nobody has to let them in
 ]);
-export type JoinStatus = "wrong_code" | "too_many" | "waiting" | "in" | "out"; // out: removed, or the class has ended
+export type Join = z.infer<typeof Join>;
+export type JoinStatus = "wrong_code" | "too_many" | "waiting" | "in" | "out" | "ended"; // out: removed, or not of this class. ended: the lesson is over
 export type ToStudent =
   | { t: "captions"; update: Captions }
   | { t: "status"; status: JoinStatus; token?: string; teacherHere: boolean }
@@ -29,7 +31,7 @@ export type Student = { id: string; name: string; status: "waiting" | "in"; onli
 export type ClassInfo = { code: string; links: string[]; qr: string; students: Student[] };
 export const FromTeacher = z.discriminatedUnion("t", [
   z.object({ t: z.literal("captions"), id: short, update: Captions }),
-  z.object({ t: z.literal("start") }),
+  z.object({ t: z.literal("start"), about: z.object({ title: z.string().max(200), subject: short.optional(), level: short.optional() }).optional() }),
   z.object({ t: z.literal("end") }),
   z.object({ t: z.literal("admit"), id: short }),
   z.object({ t: z.literal("remove"), id: short }),

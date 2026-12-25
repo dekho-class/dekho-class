@@ -5,30 +5,32 @@ import "@fontsource/noto-nastaliq-urdu/700.css";
 import "./style.css";
 import { Board } from "./board/Board";
 import { Impact } from "./impact/Impact";
-import { Student } from "./student/Student";
-import { openStudent, Teacher } from "./teacher/Teacher";
+import { Icon } from "./shared/Icon";
+import { StudentApp } from "./student/Student";
+import { TeacherApp } from "./teacher/App";
+import { Brand } from "./teacher/Home";
+import { Teacher } from "./teacher/Teacher";
 import { forwardKeys } from "./teacher/keys";
 
-// The projector copies the laptop: board on the left for the student, teacher on the right.
+// Not linked anywhere: both screens on one display with no sign in, as a backup for the demo.
 function Stage() {
   useEffect(forwardKeys, []);
   return <div className="stage"><iframe src="/board?stage" title="Board" /><iframe src="/teacher?stage" title="Teacher" /></div>;
 }
 
-// The first page. Demo: both screens on one display. Or each screen in its own window or on its own device.
+// The first page: who are you?
 function Home() {
   return (
-    <main className="home side">
-      <h1>Dekho Class</h1>
-      <a className="key demo" href="/stage"><b>Demo</b><small>Student on the left, teacher on the right. No sign in</small></a>
-      <h2>Separate screens</h2>
-      <a className="quiet" href="/teacher"><b>Teacher <span className="ur">استاد</span></b><small>Teach, and start a class</small></a>
-      <button className="quiet" onClick={openStudent}><b>Student screen <span className="ur">طالب علم</span></b><small>On this laptop, in its own window</small></button>
-      <p><a href="/join">Join a class from your own device, with a code</a></p>
+    <main className="center front">
+      <Brand />
+      <h1><span className="ur">آپ کون ہیں؟</span><small>Who are you?</small></h1>
+      <a href="/teacher"><Icon name="people" /><span className="ur">استاد</span><b>Teacher</b></a>
+      <a href="/student"><Icon name="book" /><span className="ur">طالب علم</span><b>Student</b></a>
     </main>
   );
 }
 
-const pages: Record<string, () => React.ReactNode> = { "/board": () => <Board />, "/teacher": Teacher, "/join": Student, "/": Home, "/impact": Impact };
-const Page = pages[location.pathname] ?? Stage;
+const pages: Record<string, () => React.ReactNode> = { "/board": () => <Board />, "/teacher": () => demo ? <Teacher /> : <TeacherApp />, "/student": StudentApp, "/join": StudentApp, "/": Home, "/impact": Impact, "/stage": Stage };
+const demo = new URLSearchParams(location.search).has("stage");
+const Page = pages[location.pathname] ?? Home;
 createRoot(document.getElementById("root")!).render(<Page />);
