@@ -1,6 +1,6 @@
 # Dekho Class: the plan
 
-Updated Friday 25 December 2026, midnight. This is the only plan. If another document disagrees, this one wins.
+Updated Saturday 26 December 2026, 3:45 a.m. This is the only plan. If another document disagrees, this one wins.
 
 **The product:** A teacher speaks Urdu and the lesson draws itself. When a deaf student points at a part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that fails.
 
@@ -11,7 +11,7 @@ Updated Friday 25 December 2026, midnight. This is the only plan. If another doc
 | Presentation to university mentors | Done on Friday evening. **We are one of the 10 teams, of 36, in the final** |
 | Test, fix, and the people test | Friday night |
 | Our last commit | **Sat 26 Dec, 9 a.m.** |
-| Final before professional judges: presentation, live demo and questions | Sat 26 Dec, between 9 a.m. and 1 p.m. Our time and its length are not known |
+| Final before professional judges: presentation, live demo and questions | Sat 26 Dec, 11:45 a.m. to 12 noon, questions included |
 
 ---
 
@@ -39,7 +39,7 @@ What the guidelines ask for:
 
 Every feature in this plan is built. Rows 22 to 25 came on Friday night with pull requests #6 and #7: check on GitHub if they are merged into `main`. What is left is checking by people: with a real key, a real voice, a real hand and real devices.
 
-The real AI was run on Friday morning (`npm run real`): 12 of 12 sentences and 6 of 6 planned moments came out as planned, with no failed call. A passage, 8 confused moments and a class were also played in the app with the real AI, by a test script. No student or teacher took part. The numbers are in the README. Five problems came out of it and are fixed: the first call of a day was too slow, sunlight was drawn as a torch, a sentence that was left out or failed in a passage disappeared from the teacher's side, "Bit by bit" could light a part the student had not chosen, and the QR code of a class held an address no phone can reach.
+The real AI was run on Friday morning (`npm run real`): 12 of 12 sentences and 6 of 6 planned moments came out as planned, with no failed call. A passage, 8 confused moments and a class were also played in the app with the real AI, by a test script. No student or teacher took part. The numbers are in `docs/RESULTS.md`. Five problems came out of it and are fixed: the first call of a day was too slow, sunlight was drawn as a torch, a sentence that was left out or failed in a passage disappeared from the teacher's side, "Bit by bit" could light a part the student had not chosen, and the QR code of a class held an address no phone can reach.
 
 The status column says what has been reported to this plan. If one of us has already tried something by hand, change the row.
 
@@ -51,7 +51,7 @@ The status column says what has been reported to this plan. If one of us has alr
 | 3 | Limits that stop the agent | **Works**, each has a test | Nothing |
 | 4 | Sentence to drawing | **Works with a real Claude key**: 12 of 12 sentences as the script wanted, 5.3 seconds at most | Someone who did not write the prompt judges the drawings on the board |
 | 4b | The AI sorts each sentence: a drawing, text only, or classroom talk that is left out | **Works with a real Claude key**, in the script and in two typed passages. What is left out or fails stays in a list for the teacher | Teach a real passage by voice and see what it leaves out |
-| 5 | Urdu speech, with `M` pressed once for the whole lesson | **Built, not proven**. It comes back by itself after a silence and after a lost connection: seen in Chrome with a computer voice | Try a real voice in Chrome |
+| 5 | Urdu speech, with `M` pressed once for the whole lesson | **Works with a real voice** in short lessons on a Mac. Chrome hears some words wrong | A full lesson by voice on the demo laptop |
 | 6 | Offline replay and saved fixes | **Works with the way to the AI cut** and the page closed and opened again | Do it once with Wi-Fi really off and Chrome restarted, before the demo |
 | 7 | Impact screen | **Works** | Needs real runs. Fake-model runs are not counted |
 | 8 | Download and open a lesson file | **Works on one laptop**: a fresh copy from GitHub, with no key, opened the file and played its saved explanation | Try it on a second laptop, with its Wi-Fi off |
@@ -73,7 +73,7 @@ The status column says what has been reported to this plan. If one of us has alr
 | 24 | English beside Urdu | **Built, not proven**: the real AI and a real voice have not been tried | `npm run real`, then teach three English sentences by voice |
 | 25 | The agent for words: words marked in the captions, or a sentence with no drawing | **Works with a real Claude key**: 5 of 5 planned moments, and one lesson in a browser with made-up speech | Mark words after speaking with a real voice. An Urdu reader reads the answers in `npm run real -- words` |
 
-All 108 automatic tests pass. They do not prove that the demo works in the room.
+All 135 automatic tests pass. They do not prove that the demo works in the room.
 
 **Nothing is dropped.** If something still does not work, the team decides then whether to hide it. The two buttons are always the main input.
 
@@ -81,7 +81,7 @@ All 108 automatic tests pass. They do not prove that the demo works in the room.
 
 ## 2. What to do next, in order
 
-Nothing is left to build. What a script on one laptop could check is checked, and the results are in the README. These checks need a person, the most important first. The README has the steps for each one, under "Try it by hand".
+Nothing is left to build. What a script on one laptop could check is checked, and the results are in `docs/RESULTS.md`. These checks need a person, the most important first. The steps for each one are in `docs/TESTING.md`.
 
 1. Get the newest code on the laptop that has the key. If a saved lesson matters, click "Download lesson" first, then close every Dekho Class tab: after the new version has been opened, an older one cannot open the lessons saved in that Chrome. Then `git pull`, `npm install`, `npm start`.
 2. Teach a real passage in a new lesson, or in `live` ("Quick lesson"), with a real voice in Chrome: press `M` once and touch nothing else. **Watch the live captions on the student's half: this is the newest part and no real voice has been tried.** Say if 5 seconds for each drawing is too short or too long. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
