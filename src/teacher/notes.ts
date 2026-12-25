@@ -5,10 +5,11 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { frameSaid } from "../shared/checks";
-import { chosen, type Lesson, type Scene } from "../shared/contract";
+import { chosen, type Step, type Scene } from "../shared/contract";
 import { HOW } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
 import { PICTURES } from "../drawing/pictures";
+import { notesName, type NotesSnapshot } from "./notesSnapshot";
 
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
 export const crc32 = (d: Uint8Array) => { let c = ~0; for (const b of d) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return ~c >>> 0; };
@@ -46,11 +47,13 @@ const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const PIC = "http://schemas.openxmlformats.org/drawingml/2006/picture";
 const XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
 
-// One paragraph, written right to left. Sizes are in half points. "Urdu Typesetting" comes with Windows;
-// where it is missing, Word picks another Urdu font.
+// "Urdu Typesetting" is the font seen working in Microsoft Word. A reader may take the Latin font instead when a
+// paragraph starts with "1. ", so that one is named too: Arial comes with Windows and has the Urdu letters.
 const para = (inside: string, props = "") => `<w:p><w:pPr>${props}</w:pPr>${inside}</w:p>`;
 const text = (s: string, size: number) =>
-  `<w:r><w:rPr><w:rFonts w:cs="Urdu Typesetting"/><w:sz w:val="${size}"/><w:szCs w:val="${size}"/><w:rtl/></w:rPr><w:t xml:space="preserve">${esc(s)}</w:t></w:r>`;
+  `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Urdu Typesetting" w:hint="cs"/>`
+  + `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/><w:rtl/><w:lang w:val="ur-PK" w:bidi="ur-PK"/>`
+  + `</w:rPr><w:t xml:space="preserve">${esc(s)}</w:t></w:r>`;
 // Picture n of the file, 12 cm wide unless `wide` says otherwise, or 14 cm high when it is a tall one
 // (360000 units to the cm). shape = height / width.
 const picture = (n: number, shape: number, wide = 4320000) => {
@@ -67,19 +70,32 @@ const picture = (n: number, shape: number, wide = 4320000) => {
 // and the pictures it showed before the step's own drawing, with the sentence shown under each.
 export type NoteStep = { said: string; labels: string[]; png: Uint8Array | null; shape?: number; again?: { title: string; frames: { said?: string; png: Uint8Array }[] }[] };
 
-// The .docx file itself, from the title and the steps.
-export function docx(title: string, steps: NoteStep[]): Uint8Array {
+type Cover = Pick<NotesSnapshot, "exportedAt" | "privateCopy"> & { pendingStart?: number; omitted?: boolean };
+const english = (s: string) => para(`<w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>${esc(s)}</w:t></w:r>`, '<w:jc w:val="center"/>');
+const urdu = (s: string) => para(text(s, 26), '<w:bidi/><w:jc w:val="center"/>');
+
+function notice(cover: Cover) {
+  return (cover.privateCopy ? english("PRIVATE TEACHER COPY — may include unreleased material")
+    + urdu("صرف استاد کے لیے — اس میں غیر شائع شدہ مواد شامل ہو سکتا ہے۔") : "")
+    + english("Downloaded " + new Date(cover.exportedAt).toLocaleString("en-GB"))
+    + english("This lecture may still be in progress. These notes include the material available at download time and may be incomplete.")
+    + urdu("لیکچر ابھی جاری ہو سکتا ہے۔ یہ نوٹس ڈاؤن لوڈ کے وقت دستیاب مواد پر مشتمل ہیں اور نامکمل ہو سکتے ہیں۔")
+    + (cover.omitted ? english("Some images could not be included.") + urdu("کچھ تصاویر شامل نہیں ہو سکیں۔") : "");
+}
+
+export function docx(title: string, steps: NoteStep[], cover?: Cover): Uint8Array {
   const pngs: Uint8Array[] = []; // every picture of the file, in the order they appear
   const pic = (png: Uint8Array, shape: number, wide?: number) => picture(pngs.push(png), shape, wide);
   const body = steps.map((s, i) =>
-    para(text(`${i + 1}. ${s.said}`, 36), `<w:keepNext/><w:bidi/><w:spacing w:before="360"/>`)
+    (i === cover?.pendingStart ? english("Unpublished drafts") + urdu("غیر شائع شدہ مسودے") : "")
+    + para(text(`${i + 1}. ${s.said}`, 36), `<w:keepNext/><w:bidi/><w:spacing w:before="360"/>`)
     + (s.png ? para(pic(s.png, s.shape ?? 0.75), `<w:keepNext/><w:jc w:val="center"/>`) : "")
     + (s.labels.length ? para(text(s.labels.map((l, n) => `${n + 1}  ${l}`).join("      "), 28), `<w:bidi/><w:jc w:val="center"/>`) : "")
     + (s.again ?? []).map(a => para(text(a.title, 28), `<w:keepNext/><w:bidi/><w:spacing w:before="240"/>`)
       + a.frames.map(f => para(pic(f.png, 0.75, 2880000), `<w:keepNext/><w:jc w:val="center"/>`) + (f.said ? para(text(f.said, 28), `<w:bidi/><w:jc w:val="center"/>`) : "")).join("")).join(""),
   ).join("");
   const doc = `${XML}<w:document xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">`
-    + `<w:body>${para(text(title, 56), `<w:bidi/><w:jc w:val="center"/>`)}${body}`
+    + `<w:body>${para(text(title, 56), `<w:bidi/><w:jc w:val="center"/>`)}${cover ? notice(cover) : ""}${body}`
     + `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const rels = (list: string) => `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list}</Relationships>`;
   const file = (name: string, s: string): [string, Uint8Array] => [name, new TextEncoder().encode(s)];
@@ -134,10 +150,16 @@ export function save(file: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
-export async function notesFile(lesson: Lesson): Promise<Blob> {
+export async function notesFile(snapshot: NotesSnapshot): Promise<Blob> {
+  const { lesson, privateCopy, exportedAt } = snapshot;
+  const cover: Cover = { privateCopy, exportedAt };
   const steps: NoteStep[] = [];
-  for (const s of lesson.steps) {
-    const [png, shape] = s.scene ? await toPng(await drawing(s.scene)) : s.image ? await toPng(s.image) : [null];
+  const render = async (s: Pick<Step, "id" | "said" | "scene" | "image" | "savedFixes">) => {
+    let png: Uint8Array | null = null, shape: number | undefined;
+    try {
+      if (s.scene) [png, shape] = await toPng(await drawing(s.scene));
+      else if (s.image) [png, shape] = await toPng(s.image);
+    } catch { cover.omitted = true; }
     const again: NonNullable<NoteStep["again"]> = [];
     for (const [choice, saved] of Object.entries(s.savedFixes)) {
       const items = s.scene?.items ?? [], ns = chosen(choice).map(id => items.findIndex(it => it.id === id)).filter(n => n >= 0);
@@ -145,10 +167,23 @@ export async function notesFile(lesson: Lesson): Promise<Blob> {
       const what = ns.length > 1 && ns.length === items.length ? "پوری تصویر" : `حصہ ${ns.map(n => n + 1).join("، ")} (${ns.map(n => items[n].label).join("، ")})`;
       const frames = [];
       // The last picture of an explanation is this step's own drawing, which is already above.
-      for (const [i, f] of saved.fix.frames.slice(0, -1).entries()) frames.push({ said: frameSaid(lesson, s.id, saved.fix, i), png: (await toPng(await drawing(f, true)))[0] });
+      for (const [i, f] of saved.fix.frames.slice(0, -1).entries()) {
+        try { frames.push({ said: frameSaid(lesson, s.id, saved.fix, i), png: (await toPng(await drawing(f, true)))[0] }); }
+        catch { cover.omitted = true; }
+      }
       again.push({ title: `دوبارہ سمجھایا گیا · ${what} · ${HOW[saved.fix.way][0]}`, frames });
     }
-    steps.push({ said: s.said, labels: s.scene?.items.map(it => it.label) ?? [], png, shape, again });
+    if (s.said.trim() || png || s.scene) steps.push({ said: s.said, labels: s.scene?.items.map(it => it.label) ?? [], png, shape, again });
+  };
+  for (const step of lesson.steps) await render(step);
+  if (privateCopy && snapshot.pending.length) {
+    cover.pendingStart = steps.length;
+    for (const draft of snapshot.pending) await render({ ...draft, id: "", scene: null, savedFixes: {} });
   }
-  return new Blob([docx(lesson.title, steps) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+  if (!steps.length) throw new Error("No notes available yet.");
+  return new Blob([docx(lesson.title, steps, cover) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+}
+
+export async function saveNotes(snapshot: NotesSnapshot) {
+  save(await notesFile(snapshot), notesName(snapshot));
 }

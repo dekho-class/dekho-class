@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BoardState } from "./messages";
+import { Captions } from "./captions.ts";
 
 // A class: students open the board on their own devices. Everything runs on the teacher's laptop.
 // The teacher window still owns all state. The server only checks who may talk to whom and passes messages on.
@@ -20,12 +21,14 @@ export const Join = z.discriminatedUnion("t", [
 ]);
 export type JoinStatus = "wrong_code" | "too_many" | "waiting" | "in" | "out"; // out: removed, or the class has ended
 export type ToStudent =
+  | { t: "captions"; update: Captions }
   | { t: "status"; status: JoinStatus; token?: string; teacherHere: boolean }
   | { t: "state"; state: BoardState };
 
 export type Student = { id: string; name: string; status: "waiting" | "in"; online: boolean };
 export type ClassInfo = { code: string; links: string[]; qr: string; students: Student[] };
 export const FromTeacher = z.discriminatedUnion("t", [
+  z.object({ t: z.literal("captions"), id: short, update: Captions }),
   z.object({ t: z.literal("start") }),
   z.object({ t: z.literal("end") }),
   z.object({ t: z.literal("admit"), id: short }),

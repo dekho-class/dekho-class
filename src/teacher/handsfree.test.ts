@@ -1,17 +1,18 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 // The teacher speaks and nobody presses a key: what the class board and a student's own device show, and what the microphone does.
-const seen = vi.hoisted(() => ({ from: (_who: string, _m: any) => {}, ali: null as any, board: null as any }));
+const seen = vi.hoisted(() => ({ from: (_who: string, _m: any) => {}, ali: null as any, board: null as any, captions: [] as any[] }));
 vi.mock("./room", () => ({
   openRoom: (from: typeof seen.from) => { seen.from = from; },
   roomState: () => ({ account: null, link: "on", error: null, info: { students: [{ id: "ali", name: "Ali", status: "in", online: true }] } }),
   sendBoard: (_id: string, b: unknown) => { seen.ali = b; },
+  tellRoom: (m: any) => { if (m.t === "captions") seen.captions.push(m.update); },
 }));
 vi.mock("../store/db", () => ({ openLesson: async () => cleanLesson("live"), saveLesson: vi.fn(), saveResult: vi.fn() }));
 vi.stubGlobal("location", { search: "" });
 vi.stubGlobal("localStorage", { getItem: () => "live", setItem: () => {} });
 vi.stubGlobal("Audio", class { play = async () => {}; });
-vi.stubGlobal("BroadcastChannel", class { onmessage: any; postMessage(m: any) { seen.board = m.state; } });
+vi.stubGlobal("BroadcastChannel", class { onmessage: any; postMessage(m: any) { if (m.t === "state") seen.board = m.state; } });
 vi.stubGlobal("fetch", async (url: string) => ({ ok: true, json: async () => (url === "/api/draw" ? { canDraw: true, scene: { items: [{ id: "sun", pic: "sun", slot: "A1", label: "سورج", move: "none" }], arrows: [] } } : { hasKey: true, callsToday: 0 }) }));
 
 const { cleanLesson } = await import("../store/lessons");
@@ -100,16 +101,20 @@ test("the microphone stays on through a silence and a lost connection, and stops
   ends("no-speech");                           // connected again, and nobody spoke
   expect(getState().micNote).toBeNull();
   ends("network");
+  says("stale result");
+  expect(steps()).toHaveLength(0);
+  await wait(2_100); // only the new recognition run can report speech again
+  expect(starts).toBe(7);
   says("سورج گرم ہے");
   await wait(100);
   expect([getState().micNote, steps().length]).toEqual([null, 1]);
   ends("network");
   toggleMic();                                 // M while it was trying
   await wait(5_000);
-  expect([starts, getState().mic, getState().micNote]).toEqual([6, false, null]);
+  expect([starts, getState().mic, getState().micNote]).toEqual([7, false, null]);
   toggleMic();
   ends("not-allowed");
-  expect([starts, getState().mic]).toEqual([7, false]);
+  expect([starts, getState().mic]).toEqual([8, false]);
   expect(getState().micNote).toContain("not-allowed");
 });
 
@@ -129,4 +134,56 @@ test("the microphone does not take the clip from the laptop's own speaker for a 
   await wait(6_000);
   expect(getState().lesson.steps.map(x => x.said)).toEqual(["سورج گرم ہے", "بادل بنتے ہیں"]);
   toggleMic();
+});
+
+test("live captions reach an admitted student while drawing is blocked and a late join gets the finals", async () => {
+  const { transcript } = await import("./transcriptLog");
+  let mic: any;
+  vi.stubGlobal("window", { SpeechRecognition: class { constructor() { mic = this; } start() {} stop() { mic.onend(); } } });
+  const original = globalThis.fetch;
+  let finish!: () => void;
+  const gate = new Promise<void>(resolve => { finish = resolve; });
+  vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) => { await gate; return original(...args); });
+  try {
+    toggleMic();
+    const phrase = (transcript: string, isFinal: boolean) => ({ 0: { transcript }, isFinal });
+    mic.onresult({ resultIndex: 0, results: [phrase("پانی", false)] });
+    expect(seen.captions.at(-1)).toMatchObject({ lines: [], preview: "پانی" });
+    const results = [phrase("پانی گرم ہے۔", true), phrase("12", true), phrase("دیکھیں", false)];
+    mic.onresult({ resultIndex: 0, results });
+    mic.onresult({ resultIndex: 2, results });
+    expect(getState().draft?.busy).toBe(true);
+    expect(steps()).toHaveLength(0);
+    expect(transcript.get().lines.map(x => x.text)).toEqual(["پانی گرم ہے۔", "12"]);
+    seen.from("ali", { t: "hello" });
+    expect(seen.captions.at(-1)).toMatchObject({ offset: 0, lines: ["پانی گرم ہے۔", "12"], preview: "دیکھیں" });
+    toggleMic();
+    expect(seen.captions.at(-1)).toMatchObject({ status: "paused", preview: "" });
+  } finally {
+    vi.stubGlobal("fetch", original);
+    finish();
+    await wait(10);
+  }
+});
+
+test("manual preview and final stay off caption stream, including after the teacher switches back", async () => {
+  const { set } = await import("./controller");
+  const { transcript } = await import("./transcriptLog");
+  let mic: any;
+  vi.stubGlobal("window", { SpeechRecognition: class { constructor() { mic = this; } start() {} stop() { mic.onend(); } } });
+  set({ askFirst: true });
+  seen.captions.length = 0;
+  toggleMic();
+  for (const isFinal of [false, true]) mic.onresult({ resultIndex: 0, results: [{ 0: { transcript: "PRIVATE" }, isFinal }] });
+  await wait(10);
+  expect(transcript.get().lines[0].text).toBe("PRIVATE");
+  expect(seen.captions).toHaveLength(0);
+  set({ askFirst: false });
+  expect(getState().askFirst).toBe(true);
+  key("Backspace");
+  set({ askFirst: false });
+  expect(getState().mic).toBe(false);
+  seen.from("ali", { t: "hello" });
+  expect(JSON.stringify(seen.captions)).not.toContain("PRIVATE");
+  expect(seen.ali.view).toBe("blank");
 });

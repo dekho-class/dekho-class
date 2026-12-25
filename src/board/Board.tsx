@@ -5,17 +5,23 @@ import { press } from "../shared/buttons";
 import { Icon } from "../shared/Icon";
 import { HOW, type BoardState, type Msg } from "../shared/messages";
 import { SceneView } from "../drawing/SceneView";
+import { DemoWords } from "./DemoWords";
 import { PICTURES } from "../drawing/pictures";
 import { addSentence, MAX_QUESTION } from "../hands/gestures";
-import { openLesson } from "../store/db";
+import { requestClassNotes } from "./localNotes";
 import { forwardKeys } from "../teacher/keys";
-import { notesFile, save } from "../teacher/notes";
+import { saveNotes } from "../teacher/notes";
+import { applyCaptions, type Captions } from "../shared/captions";
+import { TranscriptReader } from "../shared/TranscriptReader";
 
 // How a board talks to the teacher window. On the teacher's laptop: between windows. On a student's device: over the network.
-export type Link = (onState: (s: BoardState) => void) => { send: (m: FromStudent) => void; close: () => void };
-const sameLaptop: Link = onState => {
+export type Link = (onState: (s: BoardState) => void, onCaptions: (update: Captions) => void) => { send: (m: FromStudent) => void; close: () => void };
+const sameLaptop: Link = (onState, onCaptions) => {
   const c = new BroadcastChannel("dekho");
-  c.onmessage = (e: MessageEvent<Msg>) => { if (e.data.t === "state") onState(e.data.state); };
+  c.onmessage = ({ data }: MessageEvent<Msg>) => {
+    if (data.t === "state") onState(data.state);
+    if (data.t === "captions") onCaptions(data.update);
+  };
   const stopKeys = forwardKeys();
   return { send: m => c.postMessage(m satisfies Msg), close: () => { stopKeys(); c.close(); } };
 };
@@ -25,7 +31,9 @@ const HandCamera = lazy(() => import("../hands/HandCamera"));
 
 // The board owns nothing. It draws the state the teacher window sends, and reports taps, buttons and answers.
 export function Board({ link = sameLaptop }: { link?: Link }) {
+  const demo = link === sameLaptop && new URLSearchParams(location.search).has("stage");
   const [s, setS] = useState<BoardState>({ view: "blank", showLabels: true });
+  const [captions, setCaptions] = useState<Captions>();
   const [hint, setHint] = useState(0); // presses of "I don't understand" with no part chosen
   const [writing, setWriting] = useState<string | null>(null); // a question in the student's own words. null: the box is closed
   const [hands, setHands] = useState(false); // the camera in that box: a hand shape adds a sentence
@@ -33,14 +41,27 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
   const send = (m: FromStudent) => open.current?.send(m);
 
   useEffect(() => {
-    const l = (open.current = link(state => { setS(state); setHint(0); }));
+    let current: Captions | undefined;
+    const l = (open.current = link(state => { setS(state); setHint(0); }, update => {
+      const next = applyCaptions(current, update);
+      if (!next) { open.current?.send({ t: "hello" }); return; }
+      current = next;
+      setCaptions(next);
+    }));
     l.send({ t: "hello" });
     return () => l.close();
   }, [link]);
 
-  if (s.view === "teacher_coming") return <Notice icon="hand" ur="استاد آ رہے ہیں" en="The teacher is coming" />;
-  if (s.view === "done") return <Notice icon="tick" good ur="ٹھیک جواب" en="Right answers. Back to the lesson." />;
-  if (s.view === "blank") return <Notice ur="استاد کی طرف دیکھیں" en="Look at your teacher" />;
+  const reading = captions && s.showLabels && (captions.lines.length || captions.preview || captions.status !== "paused");
+  const withCaptions = (board: React.ReactNode) => !reading || !captions ? board : (
+    <div className={board ? "caption-board" : "caption-board caption-only"}>
+      <TranscriptReader key={captions.run} lines={captions.lines} preview={captions.preview} status={captions.status} />
+      {board}
+    </div>
+  );
+  if (s.view === "teacher_coming") return withCaptions(<Notice icon="hand" ur="استاد آ رہے ہیں" en="The teacher is coming" />);
+  if (s.view === "done") return withCaptions(<Notice icon="tick" good ur="ٹھیک جواب" en="Right answers. Back to the lesson." />);
+  if (s.view === "blank") return withCaptions(reading ? null : <Notice ur="استاد کی طرف دیکھیں" en="Look at your teacher" />);
   // "I have a question" works on every screen that has a lesson on it. It opens a box for the student's own words, at the
   // top of the screen so that a phone's keyboard does not cover it. Sent with or without words, it calls the teacher, with no AI.
   const callTeacher = <button className="help call" onPointerDown={press("wave")} onClick={() => setWriting(writing ?? "")}><Icon name="hand" /><span><span className="ur">میرا سوال ہے</span><small>I have a question</small></span></button>;
@@ -57,8 +78,8 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
     </form>
   );
   // Two halves: the lesson, and beside it the teacher's sentence and the buttons. The buttons never change place.
-  const screen = (top: React.ReactNode, lesson: React.ReactNode, side: React.ReactNode, buttons: React.ReactNode) => (
-    <div className="board">
+  const screen = (top: React.ReactNode, lesson: React.ReactNode, side: React.ReactNode, buttons: React.ReactNode) => withCaptions(
+    <div className={demo ? "board board-demo" : "board"}>
       <main className="lesson">{askBox}{top}{lesson}</main>
       <aside className="side">{side}<div className="press">{buttons}</div></aside>
     </div>
@@ -108,13 +129,15 @@ export function Board({ link = sameLaptop }: { link?: Link }) {
           <button className="look" aria-label="Next" disabled={!live || s.nav.n >= s.nav.of} onClick={() => go(1)}><span className="ur">اگلا</span><small>Next</small> ▶</button>
         </nav>
       ) : null}
-      {link === sameLaptop && !s.explain && <Notes lesson={s.lesson} />}
+      {link === sameLaptop && !s.explain && s.localNotesKey && !!s.nav?.of && <Notes key={s.localNotesKey} notesKey={s.localNotesKey} />}
       {title}
     </header>,
     <div className="boardScene">
       {s.scene ? <SceneView scene={s.scene} fit={s.fitTo ?? s.scene} slow={s.slow} showLabels={s.showLabels} onTap={live ? tap : undefined} />
         : s.image ? <img className="own" src={s.image} alt="" />
-        : s.showLabels && <p className="ur words">{s.said}</p>}
+        : s.showLabels && (demo
+          ? <DemoWords key={s.stepId} text={s.said ?? ""} />
+          : <p className="ur words">{s.said}</p>)}
     </div>,
     s.showLabels && s.said && (s.scene || s.image) ? (
       <section className="told">
@@ -153,15 +176,20 @@ function Steps({ nav }: { nav: BoardState["nav"] }) {
   );
 }
 
-// The lesson as a Word file, made on this laptop with no internet. A student's own device does not have the lesson, so it has no such button.
-function Notes({ lesson }: { lesson: BoardState["lesson"] }) {
+function Notes({ notesKey }: { notesKey: string }) {
   const [failed, setFailed] = useState(false);
-  if (!lesson) return null;
-  const get = () => {
+  const [busy, setBusy] = useState(false);
+  const get = async () => {
+    setBusy(true);
     setFailed(false);
-    openLesson(lesson.id).then(notesFile).then(file => save(file, `${lesson.id}-notes.docx`)).catch(() => setFailed(true));
+    try { await saveNotes(await requestClassNotes(notesKey)); }
+    catch { setFailed(true); }
+    finally { setBusy(false); }
   };
-  return <button className="notes" title="Download notes" aria-label="Download notes" onPointerDown={press("drop")} onClick={get}><Icon name="download" /><span className="ur">{failed ? "دوبارہ کوشش کریں" : "نوٹس ڈاؤن لوڈ کریں"}</span></button>;
+  const label = failed ? "Try downloading again" : busy ? "Preparing notes" : "Download class notes";
+  return <button className="notes" title={label} aria-label={label} disabled={busy} aria-busy={busy} onPointerDown={press("drop")} onClick={get}>
+    <Icon name="download" /><span className="ur" lang="ur" dir="rtl">{failed ? "دوبارہ کوشش کریں" : busy ? "تیاری جاری ہے" : "نوٹس ڈاؤن لوڈ کریں"}</span>
+  </button>;
 }
 
 const ASK = {

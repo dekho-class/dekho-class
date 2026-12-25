@@ -1,0 +1,140 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { requestClassNotes } from "../board/localNotes";
+import type { Msg } from "../shared/messages";
+import { cleanLesson } from "../store/lessons";
+import { notesFile } from "./notes";
+import { classNotes, notesAvailable, notesName, teacherNotes, type NotesSnapshot } from "./notesSnapshot";
+
+vi.mock("../store/db", () => ({
+  openLesson: async () => cleanLesson("live"), saveLesson: vi.fn(), saveResult: vi.fn(),
+}));
+vi.mock("./room", () => ({ openRoom: vi.fn(), roomState: () => ({ info: null }) }));
+vi.stubGlobal("location", { search: "" });
+vi.stubGlobal("localStorage", { getItem: () => "live", setItem: vi.fn() });
+
+// Route requests through the actual teacher endpoint and board client.
+let boardKey = "";
+class Bus {
+  static open = new Set<Bus>();
+  onmessage?: (event: { data: Msg }) => void;
+  constructor() { Bus.open.add(this); }
+  close() { Bus.open.delete(this); }
+  postMessage(data: Msg) {
+    if (data.t === "state") boardKey = data.state.localNotesKey!;
+    for (const peer of Bus.open) if (peer !== this) peer.onmessage?.({ data: structuredClone(data) });
+  }
+}
+vi.stubGlobal("BroadcastChannel", Bus);
+let draw: () => Promise<unknown>;
+vi.stubGlobal("fetch", async (url: string) => ({
+  ok: true, json: () => url === "/api/draw" ? draw() : { hasKey: false },
+}));
+const { start, getState, loadClean, set, addOwn, submit, key, downloadNotes } = await import("./controller");
+const xml = async (snapshot: NotesSnapshot) => (await notesFile(snapshot)).text();
+
+beforeEach(async () => {
+  start();
+  await Promise.resolve();
+  loadClean("live");
+  set({ askFirst: true });
+  draw = async () => ({ canDraw: false });
+});
+afterEach(() => { vi.useRealTimers(); });
+
+test("a new lecture cannot download a title-only file", async () => {
+  expect(notesAvailable(getState())).toEqual({ shared: false, privateCopy: false });
+  expect(teacherNotes(getState())).toBeNull();
+  expect(downloadNotes()).toBeUndefined();
+  expect(downloadNotes(true)).toBeUndefined();
+  await expect(requestClassNotes(boardKey)).rejects.toThrow("No shared notes");
+  expect(Bus.open.size).toBe(1);
+});
+
+test("teacher can save speech during a slow drawing, including queued phrases, without publishing", async () => {
+  let finish!: (value: unknown) => void;
+  draw = () => new Promise(resolve => { finish = resolve; });
+  const first = submit("پانی گرم ہوتا ہے۔", true);
+  await submit("دوسرا جملہ۔", true);
+  expect(getState().draft?.busy).toBe(true);
+  const copy = teacherNotes(getState())!;
+  expect(notesAvailable(getState())).toEqual({ shared: false, privateCopy: true });
+  const file = await xml(copy);
+  expect(file).toContain("PRIVATE TEACHER COPY");
+  expect(file).toContain("Unpublished drafts");
+  expect(file).toContain("پانی گرم ہوتا ہے۔");
+  expect(file).toContain("دوسرا جملہ۔");
+  expect(file.indexOf("پانی گرم")).toBeLessThan(file.indexOf("دوسرا"));
+  expect(notesName(copy)).toMatch(/^live-private-notes_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.docx$/);
+  expect(getState().onBoard).toBeNull();
+  await expect(requestClassNotes(boardKey)).rejects.toThrow("No shared notes");
+  finish({ canDraw: false });
+  await first;
+  expect(classNotes(getState())).toBeNull();
+});
+
+test("only released passages cross the local channel, and later releases do not change a snapshot", async () => {
+  await addOwn("پہلا جملہ۔");
+  key("Enter");
+  await addOwn("PRIVATE DRAFT");
+  set({ missed: [{ said: "MISSED", why: "Failure" }], queue: ["WAITING"] });
+  const snapshot = await requestClassNotes(boardKey);
+  expect(JSON.stringify(snapshot)).not.toMatch(/PRIVATE DRAFT|MISSED|WAITING/);
+  expect(snapshot).toMatchObject({ privateCopy: false, pending: [] });
+  expect(getState().lesson.steps).toHaveLength(1);
+  expect(getState().draft?.said).toBe("PRIVATE DRAFT");
+  set({ queue: [] });
+  key("Enter");
+  const file = await xml(snapshot);
+  expect(file).toContain("پہلا جملہ۔");
+  expect(file).toContain("may still be in progress");
+  expect(file).toContain("نامکمل");
+  expect(file).not.toMatch(/PRIVATE|Unpublished|WAITING|MISSED/);
+  expect((await requestClassNotes(boardKey)).lesson.steps).toHaveLength(2);
+  key("Backspace");
+  expect((await requestClassNotes(boardKey)).lesson.steps).toHaveLength(1);
+  expect(Bus.open.size).toBe(1);
+});
+
+test("a prepared lesson shares only the shown steps in first-release order without private help", async () => {
+  loadClean("water-cycle");
+  expect(classNotes(getState())).toBeNull();
+  expect(teacherNotes(getState())!.lesson.steps.length).toBeGreaterThan(2);
+  set({ seen: ["s2", "s1", "s2", "missing"] });
+  const shared = await requestClassNotes(boardKey);
+  expect(shared.lesson.steps.map(step => step.id)).toEqual(["s2", "s1"]);
+  expect(shared.lesson.steps[0].scene).toBeTruthy();
+  expect(shared.lesson.steps.every(step => !Object.keys(step.savedFixes).length)).toBe(true);
+  expect(shared.lesson.examples).toEqual([]);
+  expect(shared.lesson.moments).toEqual([]);
+});
+
+test("failed drawing still leaves a teacher copy, and discarded text stays discarded", async () => {
+  draw = async () => { throw new Error("offline"); };
+  await submit("failed speech", true);
+  expect(await xml(teacherNotes(getState())!)).toContain("failed speech");
+  expect(classNotes(getState())).toBeNull();
+  key("Backspace");
+  expect(teacherNotes(getState())).toBeNull();
+});
+
+test("an old board cannot accidentally download a replacement lesson", async () => {
+  vi.useFakeTimers();
+  const stale = boardKey;
+  loadClean("live");
+  set({ askFirst: false });
+  await addOwn("new material");
+  const rejected = expect(requestClassNotes(stale)).rejects.toThrow("did not respond");
+  await vi.advanceTimersByTimeAsync(5001);
+  await rejected;
+  expect(Bus.open.size).toBe(1);
+});
+
+test("if an image fails to decode, preserve the caption and warn in the file", async () => {
+  await addOwn("caption");
+  key("Enter");
+  const snapshot = classNotes(getState())!;
+  snapshot.lesson.steps[0].image = "data:image/jpeg;base64,broken";
+  const file = await xml(snapshot);
+  expect(file).toContain("caption");
+  expect(file).toContain("Some images could not be included");
+});

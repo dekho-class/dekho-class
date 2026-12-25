@@ -49,6 +49,20 @@ test("the teacher's side needs a sign in, and the same website", async () => {
   await expect(teacherAt({ origin: "http://evil.example" })).rejects.toThrow("401");
 });
 
+test("live text is restricted to admitted students and cannot be injected by student clients", async () => {
+  const { t, all: [ali, sara] } = await classWith("Ali", "Sara");
+  t.send({ t: "admit", id: ali.id });
+  await ali.until(m => m.status === "in");
+  const update = { run: "lecture1", offset: 0, lines: ["پانی"], preview: "بادل", status: "listening" };
+  t.send({ t: "captions", id: sara.id, update });
+  ali.send({ t: "captions", id: ali.id, update: { ...update, preview: "forged" } });
+  t.send({ t: "captions", id: ali.id, update });
+  expect(await ali.until(m => m.t === "captions")).toEqual({ t: "captions", update });
+  await pause();
+  expect(sara.got.some(m => m.t === "captions")).toBe(false);
+  expect(t.got.some(m => m.msg?.t === "captions")).toBe(false);
+});
+
 test("a student's server has no teacher door", async () => {
   await expect(client(`ws://127.0.0.1:${port(b)}/ws/teacher`, { cookie: "teacher=good" })).rejects.toThrow();
 });
