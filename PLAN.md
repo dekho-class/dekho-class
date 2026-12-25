@@ -134,8 +134,8 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Topic | Decision |
 | --- | --- |
 | App | One web app in Chrome on one laptop: Vite, React, TypeScript and a small Express server |
-| Screens | `/stage` shows the board and the teacher side by side, for the demo. `/board` and `/teacher` also open as separate windows |
-| Class devices | Optional. The teacher signs in and starts a class on her laptop, and students join with a code. No cloud, no database, no student accounts. Names are not saved |
+| Screens | Two systems: `/teacher` (sign in, timetable, lesson, notes) and `/student` (sign in, lesson, my notes), in two tabs on one laptop or on students' own devices. `/stage`, both side by side with no sign in, is a hidden backup |
+| Accounts | The teacher makes an account for each student: name, class, roll number and PIN. It is kept in files on her laptop, never in a cloud, and never sent to the AI |
 | Who taps | The student sits at the laptop, or uses their own device in a class. The projector copies it, because a projector cannot be tapped |
 | Input | Two buttons always work: "I don't understand" and "I have a question". In the question box, seven hand shapes in front of the camera also write sentences |
 | What the student chooses | Before "I don't understand", the student chooses what was unclear: one part, several parts, or the whole drawing. A tap adds a part and a second tap takes it out. "Whole drawing" or a tap on the sentence chooses everything. A word of the sentence that names a part chooses that part |
@@ -147,7 +147,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Lessons | One real lesson (water cycle) and one invented test lesson. The teacher starts her own with "New lesson". `live` is a quick one with no name |
 | Who codes | Two people commit, each with Claude Code: Unnus and raahim, both on `main` now that `new-ui` is merged. `git pull` before you start and before you push |
 
-**Not building:** PDF notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
+**Not building:** PDF notes, a third topic such as plant growth, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
 
 **Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing. Live captions came on Friday morning, and named lessons, English and simpler words on Friday night. The human also asked for "Fix words" and for a question in the student's own words.
 
@@ -294,7 +294,7 @@ Eight hearing adults who have not seen the lesson, six at least. About 12 minute
 **Set up**
 
 1. A real AI key in, "Fake model" unticked. Fake runs are not counted.
-2. **Open `/board` and `/teacher` in two separate windows. Testers see only `/board`.** On `/stage` the teacher panel shows the sentence and labels beside the board, so they could read the answers.
+2. **Sign in on `/teacher`, start "Test lesson", and open `/board` in a separate window. Testers see only `/board`.** "Words on the students' screens" and "Who is watching" are under the three dots. On `/stage` the teacher panel shows the sentence and labels beside the board, so they could read the answers.
 3. Choose `test-lesson`, untick "Words on the board", and set "Who is watching" to `hearing_adult`.
 4. Press **"Load clean lesson" before each person**, or they get the last person's saved fixes.
 5. The keys also work while the board window is in front.

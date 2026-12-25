@@ -44,9 +44,8 @@ async function save(l: Lecture, snapshot: NotesSnapshot, endedAt?: string) {
 }
 let timer: ReturnType<typeof setTimeout> | undefined;
 function later() {
-  if (!lecture) return;
-  clearTimeout(timer);
-  timer = setTimeout(() => { const snapshot = classNotes(getState()); if (lecture && snapshot) void save(lecture, snapshot); }, 2000);
+  if (!lecture || timer) return; // not started again by each new sentence: a teacher who never pauses is saved too
+  timer = setTimeout(() => { timer = undefined; const snapshot = classNotes(getState()); if (lecture && snapshot) void save(lecture, snapshot); }, 2000);
 }
 whenHelped(later);
 let last = { record: getState().record, lesson: getState().lesson };
@@ -58,6 +57,7 @@ export async function end() {
   if (getState().running) key("t");
   if (getState().mic) { toggleMic(); await new Promise(r => setTimeout(r, 700)); } // the last words still arrive
   clearTimeout(timer);
+  timer = undefined;
   const snapshot = classNotes(getState()), endedAt = new Date().toISOString();
   if (snapshot) await save(mine, snapshot, endedAt);
   tellRoom({ t: "end" }); // the students get their notes now
