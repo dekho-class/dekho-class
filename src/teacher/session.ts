@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { Outline, type Taught } from "../shared/school";
 import { getState, key, openSaved, set, startLesson, subscribe, toggleMic } from "./controller";
-import { classNotes, type NotesSnapshot } from "./notesSnapshot";
+import { classNotes, forOutline, type NotesSnapshot } from "./notesSnapshot";
 import { allHelp, forgetHelp, whenHelped } from "./lecture";
 import { tellRoom } from "./room";
 import { change } from "./schoolStore";
@@ -67,8 +67,8 @@ export async function end() {
   saving = "outline"; tell();
   try {
     const { title, lang, level, steps } = snapshot.lesson as typeof snapshot.lesson & { level?: string };
-    const r = await fetch("/api/outline", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(40_000),
-      body: JSON.stringify({ title, lang: lang ?? "ur", level: level ?? mine.level, steps: steps.map(({ id, said }) => ({ id, said })) }) });
+    const r = await fetch("/api/outline", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(100_000),
+      body: JSON.stringify({ title, lang: lang ?? "ur", level: level ?? mine.level, steps: steps.map(forOutline) }) });
     if (!r.ok) throw new Error();
     await save(mine, { ...snapshot, outline: Outline.parse(await r.json()) } as NotesSnapshot, endedAt);
   } catch { saving = null; tell(); }

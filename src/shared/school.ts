@@ -34,11 +34,13 @@ export type School = { classes: SchoolClass[]; pupils: Pupil[]; lessons: Taught[
 export type Live = { title: string; subject?: string; level?: string };
 export type Me = { name: string; roll: string; level: string; live: Live | null; lessons: Taught[] };
 
-// A title, a short summary, the key words and the headings of a lesson: one AI call when the lesson ends (/api/outline).
+// A title, a short summary, the key words, the headings and a short explanation of each drawing: one AI call when the
+// lesson ends (/api/outline).
 export const Outline = z.object({
   title: z.string(), summary: z.string(),
   words: z.array(z.object({ word: z.string(), meaning: z.string() })),
-  headings: z.array(z.object({ before: z.string(), text: z.string() })),
+  headings: z.array(z.object({ before: z.string(), text: z.string() })), // before: the id of the step it stands above
+  explain: z.array(z.object({ step: z.string(), text: z.string() })).optional(), // not in notes that were saved before
 });
 export type Outline = z.infer<typeof Outline>;
 
