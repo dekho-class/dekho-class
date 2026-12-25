@@ -1,9 +1,7 @@
 import { useId, type CSSProperties } from "react";
 import { chosen, type Scene } from "../shared/contract";
+import { at, routes } from "./arrows";
 import { PICTURES } from "./pictures";
-
-// Columns A-D and rows 1-3 on a 400 x 300 board: every square is 100 x 100.
-const at = (slot: string) => ({ x: "ABCD".indexOf(slot[0]) * 100, y: (Number(slot[1]) - 1) * 100 });
 
 // The part of the board that a scene uses, at least 2 squares each way, so a small scene is drawn large.
 function box(scene: Scene) {
@@ -28,7 +26,7 @@ type Props = {
 
 export function SceneView({ scene, slow, showLabels = true, numbers = true, hide, onTap, fit }: Props) {
   const pos = Object.fromEntries(scene.items.map(i => [i.id, at(i.slot)]));
-  const lit = chosen(scene.highlight);
+  const lit = chosen(scene.highlight), ways = routes(scene);
   const tip = useId(); // each drawing has its own arrow tip: a shared one disappears with the drawing that is hidden
   return (
     <svg viewBox={fit ? box(fit) : "0 0 400 300"} className="scene" style={{ "--dur": slow ? "7s" : "2.6s" } as CSSProperties}>
@@ -42,14 +40,7 @@ export function SceneView({ scene, slow, showLabels = true, numbers = true, hide
           {["edge", "hl"].map(c => lit.includes(it.id) && <rect key={c} x={pos[it.id].x + 15} y={pos[it.id].y + 3} width="67" height="94" rx="8" className={c} />)}
         </g>
       ))}
-      {scene.arrows.map((a, n) => {
-        const f = pos[a.from], t = pos[a.to];
-        if (!f || !t) return null;
-        const dx = t.x - f.x, dy = t.y - f.y, k = (dx && dy ? 46 : 33) / (Math.hypot(dx, dy) || 1); // stop short of both pictures
-        const side = Math.abs(dy) > Math.abs(dx) ? 91 : 50;                        // going up or down, run beside the labels
-        return <line key={n} className="arrow" markerEnd={`url(#${tip})`}
-          x1={f.x + side + dx * k} y1={f.y + 40 + dy * k} x2={t.x + side - dx * k} y2={t.y + 40 - dy * k} />;
-      })}
+      {ways.map((w, n) => w && <path key={n} className="arrow" markerEnd={`url(#${tip})`} d={`M${w.from.x} ${w.from.y}Q${w.bend.x} ${w.bend.y} ${w.to.x} ${w.to.y}`} />)}
       {scene.items.map((it, n) => {
         const { x, y } = pos[it.id];
         const hidden = it.id === hide;

@@ -161,7 +161,7 @@ export function docx(title: string, steps: NoteStep[], cover?: Cover): Uint8Arra
 }
 
 // The few rules of style.css that a drawing needs when it stands alone as a picture.
-const STYLE = `<style>circle{fill:#0e5a5c}.edge{fill:none;stroke:#b87a00;stroke-width:5.5}.hl{fill:#fff0c9;stroke:#ffb81c;stroke-width:3}.arrow{stroke:#111;stroke-width:3;stroke-linecap:round}.num{fill:#fff;font:bold 15px sans-serif;text-anchor:middle}</style>`;
+const STYLE = `<style>circle{fill:#0e5a5c}.edge{fill:none;stroke:#b87a00;stroke-width:5.5}.hl{fill:#fff0c9;stroke:#ffb81c;stroke-width:3}.arrow{fill:none;stroke:#111;stroke-width:3;stroke-linecap:round}.num{fill:#fff;font:bold 15px sans-serif;text-anchor:middle}</style>`;
 const dataUrl = (b: Blob) => new Promise<string>(done => { const r = new FileReader(); r.onload = () => done(r.result as string); r.readAsDataURL(b); });
 
 // Any picture as PNG bytes on white, with its shape (height / width).

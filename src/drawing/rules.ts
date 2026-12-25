@@ -16,6 +16,21 @@ export const sentences = (text: string) => text.split(/(?<=[۔؟])|(?<=[.!?])\s+
   .flatMap(s => s.length > 1800 ? s.match(/.{1,1800}(?=\s|$)/gs) ?? [s] : [s])
   .map(s => s.trim()).filter(s => /\p{L}/u.test(s));
 
+// The AI keeps the parts of the drawing before, also when the new sentence is not about them, and the board fills up.
+// In a drawing of more than 3 parts, a part from before that the sentence does not name goes, with its arrows. When the
+// sentence names fewer than 2 parts ("it goes up and becomes a cloud"), nothing goes: "it" may be one of the others.
+export function dropOld(sentence: string, scene: Scene, before: Scene | null): Scene {
+  if (!before || scene.items.length <= 3) return scene;
+  const said = words(sentence.toLowerCase()), old = new Set(before.items.map(x => x.id));
+  const named = (label: string) => {
+    const all = words(label.toLowerCase()), long = all.filter(w => w.length > 2); // not the "of" in "drop of water"
+    return (long.length ? long : all).some(w => said.some(s => s.startsWith(w.length > 4 ? w.slice(0, -1) : w))); // بادل is in بادلوں
+  };
+  if (scene.items.filter(x => named(x.label)).length < 2) return scene;
+  const items = scene.items.filter(x => !old.has(x.id) || named(x.label)), ids = items.map(x => x.id);
+  return items.length < 2 ? scene : { ...scene, items, arrows: scene.arrows.filter(a => ids.includes(a.from) && ids.includes(a.to)) };
+}
+
 export function checkScene(sentence: string, scene: Scene): { errors: string[]; warnings: string[] } {
   const errors: string[] = [], warnings: string[] = [];
   const ids = scene.items.map(x => x.id);

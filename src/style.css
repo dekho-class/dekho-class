@@ -263,7 +263,7 @@ fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap
 .scene { display: block; width: 100%; height: 100%; }
 .scene .hl { fill: var(--marigold-pale); stroke: var(--marigold); stroke-width: 3; }
 .scene .edge { fill: none; stroke: var(--marigold-edge); stroke-width: 5.5; } /* under .hl: a thin dark line on both sides, because marigold on white is hard to see */
-.scene .arrow { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.scene .arrow { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 .scene marker path { fill: var(--ink); }
 .scene .label { font-family: Atkinson, "Noto Nastaliq Urdu", serif; font-size: 13px; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .scene circle { fill: var(--peacock); }

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Scene, Way } from "../src/shared/contract.ts";
 import { STUDENT_PORT } from "../src/shared/classroom.ts";
 import { accountRoutes, isTeacher } from "./account.ts";
+import { dropOld } from "../src/drawing/rules.ts";
 import { createClassroom } from "./classroom.ts";
 import { createSchool } from "./school.ts";
 import { draw, explain, warmUp } from "./draw.ts";
@@ -36,7 +37,8 @@ const DrawRequest = z.object({ sentence: z.string().trim().min(1).max(2000, "Tha
 app.post("/api/draw", async (req, res) => {
   try {
     const { sentence, previous, useCache } = DrawRequest.parse(req.body);
-    res.json(await draw(sentence, previous, useCache));
+    const a = await draw(sentence, previous, useCache);
+    res.json(a.scene ? { ...a, scene: dropOld(a.first ?? sentence, a.scene, previous) } : a);
   } catch (e) { fail(res, e); }
 });
 
