@@ -1,3 +1,4 @@
+import { alike } from "../drawing/pictures";
 import { chosen, type Fix, type Lesson, type Scene } from "./contract";
 
 export type Question = {
@@ -23,9 +24,10 @@ export function questionsFor(lesson: Lesson, stepId: string, itemId: string, all
     const scene = steps[n]?.scene; const item = scene?.items.find(x => x.id === id);
     if (!scene || !item) return null;
     const seen = new Set(scene.items.map(x => x.pic));
-    const near = shuffle(lessonPics.filter(p => !seen.has(p)));
-    const far  = shuffle(allPics.filter(p => !seen.has(p) && !near.includes(p)));
-    const wrong = [...near, ...far].slice(0, 2);
+    const fair = (p: string) => !seen.has(p) && !alike(p, item.pic); // two pictures that both fit would not be a fair question
+    const near = shuffle(lessonPics.filter(fair));
+    const far  = shuffle(allPics.filter(p => fair(p) && !near.includes(p)));
+    const wrong = [...near, ...far].reduce<string[]>((two, p) => (two.length < 2 && !two.some(x => alike(x, p)) ? [...two, p] : two), []);
     const options = shuffle([item.pic, ...wrong]);
     return wrong.length < 2 ? null :
       { id: `gap:${steps[n].id}:${id}`, kind: "gap", scene, hide: id, options, srcs: Object.fromEntries(options.filter(o => made[o]).map(o => [o, made[o]])), answer: item.pic };
