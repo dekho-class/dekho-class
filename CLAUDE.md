@@ -4,7 +4,7 @@ Two people commit, each with Claude Code: Unnus and raahim, both on `main`. The 
 
 **The product in one line:** the teacher speaks and the lesson draws itself, the student taps what was confusing (one part, several, or the whole drawing), an AI agent explains it again and checks, and the app counts the result.
 
-Drawings and explanations reach the class with no approval stop. Code checks each one, `Backspace` takes a drawing off, `T` stops the agent, and the switch "Ask me first" brings the approval back.
+Drawings and explanations reach the class with no approval stop. Code checks each one, `Backspace` takes a drawing off, `T` stops the agent, and the switch "Ask me first" brings the approval back. With it unticked, the teacher's words also show on the students' screens while she speaks. With it ticked, no speech reaches them.
 
 `PLAN.md` is the reference for details. Every phase in it is built. **Build nothing new unless the human asks. After each change, stop and say how to test it by hand.**
 
@@ -25,7 +25,8 @@ Also built, because real tests asked for it:
 - Notes as a Word file, and the teacher's own pictures and text.
 - A class with students' own devices.
 - The AI sorts each sentence: a drawing, text only, or classroom talk that is left out.
-- The notes show the explanation that worked, under the step it was for.
+- The teacher's private copy of the notes shows the explanation that worked, under the step it was for. The class notes have only the steps that were shown.
+- Live captions on the board and on students' own devices, before any drawing is ready. The words are saved in Chrome (`dekho` is version 2 now: an older version of the app cannot open it).
 - A student can choose several parts, the whole drawing, or a word of the sentence that names a part.
 - "Fix words": the teacher corrects a sentence that was heard wrong, and its step keeps its place.
 - "I have a question" opens a box where the student may write the question in their own words. Only the teacher sees it.
