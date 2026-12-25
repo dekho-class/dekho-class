@@ -69,3 +69,10 @@ test("an English lesson has English headings", async () => {
   s.lesson.lang = "en";
   inOrder(await (await notesFile(s)).text(), ["Rain", "26 December 2026", "In short", "Clouds make rain.", "Key words", "tiny drops"]);
 });
+
+test("the explanation of a drawing stands beside it in one row, and only for its own step", () => {
+  const png = new TextEncoder().encode("png");
+  const all = new TextDecoder().decode(docx("t", [{ said: "پہلا۔", labels: ["سورج"], png, explain: "سورج (1) گرم ہے۔" }, { said: "دوسرا۔", labels: [], png }]));
+  inOrder(all, ["1. پہلا۔", "<w:tbl>", 'r:embed="rId1"', "1  سورج", "تصویر کو سمجھیں", "سورج (1) گرم ہے۔", "</w:tbl>", "2. دوسرا۔", 'r:embed="rId2"']);
+  expect(all.match(/<w:tbl>/g)).toHaveLength(1);
+});

@@ -1,5 +1,5 @@
 // "Download notes": the lesson as a Word file (.docx). First the title, the subject, class and date, and, when the
-// lesson has an outline, a summary and the key words. Then the lesson under its headings: each step is the teacher's
+// lesson has an outline, a summary and the key words, and beside each drawing what it shows. Then the lesson under its headings: each step is the teacher's
 // sentence, its drawing, and the names of the numbered parts. Under a step where a student was confused and then picked
 // the right pictures, the explanation that worked is added. It is made on this laptop: no internet and no library.
 import { createElement } from "react";
@@ -76,8 +76,8 @@ const picture = (n: number, shape: number, wide = 5400000) => {
 // again: the explanations that worked on this step. Each has a line that names the part and the kind of explanation,
 // and the pictures it showed before the step's own drawing, with the sentence shown under each.
 // spoken: words with no drawing, as a passage between the numbered steps.
-// heading: stands above this step.
-export type NoteStep = { said: string; heading?: string; spoken?: boolean; labels: string[]; png: Uint8Array | null; shape?: number; again?: { title: string; frames: { said?: string; png: Uint8Array }[] }[] };
+// heading: stands above this step. explain: what the drawing shows, in simple words beside it.
+export type NoteStep = { said: string; heading?: string; explain?: string; spoken?: boolean; labels: string[]; png: Uint8Array | null; shape?: number; again?: { title: string; frames: { said?: string; png: Uint8Array }[] }[] };
 
 type Cover = Pick<NotesSnapshot, "exportedAt" | "privateCopy" | "outline"> & Pick<Lesson, "subject" | "level" | "lang"> & { pendingStart?: number; omitted?: boolean };
 const english = (s: string) => para(`<w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>${esc(s)}</w:t></w:r>`, '<w:jc w:val="center"/>');
@@ -120,6 +120,16 @@ function front(cover: Cover, ur: boolean) {
     + (words.length ? heading(ur ? "اہم الفاظ" : "Key words", 36, 1, '<w:spacing w:before="240"/>') + keyWords(words, ur) : "");
 }
 
+// The names of the numbered parts, under the drawing.
+const names = (labels: string[]) => labels.length ? para(text(labels.map((l, k) => `${k + 1}  ${l}`).join("      "), 28), `${rtl(labels.join(" "))}<w:jc w:val="center"/>`) : "";
+// The drawing, and beside it what it shows. The drawing comes first in the direction of the words. One row, never cut by a page.
+function beside(drawing: string, explain: string, ur: boolean) {
+  const cell = (inside: string, wide: number, fill = "") => `<w:tc><w:tcPr><w:tcW w:w="${wide}" w:type="dxa"/>${fill && `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>`}<w:vAlign w:val="center"/></w:tcPr>${inside}</w:tc>`;
+  return `<w:tbl><w:tblPr>${ur ? "<w:bidiVisual/>" : ""}<w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="200" w:type="dxa"/><w:right w:w="200" w:type="dxa"/></w:tblCellMar></w:tblPr>`
+    + `<w:tblGrid><w:gridCol w:w="4938"/><w:gridCol w:w="4700"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(drawing, 4938)}`
+    + cell(para(text(ur ? "تصویر کو سمجھیں" : "Look at the picture", ur ? 30 : 34, strong(PEACOCK)), rtl(explain)) + para(text(explain, ur ? 28 : 34), `${rtl(explain)}${ur ? "" : '<w:spacing w:line="320" w:lineRule="auto"/>'}`), 4700, "EEF6F4") + `</w:tr></w:tbl>`;
+}
+
 export function docx(title: string, steps: NoteStep[], cover?: Cover): Uint8Array {
   const pngs: Uint8Array[] = []; // every picture of the file, in the order they appear
   const pic = (png: Uint8Array, shape: number, wide?: number) => picture(pngs.push(png), shape, wide);
@@ -128,11 +138,11 @@ export function docx(title: string, steps: NoteStep[], cover?: Cover): Uint8Arra
   const body = steps.map((s, i) => (s.heading ? heading(s.heading, 36, 1, '<w:spacing w:before="360"/>') : "") + (s.spoken ? para(text(s.said, 30), `${rtl(s.said)}<w:spacing w:before="240" w:line="420" w:lineRule="auto"/>`) :
     (i === cover?.pendingStart ? english("Unpublished drafts") + urdu("غیر شائع شدہ مسودے") : "")
     + para(text(`${++n}. ${s.said}`, 32), `${s.png || s.labels.length ? "<w:keepNext/>" : ""}${rtl(s.said)}<w:spacing w:before="240"/>`)
-    + (s.png ? para(pic(s.png, s.shape ?? 0.75), `${s.labels.length ? "<w:keepNext/>" : ""}<w:jc w:val="center"/>`) : "")
-    + (s.labels.length ? para(text(s.labels.map((l, k) => `${k + 1}  ${l}`).join("      "), 28), `${rtl(s.labels.join(" "))}<w:jc w:val="center"/>`) : "")
+    + (s.png && s.explain ? beside(para(pic(s.png, s.shape ?? 0.75, 2880000), `<w:jc w:val="center"/>`) + names(s.labels), s.explain, isUrdu(s.explain))
+      : (s.png ? para(pic(s.png, s.shape ?? 0.75), `${s.labels.length ? "<w:keepNext/>" : ""}<w:jc w:val="center"/>`) : "") + names(s.labels))
     + (s.again ?? []).map(a => para(text(a.title, 28), `<w:keepNext/><w:bidi/><w:spacing w:before="240"/>`)
       + a.frames.map(f => para(pic(f.png, 0.75, 2880000), `<w:keepNext/><w:jc w:val="center"/>`) + (f.said ? para(text(f.said, 28), `<w:bidi/><w:jc w:val="center"/>`) : "")).join("")).join("")),
-  ).join("");
+  ).join("") + (steps.at(-1)?.explain ? para("") : ""); // Word wants a paragraph after a table that ends a file
   const doc = `${XML}<w:document xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">`
     + `<w:body>${heading(title, 56, 0, `<w:jc w:val="center"/>`)}${cover ? front(cover, ur) : ""}${body}`
     + `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
@@ -151,7 +161,7 @@ export function docx(title: string, steps: NoteStep[], cover?: Cover): Uint8Arra
 }
 
 // The few rules of style.css that a drawing needs when it stands alone as a picture.
-const STYLE = `<style>.edge{fill:none;stroke:#b87a00;stroke-width:5.5}.hl{fill:#fff0c9;stroke:#ffb81c;stroke-width:3}.arrow{stroke:#111;stroke-width:3;stroke-linecap:round}.num{fill:#fff;font:bold 15px sans-serif;text-anchor:middle}</style>`;
+const STYLE = `<style>circle{fill:#0e5a5c}.edge{fill:none;stroke:#b87a00;stroke-width:5.5}.hl{fill:#fff0c9;stroke:#ffb81c;stroke-width:3}.arrow{stroke:#111;stroke-width:3;stroke-linecap:round}.num{fill:#fff;font:bold 15px sans-serif;text-anchor:middle}</style>`;
 const dataUrl = (b: Blob) => new Promise<string>(done => { const r = new FileReader(); r.onload = () => done(r.result as string); r.readAsDataURL(b); });
 
 // Any picture as PNG bytes on white, with its shape (height / width).
@@ -178,7 +188,8 @@ async function drawing(scene: Scene, mark = false): Promise<string> {
     const url = await dataUrl(await (await fetch(`/pictures/${file}`)).blob());
     svg = svg.replaceAll(`/pictures/${file}`, () => url);
   }
-  return "data:image/svg+xml," + encodeURIComponent(svg.replace("<svg ", `<svg width="1200" height="900" `).replace("<defs>", STYLE + "<defs>"));
+  const [, , w, h] = svg.match(/viewBox="([^"]+)"/)![1].split(" ").map(Number); // no empty paper around a tall or a wide drawing
+  return "data:image/svg+xml," + encodeURIComponent(svg.replace("<svg ", `<svg width="${w * 4}" height="${h * 4}" `).replace("<defs>", STYLE + "<defs>"));
 }
 
 // Hands a file to the browser's own download.
@@ -193,7 +204,7 @@ export function save(file: Blob, name: string) {
 export async function notesFile(snapshot: NotesSnapshot): Promise<Blob> {
   const { lesson, privateCopy, exportedAt, outline } = snapshot;
   const cover: Cover = { privateCopy, exportedAt, outline, subject: lesson.subject, level: lesson.level, lang: lesson.lang };
-  const headings = new Map(outline?.headings.map(h => [h.before, h.text]));
+  const headings = new Map(outline?.headings.map(h => [h.before, h.text])), explain = new Map(outline?.explain?.map(x => [x.step, x.text]));
   const steps: NoteStep[] = [];
   const render = async (s: Pick<Step, "id" | "said" | "scene" | "image" | "savedFixes">) => {
     let png: Uint8Array | null = null, shape: number | undefined;
@@ -214,7 +225,7 @@ export async function notesFile(snapshot: NotesSnapshot): Promise<Blob> {
       }
       again.push({ title: `دوبارہ سمجھایا گیا · ${what} · ${HOW[saved.fix.way][0]}`, frames });
     }
-    if (s.said.trim() || png || s.scene) steps.push({ said: s.said, heading: headings.get(s.id), spoken: s.id.startsWith(SPOKEN) || undefined, labels: s.scene?.items.map(it => it.label) ?? [], png, shape, again });
+    if (s.said.trim() || png || s.scene) steps.push({ said: s.said, heading: headings.get(s.id), explain: explain.get(s.id), spoken: s.id.startsWith(SPOKEN) || undefined, labels: s.scene?.items.map(it => it.label) ?? [], png, shape, again });
   };
   for (const step of lesson.steps) await render(step);
   if (privateCopy && snapshot.pending.length) {

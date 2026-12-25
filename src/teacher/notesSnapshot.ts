@@ -1,5 +1,5 @@
-import type { Outline } from "../../server/outline";
 import type { Lesson, Step } from "../shared/contract";
+import type { Outline } from "../shared/school";
 import { passages, type Passage } from "./classRecord";
 import type { TeacherState } from "./controller";
 
@@ -9,7 +9,7 @@ export type NotesSnapshot = {
   exportedAt: string;
   privateCopy: boolean;
   pending: { said: string; image?: string }[];
-  outline?: Outline; // title, summary, key words and headings. Not there: the notes are the lesson alone
+  outline?: Outline; // title, summary, key words, headings and what each drawing shows. Not there: the notes are the lesson alone
 };
 
 export const SPOKEN = "spoken-"; // the id of a passage of the notes that is no step of the lesson
@@ -49,6 +49,17 @@ export function mended(list: Passage[]): Passage[] {
     out.push({ text: joinCut(x.text) });
   }
   return out;
+}
+
+// What /api/outline is told about one step: the words, and what its drawing shows. A picture of the teacher's own has no
+// parts: the AI cannot see it.
+export function forOutline({ id, said, scene, image }: Pick<Step, "id" | "said" | "scene" | "image">) {
+  if (!scene && !image) return { id, said };
+  const name = (part: string) => { const n = scene!.items.findIndex(x => x.id === part); return n < 0 ? "?" : `${scene!.items[n].label} (${n + 1})`; };
+  return { id, said, drawing: {
+    parts: scene?.items.map((x, n) => `${x.label} (${n + 1})${x.move === "none" ? "" : `, moves: ${x.move}`}`) ?? [],
+    arrows: scene?.arrows.map(a => `${name(a.from)} -> ${name(a.to)}`) ?? [],
+  } };
 }
 
 const usable = (s: Pick<Step, "said" | "scene" | "image">) => !!(s.said.trim() || s.scene || s.image);

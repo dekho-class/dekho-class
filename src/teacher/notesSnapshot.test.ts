@@ -3,7 +3,7 @@ import { requestClassNotes } from "../board/localNotes";
 import type { Msg } from "../shared/messages";
 import { cleanLesson } from "../store/lessons";
 import { notesFile } from "./notes";
-import { classNotes, joinCut, mended, notesAvailable, notesName, teacherNotes, type NotesSnapshot } from "./notesSnapshot";
+import { classNotes, forOutline, joinCut, mended, notesAvailable, notesName, teacherNotes, type NotesSnapshot } from "./notesSnapshot";
 
 vi.mock("../store/db", () => ({
   openLesson: async () => cleanLesson("live"), saveLesson: vi.fn(), saveResult: vi.fn(),
@@ -159,4 +159,10 @@ test("class notes keep the subject, the class and the language, and lose double 
   const { lesson } = classNotes(getState())!;
   expect(lesson).toMatchObject({ subject: "Science", level: "Class 4", lang: "ur" });
   expect(lesson.steps.map(s => s.said)).toEqual(["پانی گرم ہو کر بھاپ بن جاتا ہے۔"]);
+});
+
+test("the AI is told the parts and arrows of a drawing, and nothing about a step with none", () => {
+  const items = [{ id: "a", pic: "sun", slot: "A1" as const, label: "سورج", move: "none" as const }, { id: "b", pic: "vapour", slot: "A3" as const, label: "بھاپ", move: "rise" as const }];
+  expect(forOutline({ id: "1", said: "x", scene: { items, arrows: [{ from: "a", to: "b" }] } }).drawing).toEqual({ parts: ["سورج (1)", "بھاپ (2), moves: rise"], arrows: ["سورج (1) -> بھاپ (2)"] });
+  expect(forOutline({ id: "1", said: "x", scene: null })).toEqual({ id: "1", said: "x" });
 });

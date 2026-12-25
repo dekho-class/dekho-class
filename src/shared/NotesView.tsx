@@ -23,6 +23,7 @@ export function NotesView({ snapshot, subject, level, date }: { snapshot: NotesS
       )}
       {lesson.steps.map(s => {
         const heading = outline?.headings.find(h => h.before === s.id)?.text;
+        const explained = outline?.explain?.find(x => x.step === s.id)?.text;
         const drawn = !!s.scene || !!s.image;
         if (drawn) n++;
         return (
@@ -31,6 +32,7 @@ export function NotesView({ snapshot, subject, level, date }: { snapshot: NotesS
             <p {...written(s.said, (s as { helped?: true }).helped ? "helped" : "")}>{s.said}</p>
             {s.scene && <figure><SceneView scene={{ ...s.scene, highlight: undefined }} fit={s.scene} /></figure>}
             {s.image && <figure><img src={s.image} alt="" /></figure>}
+            {drawn && explained && <div className="summary"><p {...written(explained)}>{explained}</p></div>}
           </section>
         );
       })}
