@@ -2,11 +2,11 @@
 
 **A deaf child can be in the room but not in the lesson.** Dekho Class makes one lesson that the whole class can follow. *Dekho* means "look" in Urdu.
 
-The teacher speaks Urdu and the lesson draws itself. When a deaf student points at the part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that does not work.
+The teacher speaks Urdu. Her words appear on the student's screen as she says them, and the lesson draws itself. When a deaf student points at the part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that does not work.
 
-![The demo page. On the left, the student has chosen the vapour. On the right, the teacher's side.](docs/stage.png)
+![The demo page. On the left, live captions above the drawing, and the student has chosen the vapour. On the right, the teacher's side.](docs/stage.png)
 
-*Taken with no AI key, so the page says "fake model".*
+*Taken with no AI key, so the page says "fake model". The caption came from a test script, not from a voice.*
 
 This is a prototype. **No deaf person has used it yet, and that comes first.** It does not replace sign language, interpreters or trained teachers.
 
@@ -36,9 +36,9 @@ The model decides and gives a reason each time, and the log shows it. Code sets 
 ## What it does
 
 - **For the teacher:** speak or type Urdu, one sentence or a whole passage. Correct a word that was heard wrong. Add your own picture. Tick "Ask me first" to approve each drawing and explanation before the class sees it.
-- **For the student:** choose one part, several parts, a word or the whole drawing. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
+- **For the student:** read the teacher's words live, also the ones that are not drawn, such as "open page 12". Choose one part, several parts, a word or the whole drawing. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
 - **For the class:** join from a phone with a QR code and nothing to install. Private help, and a line when several students are stuck.
-- **After the lesson:** notes as a Word file, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
+- **After the lesson:** notes as a Word file with only what the class was shown, a transcript of what was said, a private copy for the teacher, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
 
 ## How it is built
 
@@ -57,7 +57,7 @@ flowchart LR
 | New pictures | Claude Opus 5.6 | Slower and stronger. Each picture is drawn once and kept |
 | Checks on the AI | Zod and our own rules | A drawing that fails a check never reaches the class |
 | Hand shapes | MediaPipe, on the laptop | No internet, and the camera picture stays there |
-| Speech | Chrome, in Urdu | Built in. It needs internet |
+| Speech and live captions | Chrome, in Urdu | Built in, and the words show while she is still speaking. It needs internet |
 | Screens | React, TypeScript, Vite | One app for the board, the teacher and the phones |
 | Server | Node, Express, WebSockets | It keeps the AI key secret. No cloud server and no database |
 
@@ -66,6 +66,8 @@ Gemini can be used in place of Claude, but it has not been run with a real key.
 ## Privacy and safety
 
 - Students' names, camera pictures and written questions are never saved and never sent to the AI.
+- With "Ask me first" unticked, the student sees every word Chrome hears, at once. With it ticked, no speech reaches the students. Changing it stops the microphone.
+- The words of the lesson are saved in Chrome on the teacher's laptop, and the teacher can clear them. No sound is saved. A student in the class can download the captions they saw.
 - The teacher's voice goes to Chrome's speech service. The sentence, the lesson and the picture answers go to the AI.
 - Students' devices never talk to the AI.
 - Code checks every drawing. By default one that passes goes straight to the class. The teacher can take it off with one key, or approve everything first with "Ask me first".
@@ -74,7 +76,7 @@ Gemini can be used in place of Claude, but it has not been run with a real key.
 
 | Built | Built, not tried with real people yet | Planned |
 | --- | --- | --- |
-| Sentence to drawing, the agent and its log, saved explanations, the impact page, Word notes, lesson files | A real Urdu voice, a real hand at the camera, a class on real phones, a second laptop | A review by deaf adults and teachers of the deaf, then one class for 6 to 8 weeks. Real Pakistan Sign Language, built with deaf signers. More subjects and languages |
+| Sentence to drawing, the agent and its log, saved explanations, the impact page, Word notes, lesson files | Live captions and drawing with a real Urdu voice, a real hand at the camera, a class on real phones, a second laptop | A review by deaf adults and teachers of the deaf, then one class for 6 to 8 weeks. Real Pakistan Sign Language, built with deaf signers. More subjects and languages |
 
 With the real AI, a script drew 12 of 12 test sentences and finished 6 of 6 planned moments as planned, for about 5 US cents. No student or teacher took part. The details, with what went wrong, are under "Checked with a real key".
 
