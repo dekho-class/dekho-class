@@ -1,6 +1,6 @@
 # Dekho Class: the plan
 
-Updated Friday 25 December 2026, 9:30 a.m. This is the only plan. If another document disagrees, this one wins.
+Updated Friday 25 December 2026, midnight. This is the only plan. If another document disagrees, this one wins.
 
 **The product:** A teacher speaks Urdu and the lesson draws itself. When a deaf student points at a part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that fails.
 
@@ -8,17 +8,16 @@ Updated Friday 25 December 2026, 9:30 a.m. This is the only plan. If another doc
 
 | Deadline | When |
 | --- | --- |
-| Time to test, fix and rehearse | Until Fri 25 Dec, 1 p.m. |
-| Our last commit | Fri 25 Dec, 1 p.m. |
-| Code lock: later commits are not accepted | Fri 25 Dec, 2 p.m. |
-| Presentation and demo to university mentors. Top 10 go through | Fri 25 Dec, evening |
-| Final before professional judges | Sat 26 Dec |
+| Presentation to university mentors | Done on Friday evening. **We are one of the 10 teams, of 36, in the final** |
+| Test, fix, and the people test | Friday night |
+| Our last commit | **Sat 26 Dec, 9 a.m.** |
+| Final before professional judges: presentation, live demo and questions | Sat 26 Dec, between 9 a.m. and 1 p.m. Our time and its length are not known |
 
 ---
 
 ## How we are judged
 
-The organisers sent a rubric with marks and presentation guidelines. They are headed "Round 1". We read that as Friday evening's presentation. Ask the organisers to confirm, and ask how long our slot is.
+The organisers sent a rubric with marks and presentation guidelines. They are headed "Round 1". That was Friday evening. We assume the final is judged in a similar way. Ask the organisers, and ask how long our slot is.
 
 | Criterion | Marks | What we show | Our weak spot |
 | --- | --- | --- | --- |
@@ -38,7 +37,7 @@ What the guidelines ask for:
 
 ## 1. Where we are
 
-Every feature in this plan is built and on `main`. What is left is checking by people: with a real key, a real voice, a real hand and real devices.
+Every feature in this plan is built. Rows 22 to 25 came on Friday night with pull requests #6 and #7: check on GitHub if they are merged into `main`. What is left is checking by people: with a real key, a real voice, a real hand and real devices.
 
 The real AI was run on Friday morning (`npm run real`): 12 of 12 sentences and 6 of 6 planned moments came out as planned, with no failed call. A passage, 8 confused moments and a class were also played in the app with the real AI, by a test script. No student or teacher took part. The numbers are in the README. Five problems came out of it and are fixed: the first call of a day was too slow, sunlight was drawn as a torch, a sentence that was left out or failed in a passage disappeared from the teacher's side, "Bit by bit" could light a part the student had not chosen, and the QR code of a class held an address no phone can reach.
 
@@ -63,16 +62,20 @@ The status column says what has been reported to this plan. If one of us has alr
 | 13 | Class with students' own devices: teacher sign in, class code, let in, private help, a line | **Works with a real Claude key** and two student pages on one laptop. The QR code held a wrong address: corrected | Try it with two real phones on a hotspot. `/stage` on one laptop stays as the backup |
 | 14 | Teaching with no approval stops, and "Ask me first". A drawing stays at least 5 seconds, and the board waits for a student who tapped | **Works with a real Claude key**, typed and with a stand-in for the microphone | Teach a passage with a real voice |
 | 15 | A picture made by the AI | **Works with a real Claude key**: an elephant, a forest and a giraffe were made and are easy to recognise. "Make again" works | Look at each new one while teaching |
-| 16 | Notes as a Word file. The class copy has only the steps that were shown. The teacher's private copy also has the drafts, and the explanation that worked under its step | **Works**, but the new files have not been opened in Word or WPS | Open one new file in WPS on the build laptop: no boxes in the numbered lines |
+| 16 | Notes as a Word file. The class copy has what the class was given (row 22). The teacher's private copy also has the drafts, and the explanation that worked under its step | **Works**, but the new files have not been opened in Word or WPS | Open one new file in WPS on the build laptop: no boxes in the numbered lines |
 | 17 | The teacher's own pictures and text | **Works**: tried on the board and in the notes | Nothing |
 | 18 | "Fix words": the teacher corrects a sentence that was heard wrong, in its place in the lesson | **Works with a real Claude key**, on typed sentences | Say a sentence, fix one word, and press "Draw again" |
 | 19 | "I have a question" with the student's own words | **Works** on the board, also in the middle of a real AI moment, and at a phone's screen size | Try it on a real phone with an Urdu keyboard |
 | 20 | The new look: colours, start page, "Demo" and "Separate screens" | **On `main` since Friday morning, and it works with a real Claude key.** Every screen was opened and every button pressed by a script in Chrome, at 10 sizes of the demo screen, 8 of the board and 6 of a phone. Corrected: the top row was too wide for many screens, and the agent's log was below the edge | A person looks at every screen on the laptop and the projector we present with. Never merge `ui-redesign`: we rejected it |
 | 21 | Live captions: the teacher's words on the student's board while she speaks, before any drawing | **Built, not proven**: run with made-up speech in Chrome, on `/stage` and a phone-sized page | Speak to it with a real voice, once with the real key |
+| 22 | Notes hold everything the class was taught, in order, also in a long talk | **Works in a test**: 40 of 40 spoken sentences, with made-up speech. Before Friday night it was 16 of 40 | Talk for five minutes with a real voice, download the notes and read them |
+| 23 | "My lessons" and "New lesson" | **Works** in Chrome on one laptop | One of us uses it once |
+| 24 | English beside Urdu | **Built, not proven**: the real AI and a real voice have not been tried | `npm run real`, then teach three English sentences by voice |
+| 25 | Simpler words for a sentence with no drawing | **Built, not proven**: a stand-in for the AI | `npm run real`, and a person reads the four answers |
 
-All 79 automatic tests on `main` pass. They do not prove that the demo works in the room.
+All 86 automatic tests pass. They do not prove that the demo works in the room.
 
-**Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. The two buttons are always the main input.
+**Nothing is dropped.** If something still does not work, the team decides then whether to hide it. The two buttons are always the main input.
 
 ---
 
@@ -81,7 +84,7 @@ All 79 automatic tests on `main` pass. They do not prove that the demo works in 
 Nothing is left to build. What a script on one laptop could check is checked, and the results are in the README. These checks need a person, the most important first. The README has the steps for each one, under "Try it by hand".
 
 1. Get the newest code on the laptop that has the key. If a saved lesson matters, click "Download lesson" first, then close every Dekho Class tab: after the new version has been opened, an older one cannot open the lessons saved in that Chrome. Then `git pull`, `npm install`, `npm start`.
-2. Teach a real passage on the `live` lesson with a real voice in Chrome: press `M` once and touch nothing else. **Watch the live captions on the student's half: this is the newest part and no real voice has been tried.** Say if 5 seconds for each drawing is too short or too long. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
+2. Teach a real passage in a new lesson, or in `live` ("Quick lesson"), with a real voice in Chrome: press `M` once and touch nothing else. **Watch the live captions on the student's half: this is the newest part and no real voice has been tried.** Say if 5 seconds for each drawing is too short or too long. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
 3. Run one confused moment by hand on the board. Then run it again with Wi-Fi off and Chrome restarted: the saved explanation must come first.
 4. Try the seven hand shapes with a real hand, in the light of the demo room (section 6). Take out a shape that fails.
 5. Try a class with two real phones on a hotspot. Write a question on one of them.
@@ -89,39 +92,37 @@ Nothing is left to build. What a script on one laptop could check is checked, an
 7. Listen to the three clips, and record any that sounds wrong. Open one new notes file in WPS and in Word: no boxes in the numbered lines. One of us reads all the Urdu once.
 8. Run the people test if it has not been run (section 8).
 9. Take the open decisions (below).
-10. A first version of the slides exists: 9 slides, made only from sections 9 and 10. The organisers want 10 to 12 and six areas, so technology, "built and planned", and privacy each need a slide. Correct them, add the names of the team, and rehearse with a timer.
+10. The deck has 12 slides. Change only what the new version makes untrue, add the counts of the people test, and rehearse with a timer.
 
 **Who does what** (a proposal: swap if it suits you better). Only the laptop with the key can draw a new sentence. Everything else works with no key.
 
-| Who | Before 11 a.m. | After the lock |
+| Who | First | Then |
 | --- | --- | --- |
 | Unnus, on the laptop with the key | Checks 1, 2 and 3. Downloads a lesson after a fixed moment and sends the file to the third person. Makes the fixes and the last commit | Runs the app in the people test and in the demo |
 | raahim | Checks 4 and 5. Looks at every screen on the laptop and the projector | Writes down the answers in the people test. Records the backup video |
 | Third person, on a second laptop | A fresh copy from GitHub, check 6 with Wi-Fi off, and check 7 | Talks to the testers. The slides and the timer |
-| All three | At 11 a.m.: what failed, what is hidden, and the open decisions below | Three rehearsals |
+| All of us | What failed, what is hidden, and the open decisions below | Three rehearsals |
 
 The mentors were due to review us on Thursday. This plan has no record of it.
 
-**Friday**
+**Friday night to Saturday**
 
-Do the checks that may need a commit first. The rest can wait until the code is locked.
-
-1. **Done:** `new-ui` is merged into `main`, and the agent's log is on the screen. Everyone stops the app, runs `git pull`, `npm install` and `npm start`, and works on `main`, so that every check below is made on the screens we present.
-2. **Morning:** checks 1 to 7 above, and the fixes they need. At 11 a.m. decide what is hidden in the demo.
-3. **By 1 p.m.:** last commit. Then check that a fresh copy from GitHub runs on a second laptop. It does in a new folder on the first one. The repo is public, so the judges can open it.
-4. **After the lock, no commit needed:** the people test if there was no time before, its counts on the slide, three rehearsals with a timer, and a backup video labelled "recorded".
-5. **Before our slot:** real Claude key in, and no Gemini key (the app would use Gemini, which has never been run), "Load clean lesson", one part fixed in rehearsal, hotspot on.
-6. If we go through: make Saturday's slides on scale, problems and solutions.
+1. **Laptop with the key first:** `npm run real` (it now also tries English and simpler words), then checks 1 to 4 above by hand, with a real voice. Read a notes file after five minutes of speech.
+2. **At the same time, the rest of us:** the people test (section 8). It needs no commit.
+3. **Then decide** what goes on `main` and what is hidden in the demo. A part that failed stays out.
+4. **After about 3 a.m.** only what breaks the demo is changed.
+5. **Saturday before 9 a.m.:** last commit, and a fresh copy from GitHub runs on a second laptop.
+6. **Before our slot:** Claude key in and no Gemini key, "Load clean lesson", one part fixed in rehearsal, hotspot on, all other tabs closed.
 
 ### When to stop and decide
 
 Nothing is cut automatically. At these times we look at what works and decide together.
 
-- **After the checks above:** what did not work, and is it worth Friday morning?
-- **Fri 11 a.m.:** if something still does not work, do we hide it so the demo is safe? For the captions: if they fail with a real voice, do not use the microphone in the demo. The typed box and the prepared steps do not need it.
+- **After the checks above:** what did not work, and is it worth fixing before 9 a.m.?
+- **Before we sleep:** if something still does not work, do we hide it so the demo is safe? For the captions: if they fail with a real voice, do not use the microphone in the demo. The typed box and the prepared steps do not need it.
 - **Decided:** we present the new look by raahim. It is on `main`. The older branch `ui-redesign` is a design we rejected: never merge it or copy from it.
-- **Before the demo:** do we teach with "Ask me first" ticked or not? (section 9) Advice since the live captions: **leave it unticked**, because when it is ticked the students get no captions at all. The PDF we submitted says "The teacher approves every drawing and explanation", which is only true when it is ticked, so be ready to say what changed: "She can approve everything first with one switch." The team decides at 11 a.m.
-- **Before 1 p.m.:** do we add a licence to the repo? It has none, so nobody may reuse the code. The rubric says that reusable tools shared with developers may count. The pictures stay CC BY-SA 4.0.
+- **Before the demo:** do we teach with "Ask me first" ticked or not? (section 9) Advice since the live captions: **leave it unticked**, because when it is ticked the students get no captions at all. The PDF we submitted says "The teacher approves every drawing and explanation", which is only true when it is ticked, so be ready to say what changed: "She can approve everything first with one switch." The team decides.
+- **Before 9 a.m.:** do we add a licence to the repo? It has none, so nobody may reuse the code. The rubric says that reusable tools shared with developers may count. The pictures stay CC BY-SA 4.0.
 - **Before the demo:** does the judge choose one part only, or may they choose several? Several is allowed only if it passed `npm run real` and a test by hand.
 - **Still open:** the yellow notices on the teacher's side are in English only. Do we want Urdu there too? The board already shows Urdu first.
 - **Always keep:** the model's decision, the log, the limits, the teacher's key, the impact screen.
@@ -138,19 +139,19 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Who taps | The student sits at the laptop, or uses their own device in a class. The projector copies it, because a projector cannot be tapped |
 | Input | Two buttons always work: "I don't understand" and "I have a question". In the question box, seven hand shapes in front of the camera also write sentences |
 | What the student chooses | Before "I don't understand", the student chooses what was unclear: one part, several parts, or the whole drawing. A tap adds a part and a second tap takes it out. "Whole drawing" or a tap on the sentence chooses everything. A word of the sentence that names a part chooses that part |
-| Speech | Chrome speech recognition in Urdu. A typed box does the same job |
+| Speech | Chrome speech recognition in Urdu or English, one at a time: the teacher picks. A typed box does the same job |
 | AI | Gemini, or Claude when there is no Gemini key. Called only by our server. The model names are in `.env`. Gemini default: `gemini-3.1-flash-lite`. Claude: `claude-haiku-5-5` for everything live, and `claude-opus-5-6` only to draw a new picture |
 | Drawing | The AI picks a picture name and a grid square. It never chooses coordinates. For a thing the library has no picture of, the heavier model draws one small picture. Code lets through plain shapes only. The picture is kept on the laptop and inside the lesson |
 | Approval | Off by default. A drawing or an explanation that passes the code checks goes straight to the class. `Backspace` takes a drawing off, and `T` stops the agent. The switch "Ask me first" makes both wait for `Enter`, and then no speech reaches the students either |
 | Agent content | The agent may only reuse pictures that are already in the lesson, and the examples in the lesson file. It cannot add facts |
-| Lessons | One real lesson (water cycle) and one invented test lesson. The `live` lesson is for new sentences |
+| Lessons | One real lesson (water cycle) and one invented test lesson. The teacher starts her own with "New lesson". `live` is a quick one with no name |
 | Who codes | Two people commit, each with Claude Code: Unnus and raahim, both on `main` now that `new-ui` is merged. `git pull` before you start and before you push |
 
 **Not building:** PDF notes, a third topic such as plant growth, student accounts, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
 
-**Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing. Live captions came on Friday morning. The human also asked for "Fix words" and for a question in the student's own words.
+**Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing. Live captions came on Friday morning, and named lessons, English and simpler words on Friday night. The human also asked for "Fix words" and for a question in the student's own words.
 
-**Talked about and not built:** cleaning the live captions (they show what Chrome heard, and only the subtitle under a drawing is cleaned), the AI explaining with new text of its own (it may only reuse the lesson's pictures and examples), a teaching mode in English, and notes that a student downloads on their own device.
+**Talked about and not built:** cleaning the live captions (they show what Chrome heard, and only the subtitle under a drawing is cleaned), the AI explaining with new text of its own (it may only reuse the lesson's pictures and examples; simpler words for a sentence with no drawing are one separate AI call), and notes that a student downloads on their own device.
 
 ---
 
@@ -158,14 +159,14 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 ### Teaching
 
-1. The teacher speaks or types. Each sentence is one AI call. It returns a scene and names anything it left out. Sentences wait in a line, so speech is never dropped. `M` is pressed once: the microphone comes back by itself after a silence or a lost connection.
+1. The teacher speaks or types. Each sentence is one AI call. It returns a scene and names anything it left out. Sentences wait in a line. When the teacher speaks faster than drawings are made, at most 8 wait and the oldest stay as words: the class read them as captions, and they are in the notes. `M` is pressed once: the microphone comes back by itself after a silence or a lost connection.
    The same call sorts the sentence. One with something to see is drawn. One with nothing to see, such as a rule or a number, goes on the board as text. Classroom talk, such as "open your books", is left out, and the teacher sees that it was: `Enter` shows it as text after all.
-2. Code checks the scene. One that passes goes straight to the board as a new step, when the one before it has been there for 5 seconds. A student who has tapped a part keeps that drawing until they were helped, or for 20 seconds when they press no button. One that fails is never shown, and the teacher sees why.
+2. Code checks the scene. One that passes goes straight to the board as a new step, when the one before it has been there for 5 seconds (2.5 when three or more are waiting). A student who has tapped a part keeps that drawing until they were helped, or for 20 seconds when they press no button. One that fails is never shown, and the teacher sees why.
    With "Ask me first" unticked, every word also shows as a live caption on the students' screens while the teacher speaks, before any drawing is ready and also while a student is being helped. Classroom talk is in the captions, though it is not drawn. The words are saved in Chrome on this laptop. No sound is saved.
 3. `Backspace` takes the drawing off again. With "Ask me first" ticked, the teacher sees each drawing first, and `Enter` sends it to the board.
 4. Every part on the board has a number, and the two buttons are always visible. A third button, "Whole drawing", chooses every part at once.
 5. A sentence that was heard wrong is corrected with "Fix words", beside the sentence on the teacher's side. "Words only" changes the text and keeps the drawing, with no AI. "Draw again" is one AI call for a new drawing. The step keeps its place. A new drawing starts with no saved explanations, because they showed the old one.
-6. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file: each step is the teacher's sentence and its drawing, and in the teacher's private copy, where a student was confused and then got it right, the explanation that worked is under that step.
+6. The teacher can also add her own picture, or a sentence with no drawing. The notes of a lesson download as a Word file: everything the class was given, in order, with each drawing in the place of its words, and in the teacher's private copy, where a student was confused and then got it right, the explanation that worked is under that step.
 
 | Key | What it does |
 | --- | --- |
@@ -286,7 +287,7 @@ Repo: https://github.com/dekho-class/dekho-class. The code is the truth for form
 
 ## 8. The people test
 
-It was planned for Thursday 1 p.m. It has not been run yet, and it is the best use of the hours after the code lock: impact is 30 of the 100 marks, and the test needs no commit.
+It was planned for Thursday 1 p.m. It has not been run yet, and it is the best use of Friday night: impact is 30 of the 100 marks, and the test needs no commit.
 
 Eight hearing adults who have not seen the lesson, six at least. About 12 minutes each.
 
@@ -330,7 +331,7 @@ The judge picks one part. Choosing several parts or the whole drawing goes into 
 | --- | --- | --- |
 | 0:00 | Ten silent seconds: the presenter teaches with no sound. Then the Karachi finding | |
 | 0:15 | Two Urdu sentences in the `live` lesson. **The words appear while the presenter speaks, and then the drawing.** "Code checks every drawing, and this key takes it off." Press `M` to stop the microphone, then switch to the water cycle. With "Ask me first" ticked there are no captions, and the drawing reaches the teacher first | Use the typed box, or a prepared step |
-| 0:45 | **A judge picks one of four rehearsed parts, and says whether the student answers right or wrong.** Read the log aloud | After 40 seconds of AI waiting it calls the teacher: "That is the stop rule" |
+| 0:45 | **A judge picks one of four rehearsed parts, and says whether the student answers right or wrong.** Open "How the AI decided" and read the log aloud | After 40 seconds of AI waiting it calls the teacher: "That is the stop rule" |
 | 1:45 | Wi-Fi off, with the microphone already stopped (if it is on, the student's half says "Connection lost"). Same part: the saved fix appears | Use the part fixed in rehearsal, and say so |
 | 2:10 | Impact screen, with one moment the agent could not fix | Say the test was not run |
 | 2:35 | "No deaf person has used this yet. That comes first." Then the one-line pitch | |
@@ -354,6 +355,6 @@ The demo is the core of the marks: it is where the technology, the design and th
 
 **Never say:** that the teacher approves everything the class sees (that is true only with "Ask me first" ticked), that a deaf person tested it, that a student "understood" (say "picked the right pictures"), that deaf children are visual learners, that our hand shapes are Pakistan Sign Language or sign language translation, that signing back is new, or that the 21,746 students are in 46 schools (they are spread across all the institutes).
 
-**Say it ourselves:** it does not replace sign language or trained teachers. By default no person approves a drawing or an explanation before the class sees it: code checks it, the teacher can take it off, and "Ask me first" brings the approval back. A picture made by the AI is checked for safety by code, not for whether it is right, so a person must look at it. Speech and captions are Urdu only, need internet, and can be wrong: Chrome makes the text, not our AI. With "Ask me first" unticked, everything the teacher says near the microphone reaches the students at once. It is a prototype, and we would confirm the AI provider and privacy before any pilot with children.
+**Say it ourselves:** it does not replace sign language or trained teachers. By default no person approves a drawing or an explanation before the class sees it: code checks it, the teacher can take it off, and "Ask me first" brings the approval back. A picture made by the AI is checked for safety by code, not for whether it is right, so a person must look at it. Speech and captions are in Urdu or English, one at a time, need internet, and can be wrong: Chrome makes the text, not our AI. With "Ask me first" unticked, everything the teacher says near the microphone reaches the students at once. It is a prototype, and we would confirm the AI provider and privacy before any pilot with children.
 
 **Path to use (a proposal, nobody has agreed):** deaf adults and teachers of the deaf review it first, then one class for 6 to 8 weeks with our kit, then about five classes sharing lesson files.

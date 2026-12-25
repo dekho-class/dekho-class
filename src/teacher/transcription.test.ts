@@ -21,7 +21,7 @@ test("stop drains the final result once, and stale results cannot cross a restar
   let r: any;
   vi.stubGlobal("window", { webkitSpeechRecognition: class { constructor(){ r = this; } start() {} stop() {} } });
   const received: string[] = [];
-  const mic = microphone({ filter: t => t, status: vi.fn(), words: lines => received.push(...lines) });
+  const mic = microphone({ language: () => "ur-PK", filter: t => t, status: vi.fn(), words: lines => received.push(...lines) });
   mic.start();
   expect(r).toMatchObject({ lang: "ur-PK", continuous: true, interimResults: true });
   const old = r;
@@ -38,7 +38,7 @@ test("stop drains the final result once, and stale results cannot cross a restar
 
 test("start errors leave the microphone off and show the keyboard fallback", () => {
   const status = vi.fn();
-  const mic = microphone({ filter: t => t, status, words: vi.fn() });
+  const mic = microphone({ language: () => "ur-PK", filter: t => t, status, words: vi.fn() });
   vi.stubGlobal("window", {});
   mic.start();
   expect(status).toHaveBeenLastCalledWith(false, expect.stringContaining("typed box"));

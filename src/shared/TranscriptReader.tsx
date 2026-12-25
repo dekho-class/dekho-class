@@ -1,9 +1,10 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { saveNotes } from "../teacher/notes";
 import type { Captions } from "./captions";
+import { written } from "./script";
 
 const History = memo(function History({ lines }: { lines: string[] }) {
-  return <div role="log" aria-live="polite" aria-relevant="additions">{lines.map((line, i) => <p key={i}>{line}</p>)}</div>;
+  return <div role="log" aria-live="polite" aria-relevant="additions">{lines.map((line, i) => <p key={i} {...written(line)}>{line}</p>)}</div>;
 });
 
 // Raw speech has its own download. Class notes still use published steps and diagrams.
@@ -48,8 +49,8 @@ export function TranscriptReader({ lines, preview, status, teacher = false }: Pi
         setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 16);
       }}>
       <History lines={lines} />
-      {preview && <p className="provisional" aria-live="off">{preview}</p>}
-      {!lines.length && !preview && status === "listening" && <p>سن رہے ہیں…</p>}
+      {preview && <p {...written(preview, "provisional")} aria-live="off">{preview}</p>}
+      {!lines.length && !preview && status === "listening" && <p>سن رہے ہیں… Listening…</p>}
       {status === "gap" && <p>رابطہ منقطع ہے۔ کچھ الفاظ رہ سکتے ہیں۔</p>}
     </div>
   </section>;

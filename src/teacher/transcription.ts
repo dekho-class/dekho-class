@@ -32,12 +32,13 @@ export function collectSpeech(filter: (text: string) => string) {
 }
 
 type Callbacks = {
+  language: () => string; // asked at each start: the teacher may have changed it
   filter: (text: string) => string;
   words: (final: string[], preview: string) => void;
   status: (listening: boolean, note: string | null) => void;
 };
 
-export function microphone({ filter, words, status }: Callbacks) {
+export function microphone({ language, filter, words, status }: Callbacks) {
   let current: Recognizer | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let listening = false;
@@ -57,7 +58,7 @@ export function microphone({ filter, words, status }: Callbacks) {
     try {
       const r = current = new Recognition();
       const collect = collectSpeech(filter);
-      r.lang = "ur-PK";
+      r.lang = language();
       r.continuous = true;
       r.interimResults = true;
       r.onresult = event => {

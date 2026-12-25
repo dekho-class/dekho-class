@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isUrdu } from "../shared/script";
 
 // What this class was given, in order: every sentence that went out as a caption, and every step that was shown.
 // The notes are made from it, so a sentence is in them also when its drawing failed or had no turn yet.
@@ -39,7 +40,7 @@ export function passages(record: Entry[]): Passage[] {
   let n = 0;
   for (const x of out) {
     if ("step" in x) { joined.push(x); n = 0; continue; }
-    const text = x.words.join(" "), sentence = /[۔؟.!?]$/.test(text) ? text : `${text}۔`;
+    const text = x.words.join(" "), sentence = /[۔؟.!?]$/.test(text) ? text : `${text}${isUrdu(text) ? "۔" : "."}`;
     const last = joined.at(-1);
     if (last && "text" in last && n < 5) { last.text += ` ${sentence}`; n++; }
     else { joined.push({ text: sentence }); n = 1; }

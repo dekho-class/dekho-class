@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SceneView } from "../drawing/SceneView";
 import { Icon } from "../shared/Icon";
 import { nameParts, type LogLine, type Moment } from "../shared/contract";
-import { LESSON_IDS } from "../store/lessons";
-import { addOwn, downloadLesson, downloadNotes, fixWords, getState, key, loadClean, openFile, openSaved, remakePicture, set, start, submit, subscribe, toggleMic, type Fixing } from "./controller";
+import { LESSON_IDS, isOwn } from "../store/lessons";
+import { written } from "../shared/script";
+import { addOwn, downloadLesson, downloadNotes, fixWords, getState, key, loadClean, openFile, openSaved, remakePicture, removeLesson, set, speak, start, startLesson, submit, subscribe, toggleMic, type Fixing } from "./controller";
 import { AskIn, ClassPanel, HelpLine } from "./ClassPanel";
 import { teacherKey } from "./keys";
 import { notesAvailable } from "./notesSnapshot";
@@ -42,13 +43,36 @@ function FixWords({ f }: { f: Fixing }) {
   return (
     <form className="say fix" onSubmit={e => { e.preventDefault(); go(canDraw); }}>
       <b>Fix the words{n >= 0 && ` of step ${n + 1}`}</b>
-      <input ref={box} type="text" dir="rtl" className="ur" defaultValue={f.said} disabled={busy} autoFocus aria-label="Correct the sentence" />
+      <input ref={box} type="text" {...written(f.said)} defaultValue={f.said} disabled={busy} autoFocus aria-label="Correct the sentence" />
       {canDraw && <button disabled={busy} title="The AI draws the corrected sentence. The step keeps its place. Explanations saved for the old drawing are removed.">{busy ? "Drawing…" : "Draw again"}</button>}
       {canKeep && <button type={canDraw ? "button" : "submit"} disabled={busy} title="Only the words change. No AI, no internet." onClick={canDraw ? () => go(false) : undefined}>Words only</button>}
       <button type="button" onClick={() => set({ fixing: null })}>Cancel</button>
       {error && <p className="bad">{error}</p>}
     </form>
   );
+}
+
+const READY: Record<string, string> = { "water-cycle": "Water cycle", "test-lesson": "Test lesson", live: "Quick lesson" };
+
+// "New lesson": a name and a language. Everything else happens while teaching.
+function NewLesson({ close }: { close: () => void }) {
+  const name = useRef<HTMLInputElement>(null);
+  const [lang, setLang] = useState<"ur" | "en">("ur");
+  return (
+    <form className="say new" onSubmit={e => { e.preventDefault(); startLesson(name.current!.value, lang); close(); }}>
+      <b>New lesson · <span className="ur">نیا سبق</span></b>
+      <input ref={name} type="text" dir="auto" maxLength={80} autoFocus placeholder="Name, for example: Plants · پودے" aria-label="Name of the lesson" />
+      <Language lang={lang} pick={setLang} />
+      <button className="go">Start</button>
+      <button type="button" onClick={close}>Cancel</button>
+    </form>
+  );
+}
+function Language({ lang, pick }: { lang: "ur" | "en"; pick: (lang: "ur" | "en") => void }) {
+  return <span className="lang" role="group" aria-label="Language of the lesson" title="What you speak. Chrome listens for one language at a time.">
+    <button type="button" aria-pressed={lang === "ur"} onClick={() => pick("ur")}><span className="ur">اردو</span></button>
+    <button type="button" aria-pressed={lang === "en"} onClick={() => pick("en")}>English</button>
+  </span>;
 }
 
 // The student's screen as its own window, for a projector or a second display on this laptop.
@@ -73,6 +97,8 @@ export function Teacher() {
     return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("change", blur); document.removeEventListener("click", blur); };
   }, []);
 
+  const [naming, setNaming] = useState(false);
+  const lang = s.lesson.lang ?? "ur";
   const box = useRef<HTMLInputElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const own = useRef<HTMLInputElement>(null);
@@ -90,8 +116,9 @@ export function Teacher() {
     <div className="teacher">
       <aside className="side">
         <section className={s.mic ? "speech on" : "speech"}>
-          <b><Icon name="mic" />{s.mic ? "Listening in Urdu" : "Microphone off"}</b>
-          <button type="button" className="quiet" onClick={toggleMic} title="Speak continuously in Urdu. Your browser may use an online speech service.">{s.mic ? "Stop · روکیں" : "Speak · بولیں"}<kbd>M</kbd></button>
+          <b><Icon name="mic" />{s.mic ? `Listening in ${lang === "en" ? "English" : "Urdu"}` : "Microphone off"}</b>
+          <Language lang={lang} pick={speak} />
+          <button type="button" className="quiet" onClick={toggleMic} title="Speak without stopping. Your browser may use an online speech service.">{s.mic ? "Stop · روکیں" : "Speak · بولیں"}<kbd>M</kbd></button>
           {!(demo && s.mic) && <small>{s.askFirst ? "Only you see your words until you show them." : s.showLabels ? "The class reads your words as you speak." : "The class does not see your words."} They are saved on this laptop.</small>}
           {s.micNote && <p className="warn">{s.micNote}</p>}
         </section>
@@ -99,7 +126,7 @@ export function Teacher() {
         {!demo && (
           <section className="mirror">
             <b>On the class board</b>
-            <div className="mini">{live?.scene ? <SceneView scene={live.scene} fit={live.scene} numbers={false} /> : live?.image ? <img src={live.image} alt="" /> : <p className={live ? "ur" : ""}>{live?.said ?? "Nothing yet"}</p>}</div>
+            <div className="mini">{live?.scene ? <SceneView scene={live.scene} fit={live.scene} numbers={false} /> : live?.image ? <img src={live.image} alt="" /> : live ? <p {...written(live.said)}>{live.said}</p> : <p>Nothing yet</p>}</div>
           </section>
         )}
       </aside>
@@ -107,14 +134,20 @@ export function Teacher() {
       <main>
       <header>
         <select value={s.lesson.id} disabled={s.running} onChange={e => openSaved(e.target.value)} title="Lesson" aria-label="Lesson">
-          {LESSON_IDS.map(id => <option key={id}>{id}</option>)}
+          <optgroup label="My lessons">
+            {s.mine.map(x => <option key={x.id} value={x.id}>{x.title}{x.created ? ` · ${new Date(x.created).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}</option>)}
+            {isOwn(s.lesson.id) && !s.mine.some(x => x.id === s.lesson.id) && <option value={s.lesson.id}>{s.lesson.title}</option>}
+          </optgroup>
+          <optgroup label="Ready-made">{LESSON_IDS.map(id => <option key={id} value={id}>{READY[id] ?? id}</option>)}</optgroup>
         </select>
+        <button disabled={s.running} onClick={() => setNaming(!naming)} aria-expanded={naming} title="Start an empty lesson with its own notes. This one is kept.">New lesson</button>
         {!demo && <button onClick={openStudent} title="The class board in its own window, for the projector or a second display.">Open student screen</button>}
         <label title="Review speech and drawings before sharing. Changing this setting stops the microphone.">
           <input type="checkbox" checked={s.askFirst} onChange={e => set({ askFirst: e.target.checked })} /> Ask me first
         </label>
-        <b className="ur">{s.lesson.title}</b>
+        {!isOwn(s.lesson.id) && !demo && <b {...written(s.lesson.title)}>{s.lesson.title}</b>}
       </header>
+      {naming && <NewLesson close={() => setNaming(false)} />}
       <LiveTranscript listening={s.mic} warning={!!s.micNote} compact={demo && !s.askFirst && s.showLabels} />
       <details className="more">
         <summary>Notes, files and settings{(!s.health || fake) && <span className="status">{!s.health ? "Server not reached" : "Practice mode: no AI"}</span>}</summary>
@@ -133,7 +166,10 @@ export function Teacher() {
         <div className="row">
           <button onClick={downloadLesson} title="Save this lesson as one file: its drawings, saved fixes and memory. Give the file to another laptop.">Download lesson</button>
           <button disabled={s.running} onClick={() => file.current?.click()} title="Open a lesson file from another laptop. It takes the place of this laptop's copy of that lesson. No internet is needed.">Open lesson</button>
-          <button disabled={s.running} onClick={() => loadClean(s.lesson.id)} title="Back to the original lesson file: saved fixes and memory are emptied. Results on /impact are kept.">Load clean lesson</button>
+          {isOwn(s.lesson.id) ? <>
+            <button disabled={s.running} onClick={() => { if (confirm(`Empty "${s.lesson.title}"? Its steps, drawings and notes are removed.`)) loadClean(s.lesson.id); }}>Empty this lesson</button>
+            <button disabled={s.running} onClick={() => { if (confirm(`Delete "${s.lesson.title}"? This cannot be undone.`)) removeLesson(); }}>Delete lesson</button>
+          </> : <button disabled={s.running} onClick={() => loadClean(s.lesson.id)} title="Back to the original lesson file: saved fixes and memory are emptied. Results on /impact are kept.">Load clean lesson</button>}
           <input ref={file} type="file" accept=".json,application/json" hidden
             onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openFile(f); }} />
         </div>
@@ -173,7 +209,8 @@ export function Teacher() {
       {s.proposal ? (
         <section className="preview proposal">
           <h2>Your turn: show this to the class?</h2>
-          <div className="status">{s.proposal.saved ? "This explanation worked on this part before, so it comes first, with no AI call" : "The AI proposes"}: <b>{WAYS[s.proposal.fix.way]}</b>.</div>
+          <div className="status">{s.proposal.saved ? "This explanation worked on this part before, so it comes first, with no AI call" : "The AI proposes"}: <b>{s.proposal.words ? "simpler words" : WAYS[s.proposal.fix.way]}</b>.</div>
+          {s.proposal.words && <p {...written(s.proposal.words, "said")}>{s.proposal.words}</p>}
           <p><q>{s.proposal.why}</q>{s.proposal.mixUp && <> Likely mix-up: {s.proposal.mixUp}</>}</p>
           <div className="frames">
             {s.proposal.fix.frames.map((f, n) => <div key={n} className="mini"><SceneView scene={f} fit={s.proposal!.fix.way === "smaller_steps" ? s.proposal!.fix.frames.at(-1) : f} /></div>)}
@@ -187,9 +224,9 @@ export function Teacher() {
               : `${d.scene ? "New drawing" : d.image ? "Your own picture" : "No drawing: the sentence alone"}. Only you can see it.`}
             {d.fromCache && " Reused from an earlier drawing."}
           </div>
-          <div className="sentence"><p className="ur said">{d.said}</p>
+          <div className="sentence"><p {...written(d.said, "said")}>{d.said}</p>
           {!d.busy && <button type="button" disabled={s.fixing?.target === d} title="Correct this sentence, or add to it." onClick={() => set({ fixing: { target: d, said: d.said } })}>Fix words</button>}</div>
-          {d.heard && <div className="status">The subtitle was cleaned. You said: <span className="ur">{d.heard}</span></div>}
+          {d.heard && <div className="status">The subtitle was cleaned. You said: <span {...written(d.heard)}>{d.heard}</span></div>}
           {d.scene && <div className="mini"><SceneView scene={d.scene} fit={d.scene} /></div>}
           {d.image && <img className="mini" src={d.image} alt="" />}
           {d.note && <p className="warn">{d.note}</p>}
@@ -206,14 +243,14 @@ export function Teacher() {
           {step ? (
             <div className="where"><h2>Step {s.cursor + 1} of {s.lesson.steps.length}</h2><span className={shown ? "tag on" : "tag"}>{shown ? "On the board" : "Only you can see this"}</span></div>
           ) : <h2>This lesson has no steps yet. Say or type a sentence.</h2>}
-          {step && <div className="sentence"><p className="ur said">{step.said}</p>
+          {step && <div className="sentence"><p {...written(step.said, "said")}>{step.said}</p>
           <button type="button" disabled={s.fixing?.target === step.id} title="Correct this sentence, or add to it. The step keeps its place in the lesson." onClick={() => set({ fixing: { target: step.id, said: step.said } })}>Fix words</button></div>}
           {step?.scene && <div className="mini"><SceneView scene={step.scene} fit={step.scene} /></div>}
           {step?.image && <img className="mini" src={step.image} alt="" />}
           {step && s.notice[step.id] && <p className="warn">{s.notice[step.id]}</p>}
           {step?.scene?.items.filter(x => x.src).map(x => (
             <div key={x.id} className="status">
-              The AI made the picture of part {step.scene!.items.indexOf(x) + 1} (<span className="ur">{x.label}</span>), because the library has none.{" "}
+              The AI made the picture of part {step.scene!.items.indexOf(x) + 1} (<span {...written(x.label)}>{x.label}</span>), because the library has none.{" "}
               <button type="button" disabled={!!s.remaking} title="One more AI call. The new picture replaces this one everywhere in the lesson." onClick={() => remakePicture(x.pic)}>
                 {s.remaking === x.pic ? "Making…" : "Make again"}
               </button>
@@ -234,12 +271,12 @@ export function Teacher() {
 
       {s.outcome && <div className="outcome">{s.outcome}</div>}
       {s.log.length > 0 && <details className="why">
-        <summary>How the AI decided <small>{s.log.filter(l => l.who === "model").length} decisions, with reasons</small></summary>
+        <summary>How the AI decided <small>step by step</small></summary>
         <Log lines={s.log} />
       </details>}
 
       <form className="say" onSubmit={e => { e.preventDefault(); submit(box.current!.value); box.current!.value = ""; box.current!.blur(); }}>
-        <input ref={box} type="text" dir="rtl" className="ur" placeholder="ایک جملہ لکھیں" aria-label="Type an Urdu sentence or a passage" title="One sentence, or a whole passage: each sentence becomes its own step, one drawing at a time." />
+        <input ref={box} type="text" {...(lang === "en" ? { dir: "ltr" as const, className: "en" } : { dir: "rtl" as const, className: "ur" })} placeholder={lang === "en" ? "Type a sentence" : "ایک جملہ لکھیں"} aria-label="Type a sentence or a passage" title="One sentence, or a whole passage: each sentence becomes its own step, one drawing at a time." />
         <button title="The AI draws this sentence.">Draw</button>
         <button type="button" title="Add the sentence as it is, with no drawing and no AI. It goes into the notes." onClick={() => addOwn(takeText())}>Text only</button>
         <button type="button" title="Add your own picture or diagram, with the sentence in the box as its subtitle. No AI. It goes into the notes." onClick={() => own.current?.click()}>Add picture</button>
@@ -251,7 +288,7 @@ export function Teacher() {
           <b>The class did not get these sentences</b> <button type="button" onClick={() => set({ missed: [] })}>Clear</button>
           {s.missed.map((m, i) => (
             <p key={i}>
-              <span className="ur">{m.said}</span><small>{m.why}</small>
+              <span {...written(m.said)}>{m.said}</span><small>{m.why}</small>
               <button type="button" title="Put it in the box above, to change it, draw it, or show it as text only." onClick={() => {
                 box.current!.value = [box.current!.value.trim(), m.said].filter(Boolean).join(" ");
                 box.current!.focus();

@@ -4,13 +4,13 @@ import { fakeModel } from "../agent/fakeModel";
 import { runMoment, type ModelFn } from "../agent/loop";
 import { PICTURES } from "../drawing/pictures";
 import { checkScene, sentences } from "../drawing/rules";
-import { frameSaid } from "../shared/checks";
+import { frameSaid, pickTwo, questionsFor, type Question } from "../shared/checks";
 import { ALL, chosen, nameParts, type Fix, type Lesson, type LogLine, type Moment, type Scene } from "../shared/contract";
 import { LIMITS } from "../shared/limits";
 import type { FromStudent } from "../shared/classroom";
 import type { BoardState, Msg } from "../shared/messages";
-import { openLesson, saveLesson, saveResult } from "../store/db";
-import { cleanLesson, readLessonFile } from "../store/lessons";
+import { deleteLesson, openLesson, ownLessons, saveLesson, saveResult } from "../store/db";
+import { cleanLesson, isOwn, newLesson, readLessonFile } from "../store/lessons";
 import { openRoom, roomState, sendBoard, tellRoom } from "./room";
 import { captionFeed, type Captions } from "../shared/captions";
 import { keepRecord, keptRecord, type Entry } from "./classRecord";
@@ -35,6 +35,7 @@ export const nameOf = (who: string) => roomState().info?.students.find(x => x.id
 // The teacher window owns all state. The board only draws what it is sent.
 export type TeacherState = {
   lesson: Lesson;
+  mine: { id: string; title: string; created?: string }[]; // the lessons the teacher started
   cursor: number;             // the step in the teacher's preview
   onBoard: string | null;     // id of the step the class can see
   seen: string[];             // ids of the steps the class has been shown: the student may go back to these
@@ -65,13 +66,13 @@ export type TeacherState = {
   running: boolean;
   need: string | null;        // "Step 2, part 3 needs another go"
   now: string | null;         // what is happening in the moment right now, in plain words
-  proposal: { fix: Fix; why: string; mixUp?: string; saved?: boolean } | null; // waiting for Enter or Backspace
+  proposal: { fix: Fix; why: string; mixUp?: string; saved?: boolean; words?: string } | null; // waiting for Enter or Backspace
   log: LogLine[];
   outcome: string | null;
 };
 
 let state: TeacherState = {
-  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], record: [], tooFar: 0, at: {}, taps: {}, waits: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true, askFirst: false,
+  mine: [],  lesson: cleanLesson("water-cycle"), cursor: 0, onBoard: null, seen: [], record: [], tooFar: 0, at: {}, taps: {}, waits: {}, line: [], alert: null, override: null, overrideFor: HERE, showLabels: true, askFirst: false,
   tag: "rehearsal", health: null, fake: true, draft: null, queue: [], remaking: null, notice: {}, missed: [], fixing: null, useCache: true, mic: false, micNote: null, running: false, need: null, now: null, proposal: null, log: [], outcome: null,
 };
 const subs = new Set<() => void>();
@@ -176,6 +177,7 @@ export function start() {
   openRoom(fromStudent, roomChanged);
   set({});
   checkHealth();
+  void listLessons();
   openSaved(localStorage.getItem("lesson") ?? "water-cycle"); // after a restart: the same lesson, with its saved fixes
 }
 
@@ -257,10 +259,37 @@ export async function openSaved(id: string) {
   }
 }
 
+async function listLessons() { try { set({ mine: await ownLessons() }); } catch { /* no storage: the ready-made lessons still open */ } }
+
+// A new lesson, empty, with its own notes. It is in the list from now on.
+export async function startLesson(title: string, lang: "ur" | "en") {
+  if (state.running) return;
+  const lesson = newLesson(title, lang);
+  try { localStorage.setItem("lesson", lesson.id); } catch { /* opened again from the list */ }
+  resetLesson(lesson, true); // this saves it
+  await listLessons();
+}
+export async function removeLesson() {
+  const { id } = state.lesson;
+  if (state.running || !isOwn(id)) return;
+  await openSaved("water-cycle");
+  await deleteLesson(id);
+  await listLessons();
+}
+// What the teacher speaks. The microphone listens for one language at a time: Chrome cannot find out by itself.
+export function speak(lang: "ur" | "en") {
+  if ((state.lesson.lang ?? "ur") === lang) return;
+  const on = state.mic;
+  mic.cancel();
+  set({ lesson: { ...state.lesson, lang } });
+  if (on) mic.start();
+}
+
 // The original lesson file: saved fixes and memory are empty again. Results for /impact are kept.
 export function loadClean(id: string) {
   if (state.running) return;
-  resetLesson(cleanLesson(id), true);
+  // A lesson the teacher started has no original: it is emptied, and keeps its name and language.
+  resetLesson(isOwn(id) ? { ...state.lesson, steps: [], moments: [] } : cleanLesson(id), true);
 }
 
 // "Download lesson": this lesson as it is on this laptop, in one file. Every approved drawing,
@@ -287,6 +316,7 @@ export async function openFile(file: File) {
   if (changed && !confirm(`This laptop has its own changes to "${lesson.id}". Opening the file replaces them. Go on?`)) return;
   localStorage.setItem("lesson", lesson.id);
   resetLesson(lesson, true);
+  void listLessons();
 }
 
 // A step goes on the board. The teacher's own key brings every student to it. A drawing that arrives by itself
@@ -485,6 +515,7 @@ export async function addOwn(text: string, file?: File) {
 // Stream captions before starting any drawing work. A failed/slow drawing,
 // a question or a five-second viewing delay never stalls the transcript.
 const mic = microphone({
+  language: () => (state.lesson.lang === "en" ? "en-IN" : "ur-PK"), // en-IN: a guess at the nearest accent Chrome knows
   filter: text => withoutClip(text),
   words(final, preview) {
     transcript.receive(final, preview);
@@ -561,9 +592,9 @@ function ask(who: string, meaning: Ask["meaning"], input: Moment["input"], text?
   if (meaning === "question") { // straight to the teacher, no AI. It works at any time.
     if (b.view === "blank" || b.view === "teacher_coming") return;
     if (helped && state.running) { play("question"); written = text; return stop?.abort("question"); } // the agent stops, and the moment ends with the teacher screen
-  } else if (b.view !== "scene" || b.explain || !state.taps[who]) return;
+  } else if (b.view !== "scene" || b.explain || (b.scene ? !state.taps[who] : !b.said?.trim())) return; // with no drawing there is nothing to choose: the whole sentence is meant
   const stepId = b.stepId ?? state.onBoard!;
-  const item: Ask = { who, meaning, input, stepId, itemId: meaning === "question" ? "" : state.taps[who], text };
+  const item: Ask = { who, meaning, input, stepId, itemId: meaning === "question" ? "" : state.taps[who] ?? "", text };
   if (!busy() && !state.line.length) return help(item);
   play(meaning === "question" ? "question" : "dont-understand");
   // Someone already in the line keeps their place when they change to a question.
@@ -572,7 +603,7 @@ function ask(who: string, meaning: Ask["meaning"], input: Moment["input"], text?
 
 // One student at a time. The teacher decides when the next one in the line gets help.
 function help(item: Ask) {
-  if (item.meaning === "dont_understand") return confusedMoment(item);
+  if (item.meaning === "dont_understand") return state.lesson.steps.find(x => x.id === item.stepId)?.scene ? confusedMoment(item) : simplerWords(item);
   play("question");
   set({ alert: hasQuestion(item.who, item.text), override: { view: "teacher_coming" }, overrideFor: item.who });
 }
@@ -580,7 +611,71 @@ export function helpNext() {
   if (busy() || !state.line.length) return;
   const [next, ...line] = state.line;
   set({ line, override: null });
-  if (next.meaning === "question" || state.lesson.steps.find(x => x.id === next.stepId)?.scene) help(next); // the step may have been taken out of the lesson
+  if (next.meaning === "question" || state.lesson.steps.some(x => x.id === next.stepId)) help(next); // the step may have been taken out of the lesson
+}
+
+// "I don't understand" on a sentence with no drawing: one AI call says it in simpler words, with a drawing when there are
+// pictures for it. Two picture questions check it. A wrong answer, a failure, or a second press on the same sentence calls the teacher.
+// It is one AI call and not the agent, so it is not counted on /impact.
+const simplified = new Set<string>();
+async function simplerWords({ who, stepId }: Ask) {
+  const before = state, n = before.lesson.steps.findIndex(x => x.id === stepId), step = before.lesson.steps[n];
+  const place = { stepId, image: step.image }, waiting = { ...place, view: "thinking" as const, said: step.said };
+  const key = (stop = new AbortController());
+  const began = Date.now();
+  const log = (from: LogLine["who"], action: string, result: string) => set({ log: [...state.log, { ms: Date.now() - began, who: from, action, result }] });
+  const end = (outcome: string, teacher: boolean) => {
+    answerTeacher = answerStudent = undefined;
+    const asked = key.signal.reason === "question", handed = asked || (teacher && !key.signal.aborted);
+    if (handed && !asked) play("teacher");
+    set({ running: false, need: null, now: null, proposal: null, override: handed ? { view: "teacher_coming" } : null,
+      alert: asked ? hasQuestion(who, written) : handed ? `The teacher is needed. ${outcome}` : null, outcome });
+    advance();
+  };
+  play("dont-understand");
+  set({ running: true, need: `Step ${n + 1} needs another go: a sentence with no drawing`, now: "The AI is looking for simpler words.", override: waiting, overrideFor: who, proposal: null, log: [], outcome: null });
+  const seenBefore = `${before.lesson.id} ${stepId} ${step.said}`;
+  if (simplified.has(seenBefore)) return end("Simpler words were shown before, and it is still not clear.", true);
+  if (before.fake || !before.health?.hasKey) return end("Simpler words need the AI, and it is off.", true);
+  let got: { simple: string; scene: Scene | null };
+  try {
+    const r = await fetch("/api/explain", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.any([key.signal, AbortSignal.timeout(12_000)]),
+      body: JSON.stringify({ sentence: step.said.slice(0, 2000), before: before.lesson.steps.slice(Math.max(0, n - 3), n).map(x => x.said.slice(0, 2000)) }) });
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error);
+    got = body;
+  } catch (e) {
+    checkHealth();
+    return end(key.signal.aborted ? "The teacher took over." : `The AI did not answer (${e instanceof Error ? e.message : e}).`, true);
+  }
+  checkHealth();
+  log("model", "simple_words", got.simple);
+  const stopped = new Promise<false>(no => key.signal.addEventListener("abort", () => no(false), { once: true }));
+  if (before.askFirst) {
+    const ok = await Promise.race([stopped, new Promise<boolean>(done => {
+      answerTeacher = done;
+      set({ proposal: { fix: { way: "smaller_steps", slow: false, frames: got.scene ? [got.scene] : [] }, why: "The same sentence in simpler words", words: got.simple }, now: "Waiting for you." });
+    })]);
+    set({ proposal: null });
+    if (!ok) return end(key.signal.aborted ? "The teacher took over." : "The simpler words were rejected.", true);
+  }
+  simplified.add(seenBefore);
+  set({ override: { ...place, image: got.scene ? undefined : step.image, view: "scene", scene: got.scene ?? undefined, said: got.simple, explain: { way: "simple_words", n: 1, of: 1 } }, now: "The student is reading the simpler words." });
+  await Promise.race([stopped, sleep(9_000)]);
+  if (key.signal.aborted) return end("The teacher took over.", true);
+  if (!got.scene) return end("Shown in simpler words. There was nothing to draw, so it was not checked with pictures.", false);
+  const id = "simpler", lesson: Lesson = { ...before.lesson, steps: [...before.lesson.steps, { id, said: got.simple, scene: got.scene, approved: true, madeBy: "ai", savedFixes: {} }] };
+  const questions: Question[] = pickTwo(questionsFor(lesson, id, got.scene.items.map(x => x.id).join("+"), Object.keys(PICTURES)).filter(q => q.kind === "gap" && q.id.startsWith(`gap:${id}:`)), []);
+  for (const q of questions) {
+    const picked = await Promise.race([stopped, new Promise<string>(done => { answerStudent = { id: q.id, done }; set({ override: { view: "question", question: q }, now: "The student is answering a picture question." }); })]);
+    if (picked === false) return end("The teacher took over.", true);
+    log("student", "question", picked === q.answer ? "right" : `picked ${picked}, wanted ${q.answer}`);
+    if (picked !== q.answer) return end("Simpler words did not work.", true);
+  }
+  end("Shown in simpler words: picked the right pictures.", false);
+  const done = { view: "done" as const };
+  set({ override: done });
+  setTimeout(() => { if (state.override === done) set({ override: null }); }, 2500);
 }
 
 async function confusedMoment({ who, input, stepId, itemId }: Ask) {

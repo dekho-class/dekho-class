@@ -59,6 +59,10 @@ export const Moment = z.object({
 export const Lesson = z.object({
   schemaVersion: z.literal(1),
   id: z.string(), title: z.string(),
+  lang: z.enum(["ur", "en"]).optional(),  // what the teacher speaks. Not there: Urdu
+  created: z.string().optional(),         // a lesson the teacher started
+  subject: z.string().max(40).optional(), // what is taught, for example "Science"
+  level: z.string().max(40).optional(),   // who is taught, for example "Class 4": words are explained for this level
   steps: z.array(Step), examples: z.array(Example).default([]), moments: z.array(Moment).default([]),
 });
 

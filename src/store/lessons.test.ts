@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { questionsFor } from "../shared/checks";
 import { PICTURES } from "../drawing/pictures";
-import { cleanLesson, LESSON_IDS, readLessonFile } from "./lessons";
+import { cleanLesson, isOwn, LESSON_IDS, newLesson, readLessonFile } from "./lessons";
 
 test("both lesson files load, and use only pictures from the library", () => {
   for (const id of LESSON_IDS) {
@@ -35,4 +35,13 @@ test("a downloaded lesson opens again, and a wrong file is refused with a reason
   // A picture the AI made travels inside the file too, under its own name. A link in its place is refused.
   expect(readLessonFile(text.replace('"pic":"sun"', '"pic":"unicorn","src":"data:image/svg+xml;base64,AAAA"'))).toMatchObject({ id: "water-cycle" });
   expect(readLessonFile(text.replace('"pic":"sun"', '"pic":"unicorn","src":"https://example.com/a.svg"'))).toBe("This file is not a lesson file.");
+});
+
+test("a lesson the teacher starts is empty, has a name of its own, and its file opens on another laptop", () => {
+  const a = newLesson(" Plants ", "en"), b = newLesson("", "ur");
+  expect(a).toMatchObject({ title: "Plants", lang: "en", steps: [] });
+  expect(b.title).toBe("نیا سبق");
+  expect([isOwn(a.id), isOwn("live"), a.id === b.id]).toEqual([true, false, false]);
+  expect(readLessonFile(JSON.stringify(a))).toEqual(a);
+  expect(cleanLesson(a.id).steps).toEqual([]);
 });

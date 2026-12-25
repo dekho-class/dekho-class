@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { written } from "../shared/script";
 
 // Fit the actual Urdu lines inside the space left by the question panel and navigation.
 export function DemoWords({ text }: { text: string }) {
@@ -31,8 +32,8 @@ export function DemoWords({ text }: { text: string }) {
   }, [text]);
 
   return (
-    <div className="demo-reading" tabIndex={0} role="region" aria-label="Lesson text" lang="ur" dir="rtl" ref={area}>
-      <p className="ur" ref={paragraph}>{text}</p>
+    <div className="demo-reading" tabIndex={0} role="region" aria-label="Lesson text" ref={area}>
+      <p {...written(text)} ref={paragraph}>{text}</p>
     </div>
   );
 }
