@@ -17,6 +17,7 @@ import { openRoom, roomState, sendBoard, tellRoom } from "./room";
 import { captionFeed, type Captions } from "../shared/captions";
 import { keepRecord, keptRecord, type Entry } from "./classRecord";
 import { remember } from "./lecture";
+import { spell } from "../shared/script";
 import { microphone } from "./transcription";
 import { transcript } from "./transcriptLog";
 
@@ -557,7 +558,7 @@ export async function addOwn(text: string, file?: File) {
 // a question or a five-second viewing delay never stalls the transcript.
 const mic = microphone({
   language: () => (state.lesson.lang === "en" ? "en-IN" : "ur-PK"), // en-IN: a guess at the nearest accent Chrome knows
-  filter: text => withoutClip(text),
+  filter: text => spell(withoutClip(text)),
   words(final, preview) {
     transcript.receive(final, preview);
     if (!state.askFirst && state.showLabels) {

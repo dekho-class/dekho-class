@@ -50,7 +50,7 @@ const SENTENCES: { said: string; english: string; want: string[] | null; after?:
   { said: "مچھلی دریا میں رہتی ہے", english: "The fish lives in the river", want: ["fish", "river"] },
   { said: "مقناطیس لوہے کو کھینچتا ہے", english: "A magnet pulls iron", want: ["magnet", "iron_bolt"] },
   { said: "شہد کی مکھی پھول پر بیٹھتی ہے", english: "The bee sits on the flower", want: ["bee", "flower"] },
-  { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (the library has no elephant: a new picture is made)", want: null },
+  { said: "ہاتھی جنگل میں رہتا ہے", english: "The elephant lives in the forest (the elephant is in the library since Friday night)", want: ["elephant"] },
   { said: "سورج سمندر کے پانی کو گرم کرتا ہے پھر بادل سے بارش گرتی ہے", english: "Speech with no full stop, two sentences: it must draw the first (sun, sea) and leave the rain for the next drawing", want: ["sun", "sea"] },
   { said: "پتے میں کلوروفل سورج کی روشنی جذب کرتا ہے", english: "Chlorophyll in the leaf takes in sunlight (the library has no chlorophyll: a new picture is made, or it draws the rest and says so)", want: ["leaf", "sun"], make: true },
   { said: "یہ عمل بار بار ہوتا رہتا ہے", english: "This goes on again and again (nothing to draw: it must be kept as text)", want: null, kind: "text" },

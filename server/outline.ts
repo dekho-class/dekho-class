@@ -29,6 +29,10 @@ export const OUTLINE_PROMPT = `You make the frame of the notes of one school les
 You get the lesson's title, the class, and what the teacher said, step by step. Return JSON only, matching the schema.
 
 Use only what the steps and their drawings say. Add no new fact, no example and no number of your own. Keep every "not".
+Everything you write must be true. In a food chain, energy goes from the one that is eaten to the one that eats it.
+The steps are speech that a computer wrote down, so a sentence can be cut off or have a word that was heard wrong. A
+step that is cut off or makes no sense gets no explain and is not used for the rest. Never write that something is
+unfinished or unclear, and never write about the teacher.
 Write everything in the language of the lesson (ur: Urdu in Urdu script, en: English), in short and easy words.
 
 - title: what the lesson was about, 6 words at most. Keep the given title when it already says that.
@@ -37,12 +41,13 @@ Write everything in the language of the lesson (ur: Urdu in Urdu script, en: Eng
   meaning: what the word means in this lesson, 12 simple words at most. Leave out a word that the steps do not make clear.
 - headings: one above each new part of the lesson, 5 words at most. before is the id of the first step of that part,
   copied exactly. A lesson of 1 to 3 steps needs one heading. Never one heading for each step.
-- explain: one for each step that has a drawing, and none for the others. step is its id, copied exactly. The reader is
+- explain: one for each step that has a drawing and a sentence that makes sense, and none for the others. step is its id, copied exactly. The reader is
   8 to 10 years old, looks at the drawing and has no one to ask. Write LENGTH.
   Say what the drawing shows: name each part with its number, as in "sun (1)", and what each arrow or movement means.
   Then say what happens and why, as far as this step and the steps around it tell. Do not only repeat the teacher's
   sentence. You may say in everyday words what a part is. An arrow shows direction: never write the word "arrow" alone,
-  say what goes where. A drawing with no parts is the teacher's own picture, which you cannot see: explain the sentence
+  say what goes where. An arrow shows only what this step's own sentence says: never make another fact out of it. When
+  a drawing does not fit its sentence, explain the sentence and say nothing about the arrow. A drawing with no parts is the teacher's own picture, which you cannot see: explain the sentence
   and say nothing about how the picture looks.`;
 const LENGTH = { few: "2 to 4 short sentences, 45 words at most", many: "1 short sentence, 20 words at most" };
 

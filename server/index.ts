@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Scene, Way } from "../src/shared/contract.ts";
 import { STUDENT_PORT } from "../src/shared/classroom.ts";
 import { accountRoutes, isTeacher } from "./account.ts";
-import { dropOld } from "../src/drawing/rules.ts";
+import { dropOld, repeats } from "../src/drawing/rules.ts";
 import { askOutline } from "../src/teacher/notesSnapshot.ts";
 import { createClassroom } from "./classroom.ts";
 import { createSchool } from "./school.ts";
@@ -39,7 +39,9 @@ app.post("/api/draw", async (req, res) => {
   try {
     const { sentence, previous, useCache } = DrawRequest.parse(req.body);
     const a = await draw(sentence, previous, useCache);
-    res.json(a.scene ? { ...a, scene: dropOld(a.first ?? sentence, a.scene, previous) } : a);
+    const said = a.first ?? sentence;
+    if (a.scene && repeats(said, a.scene, previous)) return void res.json({ ...a, canDraw: false, scene: undefined, missing: undefined });
+    res.json(a.scene ? { ...a, scene: dropOld(said, a.scene, previous) } : a);
   } catch (e) { fail(res, e); }
 });
 

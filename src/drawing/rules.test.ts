@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import { Scene } from "../shared/contract";
 import { cleanLesson } from "../store/lessons";
 import { points, routes, solid } from "./arrows";
-import { checkScene, dropOld, sentences } from "./rules";
+import { spell } from "../shared/script";
+import { checkScene, dropOld, repeats, sentences } from "./rules";
 
 const scene = (items: object[], arrows: object[] = []) => Scene.parse({ items, arrows });
 const sea = { id: "sea", pic: "sea", slot: "B3", label: "سمندر" };
@@ -88,4 +89,18 @@ test("old parts that the new sentence does not name leave the drawing, with thei
   expect(dropOld("بادلوں سے بارش ہوتی ہے", busy, before).items.map(x => x.id)).toEqual(["cloud", "rain"]); // بادلوں is بادل
   expect(dropOld("یہ اوپر جا کر بادل بن جاتی ہے", busy, before)).toBe(busy); // "it" is the steam: nothing goes
   expect(dropOld("بارش", busy, null)).toBe(busy);
+});
+
+test("the drawing before is not given again for a sentence that names nothing in it", () => {
+  const before = scene([part("eagle", "eagle", "A1", "عقاب"), part("snake", "snake", "C2", "سانپ")], [{ from: "eagle", to: "snake" }]);
+  expect(repeats("غذائی زنجیر میں توانائی ایک جاندار سے دوسرے جاندار تک جاتی ہے", before, before)).toBe(true); // a real lesson: energy does not go from the eagle to the snake
+  expect(repeats("عقاب سانپ کو پکڑ لیتا ہے", before, before)).toBe(false);
+  expect(repeats("یہ اسے اوپر لے جاتا ہے", before, before)).toBe(false); // "it" is one of them
+  expect(repeats("توانائی آگے جاتی ہے", scene([part("eagle", "eagle", "A1", "عقاب"), part("sun", "sun", "B1", "توانائی")]), before)).toBe(false); // something new
+  expect(repeats("توانائی آگے جاتی ہے", before, null)).toBe(false);
+});
+
+test("a word that Chrome wrote without its long a is put right, and a word that can mean something else is left alone", () => {
+  expect(spell("اج ہم عقاب کو دیکھیں گے۔ وہ اسمان سے ا کر اہستہ اہستہ اتا ہے۔")).toBe("آج ہم عقاب کو دیکھیں گے۔ وہ آسمان سے آ کر آہستہ آہستہ آتا ہے۔");
+  for (const same of ["الو رات کو جاگتا ہے", "پودے اگے", "اب بارش ہوگی", "اس کا گھر", "This is an owl"]) expect(spell(same)).toBe(same);
 });

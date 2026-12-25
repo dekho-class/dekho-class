@@ -19,16 +19,28 @@ export const sentences = (text: string) => text.split(/(?<=[۔؟])|(?<=[.!?])\s+
 // The AI keeps the parts of the drawing before, also when the new sentence is not about them, and the board fills up.
 // In a drawing of more than 3 parts, a part from before that the sentence does not name goes, with its arrows. When the
 // sentence names fewer than 2 parts ("it goes up and becomes a cloud"), nothing goes: "it" may be one of the others.
-export function dropOld(sentence: string, scene: Scene, before: Scene | null): Scene {
-  if (!before || scene.items.length <= 3) return scene;
-  const said = words(sentence.toLowerCase()), old = new Set(before.items.map(x => x.id));
-  const named = (label: string) => {
+const names = (sentence: string) => {
+  const said = words(sentence.toLowerCase());
+  return (label: string) => {
     const all = words(label.toLowerCase()), long = all.filter(w => w.length > 2); // not the "of" in "drop of water"
     return (long.length ? long : all).some(w => said.some(s => s.startsWith(w.length > 4 ? w.slice(0, -1) : w))); // بادل is in بادلوں
   };
+};
+export function dropOld(sentence: string, scene: Scene, before: Scene | null): Scene {
+  if (!before || scene.items.length <= 3) return scene;
+  const named = names(sentence), old = new Set(before.items.map(x => x.id));
   if (scene.items.filter(x => named(x.label)).length < 2) return scene;
   const items = scene.items.filter(x => !old.has(x.id) || named(x.label)), ids = items.map(x => x.id);
   return items.length < 2 ? scene : { ...scene, items, arrows: scene.arrows.filter(a => ids.includes(a.from) && ids.includes(a.to)) };
+}
+
+// The drawing before, given again for a sentence that names nothing in it. For "energy goes from one living thing to
+// another" the AI gave the eagle and the snake of the sentence before, with the arrow the wrong way round for energy.
+// Such a sentence is shown as text. "It" or "this" may mean a part, so those keep the drawing.
+const POINTS_BACK = ["یہ", "وہ", "اس", "ان", "اسے", "انہیں", "اسی", "انہی", "it", "its", "they", "them", "their", "this", "these", "that"];
+export function repeats(sentence: string, scene: Scene, before: Scene | null): boolean {
+  if (!before || words(sentence.toLowerCase()).some(w => POINTS_BACK.includes(w))) return false;
+  return scene.items.every(x => before.items.some(y => y.id === x.id && y.pic === x.pic)) && !scene.items.some(x => names(sentence)(x.label));
 }
 
 export function checkScene(sentence: string, scene: Scene): { errors: string[]; warnings: string[] } {
