@@ -9,7 +9,7 @@ import { frameSaid } from "../shared/checks";
 import { ALL, chosen, nameParts, type Fix, type Lesson, type LogLine, type Moment, type Scene } from "../shared/contract";
 import { LIMITS } from "../shared/limits";
 import type { FromStudent } from "../shared/classroom";
-import type { BoardState, Msg } from "../shared/messages";
+import type { BoardState, Msg, Turn } from "../shared/messages";
 import { deleteLesson, openLesson, ownLessons, saveLesson, saveResult } from "../store/db";
 import { cleanLesson, isOwn, newLesson, readLessonFile } from "../store/lessons";
 import { openRoom, roomState, sendBoard, tellRoom } from "./room";
@@ -105,6 +105,28 @@ function sendCaptions(update: Captions, who?: string) {
 let stop: AbortController | undefined;                                      // the T key
 let answerTeacher: ((ok: boolean) => void) | undefined;                     // Enter or Backspace on a proposal
 let answerStudent: { id: string; done: (choice: string) => void } | undefined;
+// The explanation that the student who is being helped has now. They turn its pages, go to the question when they are
+// ready, and may come back to it from the question. No clock moves them on.
+type Page = NonNullable<TeacherState["override"]>;
+let book: { pages: Page[]; at: number; reading: string; ready: () => void; question?: Page; asking?: string } | undefined;
+function openPage() {
+  const { pages, at, question, reading } = book!, last = at === pages.length - 1;
+  set({ override: { ...pages[at], turn: { back: at > 0, next: !last, go: question ? "question" : last ? "ready" : undefined } }, now: reading });
+}
+const read = (pages: Page[], reading: string) => new Promise<void>(ready => { book = { pages, at: 0, reading, ready }; openPage(); });
+function putQuestion(question: Page, asking: string) {
+  if (book) Object.assign(book, { question, asking });
+  set({ override: { ...question, ...(book ? { turn: { again: true } } : {}) }, now: asking });
+}
+function turnPage(to: Turn) {
+  if (!book || !state.running) return;
+  if (to === "again") { if (book.question && answerStudent) { book.at = 0; openPage(); } return; }
+  if (!state.override?.turn?.[to]) return; // only a button that is on the screen
+  if (to !== "go") { book.at += to === "next" ? 1 : -1; return openPage(); }
+  if (book.question) return putQuestion(book.question, book.asking!);
+  set({ override: { ...state.override, turn: undefined } }); // pressed once is enough: the question comes
+  book.ready();
+}
 
 export const getState = () => state;
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
@@ -190,6 +212,7 @@ function fromStudent(who: string, m: FromStudent) {
   }
   if (m.t === "go") go(who, m.dir);
   if (m.t === "ask") ask(who, m.meaning, m.input, m.text, m.words);
+  if (m.t === "turn" && who === state.overrideFor) turnPage(m.to);
   if (m.t === "tap") {
     const b = boardState(who), ids = b.scene?.items.map(x => x.id) ?? [], had = chosen(state.taps[who]);
     if (b.view !== "scene" || b.explain || !(m.itemId === ALL ? ids.length : ids.includes(m.itemId))) return;
@@ -641,7 +664,7 @@ async function simplerWords({ who, stepId, words }: Ask) {
       before: (at < 0 ? said : said.slice(0, at)).slice(-3).map(x => x.slice(0, 500)),
       level: before.lesson.level, used: tried.get(seenBefore), modelName: before.health.model,
       model: (req, signal) => { // the question is written while the student still reads
-        if (!req.allowed.includes("ask_question")) set({ override: waiting, now: "The AI is deciding what to do." });
+        if (!req.allowed.includes("ask_question")) { book = undefined; set({ override: waiting, now: "The AI is deciding what to do." }); }
         return textModel(req, signal);
       },
       limits: onStage ? { totalAiMs: LIMITS.totalAiMsStage } : undefined,
@@ -649,18 +672,18 @@ async function simplerWords({ who, stepId, words }: Ask) {
       onLog: line => set({ log: [...state.log, line] }),
       askTeacher: !before.askFirst ? undefined
         : (text, why) => new Promise(done => { answerTeacher = done; set({ proposal: { fix: { way: "smaller_steps", slow: false, frames: [] }, why, words: text }, now: "Waiting for you." }); }),
-      show: (text, n) => {
-        set({ override: { view: "words", words: { about, text, n } }, now: "The student is reading the explanation." });
-        return sleep(Math.min(20_000, Math.max(8_000, 3_000 + 400 * text.split(/\s+/).length))) as Promise<void>;
+      show: async (text, n) => {
+        await read([{ view: "words", words: { about, text, n } }], "The student is reading the explanation.");
+        if (!key.signal.aborted) set({ override: { ...waiting, said: text } }); // until the question is written
       },
       askStudent: (ask, options) => new Promise(done => {
         const id = `words-${newId()}`;
         answerStudent = { id, done };
-        set({ override: { view: "quiz", quiz: { id, ask, options } }, now: "The student is answering a question." });
+        putQuestion({ view: "quiz", quiz: { id, ask, options } }, "The student is answering a question.");
       }),
     });
 
-  answerTeacher = answerStudent = undefined;
+  answerTeacher = answerStudent = book = undefined;
   tried.set(seenBefore, used);
   if (worked) remember(who, about, worked); // only what was followed by a right answer goes into their own notes
   checkHealth();
@@ -695,24 +718,20 @@ async function confusedMoment({ who, input, stepId, itemId }: Ask) {
   const { moment, lesson } = await runMoment({
     lesson: before.lesson, stepId: step.id, itemId, allPics: Object.keys(PICTURES), input, tag: before.tag,
     modelName: fake ? "fake model (a fixed script, no AI)" : before.health!.model,
-    model: (req, signal) => { set({ override: waiting, now: "The AI is deciding what to do." }); return model(req, signal); },
+    model: (req, signal) => { book = undefined; set({ override: waiting, now: "The AI is deciding what to do." }); return model(req, signal); },
     limits: onStage ? { totalAiMs: LIMITS.totalAiMsStage } : undefined,
     signal: key.signal,
     onLog: line => set({ log: [...state.log, line] }),
     askTeacher: !before.askFirst ? undefined
       : (fix, note) => new Promise(done => { answerTeacher = done; set({ proposal: { fix, ...note }, override: waiting, now: "Waiting for you." }); }),
-    showFix: async fix => {
-      for (const [i, scene] of fix.frames.entries()) {
-        if (key.signal.aborted) return;
-        const said = frameSaid(before.lesson, step.id, fix, i);
-        set({ override: { view: "scene", stepId: step.id, scene, slow: fix.slow, fitTo: fix.way === "smaller_steps" ? step.scene! : undefined, said, explain: { way: fix.way, n: i + 1, of: fix.frames.length } }, now: `${who === HERE ? "The class" : "The student"} is watching the explanation.` });
-        await sleep(fix.slow ? 7500 : 4500);
-      }
-    },
-    askStudent: q => new Promise(done => { answerStudent = { id: q.id, done }; set({ override: { view: "question", question: q, stepScenes }, now: "The student is answering a picture question." }); }),
+    showFix: fix => read(fix.frames.map((scene, i) => ({
+      view: "scene", stepId: step.id, scene, slow: fix.slow, fitTo: fix.way === "smaller_steps" ? step.scene! : undefined,
+      said: frameSaid(before.lesson, step.id, fix, i), tell: fix.text, explain: { way: fix.way, n: i + 1, of: fix.frames.length },
+    })), `${who === HERE ? "The class" : "The student"} is watching the explanation.`),
+    askStudent: q => new Promise(done => { answerStudent = { id: q.id, done }; putQuestion({ view: "question", question: q, stepScenes }, "The student is answering a picture question."); }),
   });
 
-  answerTeacher = answerStudent = undefined;
+  answerTeacher = answerStudent = book = undefined;
   saveResult(moment);
   checkHealth();
   const asked = key.signal.reason === "question";                                // "I have a question" in the middle of the moment

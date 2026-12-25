@@ -236,7 +236,7 @@ function wordsAI(id: string) {
   return {
     asked, off: () => vi.stubGlobal("fetch", real),
     press: (words?: string) => seen.from(id, { t: "ask", meaning: "dont_understand", input: "button", words }),
-    answer: async (right: boolean) => { await wait(20_100); expect(board().view).toBe("quiz"); seen.from(id, { t: "answer", questionId: board().quiz.id, choice: right ? "صحیح" : "غلط ایک" }); await wait(50); },
+    answer: async (right: boolean) => { await wait(300_000); expect(board().view).toBe("words"); seen.from(id, { t: "turn", to: "go" }); await wait(50); expect(board().view).toBe("quiz"); /* no clock moves the student on */ seen.from(id, { t: "answer", questionId: board().quiz.id, choice: right ? "صحیح" : "غلط ایک" }); await wait(50); },
   };
 }
 
@@ -321,4 +321,60 @@ test("with no key, marked words go to the teacher, who sees which words", async 
   expect(seen.ali.view).toBe("teacher_coming");
   expect(getState().alert).toContain("مشکل الفاظ");
   key("other");
+});
+
+test("the student goes to the question when ready, and may look at the explanation again before answering", async () => {
+  const ai = wordsAI("ali");
+  ai.press("مشکل الفاظ");
+  await wait(100);
+  expect(seen.ali.turn).toEqual({ back: false, next: false, go: "ready" });
+  seen.from("board", { t: "turn", to: "go" }); // somebody else's button does nothing
+  seen.from("ali", { t: "turn", to: "again" }); // and there is no question to come back from yet
+  await wait(50);
+  expect(seen.ali.view).toBe("words");
+  seen.from("ali", { t: "turn", to: "go" });
+  await wait(50);
+  const quiz = seen.ali.quiz;
+  expect(seen.ali).toMatchObject({ view: "quiz", turn: { again: true } });
+  for (let n = 0; n < 2; n++) { // as often as they like, and it is the same question
+    seen.from("ali", { t: "turn", to: "again" });
+    expect(seen.ali).toMatchObject({ view: "words", words: { text: EASY }, turn: { go: "question" } });
+    seen.from("ali", { t: "turn", to: "go" });
+    expect(seen.ali).toMatchObject({ view: "quiz", quiz });
+  }
+  seen.from("ali", { t: "answer", questionId: quiz.id, choice: "صحیح" });
+  await wait(50);
+  expect(seen.ali.view).toBe("done");
+  ai.off();
+});
+
+test("a drawing is explained with pictures and the AI's words, page by page, at the student's own speed", async () => {
+  const real = fetch, TELL = "سورج پانی کو گرم کرتا ہے۔ گرم پانی بھاپ بن جاتا ہے۔";
+  vi.stubGlobal("fetch", async (url: string, o: any) => url !== "/api/agent" ? real(url, o) : ({ ok: true, json: async () => ({ content: { role: "model", parts: [{ functionCall:
+    { name: "propose_fix", args: { why: "Start one step back.", mixUp: "vapour and sea", way: "go_back_one_step", text: TELL } } }] } }) }));
+  loadClean("water-cycle");
+  set({ fake: false, health: { hasKey: true, model: "m", pictureModel: "m", callsToday: 0 } });
+  for (const k of ["Enter", "n", "Enter"]) key(k);
+  seen.from("ali", { t: "tap", itemId: "vapour" });
+  seen.from("ali", { t: "ask", meaning: "dont_understand", input: "button" });
+  await wait(300_000);
+  expect(seen.ali).toMatchObject({ view: "scene", tell: TELL, explain: { n: 1, of: 2 }, turn: { back: false, next: true } });
+  expect(seen.ali.turn.go).toBeUndefined(); // the question comes after the last picture
+  seen.from("ali", { t: "turn", to: "next" });
+  expect(seen.ali).toMatchObject({ tell: TELL, explain: { n: 2, of: 2 }, turn: { back: true, next: false, go: "ready" } });
+  seen.from("ali", { t: "turn", to: "back" });
+  expect(seen.ali.explain.n).toBe(1);
+  seen.from("ali", { t: "turn", to: "next" });
+  seen.from("ali", { t: "turn", to: "go" });
+  await wait(10);
+  const first = seen.ali.question.id;
+  expect(seen.ali).toMatchObject({ view: "question", turn: { again: true } });
+  seen.from("ali", { t: "turn", to: "again" });
+  expect(seen.ali).toMatchObject({ explain: { n: 1 }, turn: { next: true, go: "question" } });
+  seen.from("ali", { t: "turn", to: "go" });
+  expect(seen.ali.question.id).toBe(first);
+  for (let n = 0; n < 2; n++) { seen.from("ali", { t: "answer", questionId: seen.ali.question.id, choice: seen.ali.question.answer }); await wait(10); }
+  expect(seen.ali.view).toBe("done");
+  expect(getState().lesson.steps[1].savedFixes.vapour.fix.text).toBe(TELL); // kept with what worked, so it is there with no internet
+  vi.stubGlobal("fetch", real);
 });

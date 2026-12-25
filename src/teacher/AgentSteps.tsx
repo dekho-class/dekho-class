@@ -34,6 +34,7 @@ export function readable(l: LogLine, next?: LogLine): Shown | null {
     : { kind: right ? "good" : "check", what: right ? ["Checked: answered right", "سوال: درست جواب"] : ["Checked: a wrong answer", "سوال: غلط جواب"], note: right || next?.action === "teacher" || next?.action === "call_teacher" ? undefined : ["It will try another way.", "اب دوسرے طریقے سے سمجھائے گی۔"] };
   if (l.action === "call_teacher") return { kind: "call", what: ["The AI asks for you", "اے آئی آپ کو بلا رہی ہے"], why: l.why };
   if (l.action === "probe_student") return { kind: right ? "good" : "check", what: right ? ["Checked the step before: that was clear", "پچھلا قدم دیکھا: وہ واضح تھا"] : ["Checked the step before: the problem starts there", "پچھلا قدم دیکھا: مسئلہ وہیں سے ہے"], why: l.why };
+  if (l.action === "in_words") return { kind: "think", what: ["In words, beside the pictures", "تصویروں کے ساتھ، الفاظ میں"], read: l.result };
   const way = WAY[l.action] ?? WAY[Object.keys(WAY).find(w => l.result.startsWith(w)) ?? ""];
   const name = l.action.replaceAll("_", " ");
   return { kind: "think", what: way ?? [name, name], why: l.why, mix: /Mix-up: (.*)$/.exec(l.result)?.[1], read: /^(explain_|ask_)/.test(l.action) ? l.result : undefined };

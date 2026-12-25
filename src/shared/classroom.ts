@@ -12,6 +12,7 @@ export const FromStudent = z.discriminatedUnion("t", [
   z.object({ t: z.literal("tap"), itemId: short }),
   z.object({ t: z.literal("go"), dir: z.union([z.literal(-1), z.literal(1)]) }),
   z.object({ t: z.literal("ask"), meaning: z.enum(["dont_understand", "question"]), input: z.enum(["button", "sign"]), text: z.string().trim().max(200).optional(), words: z.string().trim().max(600).optional() }), // text: a question in the student's own words. words: what they marked in the live captions
+  z.object({ t: z.literal("turn"), to: z.enum(["back", "next", "go", "again"]) }),
   z.object({ t: z.literal("answer"), questionId: short, choice: short }),
 ]);
 export type FromStudent = z.infer<typeof FromStudent>;

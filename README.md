@@ -25,15 +25,15 @@ Turning a sentence into a drawing is one AI call, or two when a new picture has 
 ![A picture question: which picture goes in place of the question mark?](docs/question.png)
 
 1. **It looks** at the part, the lesson so far, what failed before, and the exact wrong picture the student chose.
-2. **It decides** its next step: check the step before, explain another way, or call the teacher. It can explain with an everyday example, the same again slowly, one step back, or bit by bit.
-3. **It checks.** Two new picture questions, and both must be right.
+2. **It decides** its next step: check the step before, explain another way, or call the teacher. It can explain with an everyday example, the same again slowly, one step back, or bit by bit. Beside its pictures it writes 1 to 3 short sentences of its own. The student looks as long as they like and presses "I'm ready for the question".
+3. **It checks.** Two new picture questions, and both must be right. From a question the student can go back to the explanation.
 4. **It changes its mind.** After a wrong answer it must choose a different explanation or call the teacher.
 5. **It remembers.** An explanation that worked is saved for that part. Next time it comes first, with no AI and no internet.
 6. **It stops.** After two explanations or six AI calls the teacher is called. The teacher can stop it at any time with one key.
 
 The model decides and gives a reason each time, and the log shows it (open "How the AI decided" on the teacher's side). Code sets the limits. The loop is in `src/agent/loop.ts`.
 
-A second agent does the same for words (`src/agent/textAgent.ts`): the ones a student marks in the live captions, or a sentence with no drawing. It explains in simpler words, with an example from daily life or in steps, for the class that is taught, and asks one question with three answers. After a wrong answer it must choose another way, and after two explanations it calls the teacher. It may use words of its own, so code first checks that the language, every number in digits and a "not" are kept. Code cannot check that the rest is true.
+A second agent does the same for words (`src/agent/textAgent.ts`): the ones a student marks in the live captions, or a sentence with no drawing. It explains in simpler words, with an example from daily life or in steps, for the class that is taught, and asks one question with three answers. After a wrong answer it must choose another way, and after two explanations it calls the teacher. It may use words of its own, so code first checks that the language, every number in digits and a "not" are kept. Code cannot check that the rest is true. The words beside a drawing are checked for the language, a "not" and their length. When they fail, the pictures are shown without them.
 
 ## What it does
 
@@ -169,7 +169,7 @@ Everything runs on the teacher's laptop. There is no cloud account. The classes,
 4. Click part 2, then "I don't understand". Answer the picture question on the board.
    A student can also choose more than one part. A click on another part adds it, and a second click on a part takes it out again. "Whole drawing" chooses every part. A click on the sentence under the drawing does the same, and a word of the sentence with dots under it is the name of a part: a click on it chooses that part, and the word lights up with it. The line beside the buttons says what is chosen. The explanation then lights up everything that was chosen, each chosen part gets its own picture question before any other, and the fix is saved for that choice.
 5. The explanation plays at once, with no key from the teacher. The log, under "How the AI decided", says "not_asked". Tick "Ask me first" to change that: the teacher's side then says "Your turn" and shows what is proposed, the board says "Please wait", and `Enter` approves.
-6. The board plays the explanation, then asks two picture questions. A yellow strip at the top names the kind of explanation and counts its pictures.
+6. The board shows the explanation. Press "Next picture" and "I'm ready for the question", and two picture questions follow. "See the explanation again" goes back to it. A yellow strip at the top names the kind of explanation and counts its pictures.
    For part 2 of step 2 (the vapour) the first explanation is an everyday example: a teapot with vapour rising, with its own sentence, then the step itself. The lesson file has two examples for the vapour and one of them also for the sun. A part with no example in the lesson file is never offered this way.
 7. Both right: a green tick for a moment, then the lesson is back and the fix is saved on that part. Wrong twice: the board says the teacher is coming.
 8. Start again and press `T` at any time. The agent stops.
@@ -362,6 +362,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - Speech going into the line has been run with a fake microphone, not with a real one.
 - The notes ask for the font "Urdu Typesetting", an optional Windows font; on a laptop without it, Word picks another Urdu font. WPS showed boxes in numbered lines, so Arial is now named beside it. A new file has not been opened in WPS yet.
 - The agent for words has been run with the real AI: 5 of 5 planned moments (17 calls, the slowest 4.3 seconds, about 0.6 US cents), and one lesson in a browser with made-up speech and a student page. In the run before that it was 4 of 5, which led to two corrections. No real voice was used, and no Urdu reader has read its explanations.
+- The words that the agent for drawings writes beside its pictures, added early on Saturday, have been run with a stand-in for the AI only. Its instructions changed for it, so the 6 of 6 planned moments above are from before. `npm run real` checks them again.
 - "My lessons" and English have been run with made-up speech, not with a real voice. The microphone uses Indian English (`en-IN`), which is a guess at the nearest accent.
 - Live captions have been run with made-up speech events in Chrome, on `/stage` and on a phone-sized student page. No real voice, no real phone and no real AI key was used.
 - Offline replay has not been tried with the Wi-Fi itself turned off.

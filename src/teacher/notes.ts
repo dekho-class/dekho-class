@@ -77,7 +77,7 @@ const picture = (n: number, shape: number, wide = 5400000) => {
 // and the pictures it showed before the step's own drawing, with the sentence shown under each.
 // spoken: words with no drawing, as a passage between the numbered steps.
 // heading: stands above this step. explain: what the drawing shows, in simple words beside it.
-export type NoteStep = { said: string; heading?: string; explain?: string; spoken?: boolean; labels: string[]; png: Uint8Array | null; shape?: number; again?: { title: string; frames: { said?: string; png: Uint8Array }[] }[] };
+export type NoteStep = { said: string; heading?: string; explain?: string; spoken?: boolean; labels: string[]; png: Uint8Array | null; shape?: number; again?: { title: string; text?: string; frames: { said?: string; png: Uint8Array }[] }[] };
 
 type Cover = Pick<NotesSnapshot, "exportedAt" | "privateCopy" | "outline"> & Pick<Lesson, "subject" | "level" | "lang"> & { pendingStart?: number; omitted?: boolean };
 const english = (s: string) => para(`<w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>${esc(s)}</w:t></w:r>`, '<w:jc w:val="center"/>');
@@ -140,7 +140,7 @@ export function docx(title: string, steps: NoteStep[], cover?: Cover): Uint8Arra
     + para(text(`${++n}. ${s.said}`, 32), `${s.png || s.labels.length ? "<w:keepNext/>" : ""}${rtl(s.said)}<w:spacing w:before="240"/>`)
     + (s.png && s.explain ? beside(para(pic(s.png, s.shape ?? 0.75, 2880000), `<w:jc w:val="center"/>`) + names(s.labels), s.explain, isUrdu(s.explain))
       : (s.png ? para(pic(s.png, s.shape ?? 0.75), `${s.labels.length ? "<w:keepNext/>" : ""}<w:jc w:val="center"/>`) : "") + names(s.labels))
-    + (s.again ?? []).map(a => para(text(a.title, 28), `<w:keepNext/><w:bidi/><w:spacing w:before="240"/>`)
+    + (s.again ?? []).map(a => para(text(a.title, 28), `<w:keepNext/><w:bidi/><w:spacing w:before="240"/>`) + (a.text ? para(text(a.text, 28), rtl(a.text)) : "")
       + a.frames.map(f => para(pic(f.png, 0.75, 2880000), `<w:keepNext/><w:jc w:val="center"/>`) + (f.said ? para(text(f.said, 28), `<w:bidi/><w:jc w:val="center"/>`) : "")).join("")).join("")),
   ).join("") + (steps.at(-1)?.explain ? para("") : ""); // Word wants a paragraph after a table that ends a file
   const doc = `${XML}<w:document xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">`
@@ -223,7 +223,7 @@ export async function notesFile(snapshot: NotesSnapshot): Promise<Blob> {
         try { frames.push({ said: frameSaid(lesson, s.id, saved.fix, i), png: (await toPng(await drawing(f, true)))[0] }); }
         catch { cover.omitted = true; }
       }
-      again.push({ title: `دوبارہ سمجھایا گیا · ${what} · ${HOW[saved.fix.way][0]}`, frames });
+      again.push({ title: `دوبارہ سمجھایا گیا · ${what} · ${HOW[saved.fix.way][0]}`, text: saved.fix.text, frames });
     }
     if (s.said.trim() || png || s.scene) steps.push({ said: s.said, heading: headings.get(s.id), explain: explain.get(s.id), spoken: s.id.startsWith(SPOKEN) || undefined, labels: s.scene?.items.map(it => it.label) ?? [], png, shape, again });
   };

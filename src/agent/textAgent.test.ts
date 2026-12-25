@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { runText, wrongText, type TextDeps, type TextRequest } from "./textAgent";
+import { runText, type TextDeps, type TextRequest } from "./textAgent";
+import { wrongText } from "./words";
 
 const ABOUT = "پانی 100 ڈگری سے پہلے نہیں ابلتا";
 const GOOD = "پانی ٹھنڈا ہو تو نہیں ابلتا۔ ۱۰۰ ڈگری پر ابلتا ہے۔"; // the number in Urdu digits is the same number

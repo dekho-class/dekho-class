@@ -151,7 +151,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 
 **Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing. Live captions came on Friday morning, and named lessons, English and simpler words on Friday night. The human also asked for "Fix words" and for a question in the student's own words.
 
-**Talked about and not built:** cleaning the live captions (they show what Chrome heard, and only the subtitle under a drawing is cleaned), the agent for drawings explaining with new text of its own (it may only reuse the lesson's pictures and examples; the agent for words, built on Friday night, may use its own words), and notes that a student downloads on their own device.
+**Talked about and not built:** cleaning the live captions (they show what Chrome heard, and only the subtitle under a drawing is cleaned), and notes that a student downloads on their own device.
 
 ---
 
@@ -183,7 +183,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
    The student may tap several parts, or choose the whole drawing with its button or with a tap on the sentence. A word of the sentence that names a part chooses that part. The agent is told everything that was chosen and the explanation lights up all of it.
 2. If this choice has a saved fix, that is offered first. It counts as try 1.
 3. Otherwise the agent starts. It asks one question about the step before, or explains now.
-4. The explanation plays for the student without asking the teacher, and the log says so. With "Ask me first" ticked, the teacher approves each one first.
+4. The explanation is shown to the student without asking the teacher, and the log says so. The pictures are the lesson's own, with 1 to 3 short sentences by the AI beside them. It stays until the student is ready for the questions. With "Ask me first" ticked, the teacher approves each one first.
 5. Code then asks **two new picture questions. Both must be right to count as fixed.** Each chosen part gets its own question before any other.
 6. Fixed: the explanation is saved for that choice of parts. Not fixed after two tries: the teacher is called, with a reason.
 

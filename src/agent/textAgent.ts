@@ -3,9 +3,10 @@ import type { LogLine, Moment } from "../shared/contract";
 import { LIMITS, type Limits } from "../shared/limits";
 import { isUrdu } from "../shared/script";
 import { Stop, timeout, type ModelContent } from "./loop";
+import { plain, wrongText } from "./words";
 
 // The agent for words. A student did not understand something the teacher said, and there is no drawing to point at.
-// The agent for drawings (loop.ts) only reuses the lesson's pictures. This one may explain in words of its own,
+// The agent for drawings (loop.ts) reuses the lesson's pictures and adds a few words. This one explains in words alone,
 // so code checks each explanation before a student reads it.
 
 const WAYS = ["explain_simpler", "explain_with_example", "explain_in_steps"] as const;
@@ -67,18 +68,6 @@ export const textTools = [
   { name: "call_teacher", description: "Hand over to the teacher and end.", parametersJsonSchema: { type: "object", required: ["why"], properties: { why: WHY } } },
 ];
 
-// ---- what code checks in an explanation: the language, every number, every "not", and that it is not the same words again ----
-const numbers = (s: string): string[] => s.replace(/[۰-۹٠-٩]/g, c => String(c.charCodeAt(0) & 15)).replace(/٫/g, ".").replace(/(\d)[,٬](?=\d)/g, "$1").match(/\d+(\.\d+)?/g) ?? [];
-const NOT = /(?<![\p{L}\p{M}])(نہیں|نہ|مت|بغیر|not|cannot|never|no|nothing|none|without)(?![\p{L}\p{M}])|n['’]t(?!\p{L})/iu;
-const plain = (s: string) => s.replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim().toLowerCase();
-export function wrongText(about: string, text: string): string | null {
-  if (isUrdu(about) !== isUrdu(text)) return `write in ${isUrdu(about) ? "Urdu" : "English"}, the language of the words`;
-  const lost = numbers(about).find(n => !numbers(text).includes(n));
-  if (lost) return `the number ${lost} is missing: keep every number, in digits`;
-  if (NOT.test(about) && !NOT.test(text)) return `the words say "not" and the explanation does not: keep it`;
-  return plain(about) === plain(text) ? "these are the same words again: say it in another way" : null;
-}
-
 export type TextRequest = { history: unknown[]; allowed: TextTool[] };
 export type TextDeps = {
   about: string;               // the words the student marked, or the sentence of the step
@@ -89,7 +78,7 @@ export type TextDeps = {
   model: (req: TextRequest, signal: AbortSignal) => Promise<ModelContent>;
   modelName: string;
   askTeacher?: (text: string, why: string) => Promise<boolean>; // left out when the teacher chose not to be asked
-  show: (text: string, n: number) => Promise<void>;             // ends when the student had time to read it
+  show: (text: string, n: number) => Promise<void>;             // ends when the student says they are ready for the question
   askStudent: (ask: string, options: string[]) => Promise<string>;
   onLog?: (line: LogLine) => void;
   signal?: AbortSignal;        // the T key, or "I have a question"

@@ -150,7 +150,7 @@ export function Teacher() {
           <section className="sheet proposal">
             <h2><T en="Show this to the student?" ur="یہ طالب علم کو دکھائیں؟" /></h2>
             <p>{s.proposal.saved ? <T en="This explanation worked on this part before" ur="یہ وضاحت پہلے کام آئی تھی" /> : <T en="The AI proposes" ur="اے آئی کی تجویز" />}: <b><T {...(([en, ur]) => ({ en, ur }))(s.proposal.words ? ["simpler words", "آسان الفاظ"] : WAYS[s.proposal.fix.way])} /></b></p>
-            {s.proposal.words && <p {...written(s.proposal.words, "said")}>{s.proposal.words}</p>}
+            {(s.proposal.words ?? s.proposal.fix.text) && <p {...written(s.proposal.words ?? s.proposal.fix.text, "said")}>{s.proposal.words ?? s.proposal.fix.text}</p>}
             <p className="status" dir="ltr"><q>{s.proposal.why}</q>{s.proposal.mixUp && <> ({s.proposal.mixUp})</>}</p>
             <div className="frames">{s.proposal.fix.frames.map((f, n) => <SceneView key={n} scene={f} fit={s.proposal!.fix.way === "smaller_steps" ? s.proposal!.fix.frames.at(-1) : f} />)}</div>
             <div className="row">{act("Backspace", "⌫", "No", "نہیں")}{act("Enter", "Enter", "Show it", "دکھائیں", true)}</div>

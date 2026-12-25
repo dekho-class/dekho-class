@@ -10,7 +10,7 @@ const Frame = z.object({ show: z.array(z.string()).min(1), highlight: z.string()
 
 export const Args = {
   probe_student: z.object({ why }),
-  propose_fix: z.object({ why, mixUp: z.string().trim().min(1), way: Way, frames: z.array(Frame).nullish(), example: z.string().nullish() }),
+  propose_fix: z.object({ why, mixUp: z.string().trim().min(1), way: Way, frames: z.array(Frame).nullish(), example: z.string().nullish(), text: z.string().nullish() }),
   call_teacher: z.object({ why }),
 };
 export type ToolName = keyof typeof Args;
@@ -33,14 +33,15 @@ export const declarations = (ways: WayName[]) => [
   },
   {
     name: "propose_fix",
-    description: "Propose one explanation. Code builds and checks it, the teacher may be asked first, then the pupil sees it and answers two picture questions.",
+    description: "Propose one explanation. Code builds and checks it, the teacher may be asked first, then the pupil sees the pictures, reads your text beside them, and answers two picture questions.",
     parametersJsonSchema: {
       type: "object",
-      required: ["why", "mixUp", "way"],
+      required: ["why", "mixUp", "way", "text"],
       properties: {
         why: WHY,
         mixUp: { type: "string", description: "What the pupil probably confused, in a few words." },
         way: { type: "string", enum: ways, description: ways.map(w => WAYS[w]).join(" ") },
+        text: { type: "string", description: "What the pupil reads beside the pictures: 1 to 3 short sentences, 30 words at most, in the pupil's language." },
         example: { type: "string", description: "Only for everyday_example: the id of one of the examples you were given." },
         frames: {
           type: "array", minItems: 2, maxItems: 3,

@@ -4,7 +4,7 @@ import { ALL, chosen } from "../shared/contract";
 import { press } from "../shared/buttons";
 import { Icon } from "../shared/Icon";
 import { place, T, t, useLang } from "../shared/lang";
-import { HOW, type BoardState, type Msg } from "../shared/messages";
+import { HOW, type BoardState, type Msg, type Turn } from "../shared/messages";
 import { written } from "../shared/script";
 import { SceneView } from "../drawing/SceneView";
 import { FitWords } from "./FitWords";
@@ -74,14 +74,15 @@ export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React
     if (!ns.length && !alone) return setHint(h => h + 1); // something must be chosen first: the line beside the buttons shakes
     send({ t: "ask", meaning: "dont_understand", input: "button" });
   };
-  const go = (dir: -1 | 1) => send({ t: "go", dir });
+  const look = (dir: -1 | 1) => send({ t: "go", dir });
 
   // One line that always tells the student what to do now.
   const [ur, en] = s.view === "teacher_coming" || s.view === "done" ? ["", ""]
     : s.place ? [`آپ کی باری کا نمبر: ${s.place}`, `Your place in the line: ${s.place}`]
     : s.view === "thinking" ? ["ذرا انتظار کریں", "Please wait"]
     : s.view === "question" || s.view === "quiz" ? ["ایک جواب چنیں", "Choose one answer"]
-    : s.explain || s.view === "words" ? ["دوبارہ غور سے دیکھیں", "Look again carefully"]
+    : s.turn?.go === "question" ? ["دیکھ لیں تو سوال پر واپس جائیں", "Then go back to the question"]
+    : s.explain || s.view === "words" ? ["آرام سے دیکھیں۔ جلدی نہیں ہے", "Take your time. Go on when you are ready"]
     : marked ? ["یہ الفاظ چن لیے۔ اب بٹن دبائیں", "Words chosen. Now press the button"]
     : whole ? ["پوری تصویر چن لی۔ اب بٹن دبائیں", "The whole drawing chosen. Now press the button"]
     : ns.length ? [`${ns.length > 1 ? "حصے" : "حصہ"} ${ns.join("، ")} چن ${ns.length > 1 ? "لیے" : "لیا"}۔ اب بٹن دبائیں`, `Part ${ns.join(", ")} chosen. Now press the button`]
@@ -114,6 +115,16 @@ export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React
       })}
     </p>
   );
+  // The student moves on when they are ready, and can come back from the question to the explanation.
+  const go = (to: Turn) => () => send({ t: "turn", to });
+  const turn = s.turn && (
+    <div className="turn">
+      {s.turn.again && <button className="btn" onClick={go("again")}><Icon name="again" /><T en="See the explanation again" ur="وضاحت دوبارہ دیکھیں" /></button>}
+      {s.turn.back && <button className="btn" onClick={go("back")}><Icon name="back" /><T en="Picture before" ur="پچھلی تصویر" /></button>}
+      {s.turn.next && <button className={s.turn.go ? "btn" : "btn primary"} onClick={go("next")}><T en="Next picture" ur="اگلی تصویر" /><Icon name="next" /></button>}
+      {s.turn.go && <button className="btn primary" onClick={go("go")}>{s.turn.go === "ready" ? <T en="I'm ready for the question" ur="میں سوال کے لیے تیار ہوں" /> : <T en="Back to the question" ur="سوال پر واپس" />}</button>}
+    </div>
+  );
   const lesson = s.view === "teacher_coming" ? <Notice icon="hand" ur="استاد آ رہے ہیں" en="The teacher is coming" />
     : s.view === "done" ? <Notice icon="tick" good ur="ٹھیک جواب" en="Right. Back to the lesson." />
     : s.view === "question" && s.question ? <QuestionView key={s.question.id} s={s} answer={choice => send({ t: "answer", questionId: s.question!.id, choice })} />
@@ -128,6 +139,7 @@ export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React
             : s.showLabels && <FitWords key={s.stepId} text={s.said ?? ""} />}
         </div>
         {sentence}
+        {s.tell && s.showLabels && <p {...written(s.tell, "tell")}>{s.tell}</p>}
       </>;
 
   const how = HOW[s.explain?.way ?? "simple_words"];
@@ -139,15 +151,15 @@ export function Board({ link = sameLaptop, tools }: { link?: Link; tools?: React
             <p className="how"><Icon name="again" /><T en={how[1]} ur={how[0]} />{s.explain && s.explain.of > 1 && <b dir="ltr">{s.explain.n} / {s.explain.of}</b>}</p>
           ) : s.nav?.n ? ( // the student may look back at any step the class was shown
             <nav>
-              <button className="btn look" aria-label={t("Back", "پچھلا")} disabled={!live || s.nav.n <= 1} onClick={() => go(-1)}><Icon name="back" /></button>
+              <button className="btn look" aria-label={t("Back", "پچھلا")} disabled={!live || s.nav.n <= 1} onClick={() => look(-1)}><Icon name="back" /></button>
               <Steps nav={s.nav} />
-              <button className="btn look" aria-label={t("Next", "اگلا")} disabled={!live || s.nav.n >= s.nav.of} onClick={() => go(1)}><Icon name="next" /></button>
+              <button className="btn look" aria-label={t("Next", "اگلا")} disabled={!live || s.nav.n >= s.nav.of} onClick={() => look(1)}><Icon name="next" /></button>
             </nav>
           ) : null}
           {s.showLabels && <b {...written(s.lesson?.title, "title")}>{s.lesson?.title}</b>}
           {tools ?? (s.localNotesKey && !!s.nav?.of && <Notes key={s.localNotesKey} notesKey={s.localNotesKey} />)}
         </header>
-        {askBox}{lesson}
+        {askBox}{lesson}{turn}
       </main>
       {/* The peacock side: what the teacher says, and under it the two buttons that never change place */}
       <aside className="side">

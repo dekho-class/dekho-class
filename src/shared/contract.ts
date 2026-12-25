@@ -26,6 +26,7 @@ export const Fix = z.object({
   frames: z.array(Scene).min(1).max(3), // shown one after another
   slow: z.boolean().default(false),
   example: z.string().optional(),       // everyday_example: the id of the example in the first frame
+  text: z.string().max(400).optional(), // what the student reads beside the pictures. The AI wrote it and code checked it. Not there: pictures alone
 });
 export const SavedFix = z.object({ fix: Fix, worked: z.number(), tried: z.number() });
 

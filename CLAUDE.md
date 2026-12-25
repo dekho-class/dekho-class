@@ -32,7 +32,9 @@ Also built, because real tests asked for it:
 - The look is Raahim's: rubber keys (`btn primary`), notebook paper (`btn take`), picture cards (`card`), and the peacock side. Keep it.
 - A lesson runs from "Start lesson" to "End lesson" (`src/teacher/session.ts`), and is saved every few seconds. `remember()` in `src/teacher/lecture.ts` puts an explanation that helped into that student's own notes.
 - "My lessons", kept in Chrome. Urdu and English, one at a time, with a switch beside the microphone.
-- The agent for words (`src/agent/textAgent.ts`, `/api/explain`): "I don't understand" on words marked in the captions, or on a sentence with no drawing. It explains in its own words, asks one question, tries another way, then calls the teacher. It is not counted on `/impact`. The agent for drawings stays pictures only.
+- The agent for words (`src/agent/textAgent.ts`, `/api/explain`): "I don't understand" on words marked in the captions, or on a sentence with no drawing. It explains in its own words, asks one question, tries another way, then calls the teacher. It is not counted on `/impact`.
+- Both agents: the explanation stays until the student presses "I'm ready for the question", and from the question they can go back to it (`book` in `src/teacher/controller.ts`). No clock moves them on.
+- The agent for drawings also writes 1 to 3 short sentences beside its pictures (`text` of `propose_fix`). Code checks them (`src/agent/words.ts`). When they fail, the pictures show alone and no try is lost. The two questions stay picture questions.
 - The class notes are made from `src/teacher/classRecord.ts`: everything that was spoken to the class, with each drawing in its place.
 - Live captions on the board and on students' own devices, before any drawing is ready. The words are saved in Chrome (`dekho` is version 2 now: an older version of the app cannot open it).
 - A student can choose several parts, the whole drawing, or a word of the sentence that names a part.
