@@ -92,8 +92,8 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 
 - That is why the page asks for a different student each time. A shape that is none of the five was taken for one of them 10% of the time (three people) and 5% (one person).
 - The library found a hand in 1,774 of the 2,062 photos, which are only 100 pixels wide. The numbers count those only.
-- Then the same photos were played as the webcam in Chrome, in three whole runs of the page: three signs added, tried, copied to another class, and used by a student in a lesson. In "Try them", 65 of 72 hands of other people were read right, 5 were not sure and 2 were wrong. 48 hands that were no sign gave nothing. All 9 signs in the question box wrote the right words.
-- One run before those three found a mistake: a sign made with ✌️ was read as the ready-made ✌️. It is corrected: that shape now has the class's meaning in that class.
+- Then the same photos were played as the webcam in Chrome, in four whole runs of the page: three signs added, tried, copied to another class, and used by a student in a lesson. In "Try them", 87 of 96 hands of other people were read right, 7 were not sure and 2 were wrong. 64 hands that were no sign gave nothing. In the question box 11 of 12 signs wrote the right words, and one wrote nothing.
+- One run before those four found a mistake: a sign made with ✌️ was read as the ready-made ✌️. It is corrected: that shape now has the class's meaning in that class.
 - A class with no signs of its own sees the question box as before, with the seven shapes.
 - Three hundred of these photos again, made worse on purpose (five signs, each from three people):
 
