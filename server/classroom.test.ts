@@ -9,7 +9,7 @@ const port = (s: Server) => (s.address() as AddressInfo).port;
 const listen = (s: Server) => new Promise<void>(done => s.listen(0, "127.0.0.1", done));
 beforeEach(async () => {
   [a, b, sockets] = [createServer(), createServer(), []];
-  const room = createClassroom(cookie => cookie === "teacher=good");
+  const room = createClassroom(cookie => cookie === "teacher=good", token => ({ ali4: { id: "p1", roll: "401", name: "Ali", level: "Class 4" }, sara5: { id: "p2", roll: "501", name: "Sara", level: "Class 5" } } as Record<string, any>)[token] ?? null);
   room.attachTeacher(a);
   room.attachStudents(b);
   await Promise.all([listen(a), listen(b)]);
@@ -115,6 +115,37 @@ test("a refresh keeps the place, and a removed student is out", async () => {
   const third = await student();
   third.send({ t: "rejoin", token: ali.token });
   await third.until(m => m.status === "out");
+});
+
+test("a student with an account comes straight in, only to a lesson of their own class, and on one screen at a time", async () => {
+  const t = await teacherAt();
+  t.send({ t: "start", about: { title: "پانی", level: "Class 4" } });
+  await t.until(m => m.info);
+  const enter = async (token: string) => { const s = await student(); s.send({ t: "enter", token }); return s; };
+  await (await enter("sara5")).until(m => m.status === "out");
+  await (await enter("made-up")).until(m => m.status === "out");
+  const ali = await enter("ali4");
+  await ali.until(m => m.status === "in");
+  t.send({ t: "board", id: "p1", state: { view: "blank", showLabels: true } });
+  await ali.until(m => m.t === "state");
+  const phone = await enter("ali4"); // the same student on another device
+  await phone.until(m => m.status === "in");
+  expect((await t.until(m => m.info?.students.length)).info.students).toMatchObject([{ id: "p1", name: "Ali", status: "in", online: true }]);
+  t.send({ t: "end" });
+  await phone.until(m => m.status === "ended");
+});
+
+test("a student the teacher removed cannot come back into the same lesson", async () => {
+  const t = await teacherAt();
+  t.send({ t: "start" });
+  const s = await student();
+  s.send({ t: "enter", token: "ali4" });
+  await s.until(m => m.status === "in");
+  t.send({ t: "remove", id: "p1" });
+  await s.until(m => m.status === "out");
+  const again = await student();
+  again.send({ t: "enter", token: "ali4" });
+  await again.until(m => m.status === "out");
 });
 
 test("the QR code holds the address a phone can reach, not one of a virtual machine or a VPN", () => {

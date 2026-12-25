@@ -4,11 +4,12 @@ import type { IncomingMessage, Server } from "node:http";
 import { networkInterfaces } from "node:os";
 import QR from "qrcode";
 import { WebSocketServer, type WebSocket } from "ws";
+import type { Live, Pupil } from "../src/shared/school.ts";
 import { FromStudent, FromTeacher, Join, STUDENT_PORT, type ClassInfo, type Student, type ToStudent, type ToTeacher } from "../src/shared/classroom.ts";
 
 // One class at a time, kept in memory only. Names are never written to disk and never sent to the AI.
 type Member = Student & { token: string; ws: WebSocket | null };
-type Room = { code: string; members: Map<string, Member> };
+type Room = { code: string; members: Map<string, Member>; about?: Live; removed: Set<string> };
 const MAX_STUDENTS = 40;
 const WRONG_PER_MINUTE = 30;
 
@@ -27,7 +28,7 @@ const mainAddress = () => new Promise<string>(done => {
 const addresses = async () => phonesFirst(Object.values(networkInterfaces()).flat()
   .filter(a => a && a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254.")).map(a => a!.address), await mainAddress());
 
-export function createClassroom(isTeacher: (cookie?: string) => boolean) {
+export function createClassroom(isTeacher: (cookie?: string) => boolean, pupilOf: (token: string) => Pupil | null = () => null) {
   let room: Room | null = null;
   let teacher: WebSocket | null = null;
   let wrong: number[] = [];
@@ -37,20 +38,20 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean) {
   async function tellTeacher() {
     if (!room) return send(teacher, { t: "class", info: null });
     const { code, members } = room;
-    const links = (await addresses()).map(a => `http://${a}:${STUDENT_PORT}/join`);
+    const links = (await addresses()).map(a => `http://${a}:${STUDENT_PORT}/student`);
     const qr = links[0] ? await QR.toString(`${links[0]}?code=${code}`, { type: "svg", margin: 1 }) : "";
     if (room?.code !== code) return; // the class changed while the QR code was drawn
     const students = [...members.values()].map(({ id, name, status, online }) => ({ id, name, status, online }));
     send(teacher, { t: "class", info: { code, links, qr, students } satisfies ClassInfo });
   }
-  function out(m: Member) {
+  function out(m: Member, why: "out" | "ended" = "out") {
     room?.members.delete(m.id);
-    send(m.ws, { t: "status", status: "out", teacherHere: !!teacher });
+    send(m.ws, { t: "status", status: why, teacherHere: !!teacher });
     m.ws?.close();
     m.ws = null;
   }
   function end() {
-    if (room) for (const m of [...room.members.values()]) out(m);
+    if (room) for (const m of [...room.members.values()]) out(m, "ended");
     room = null;
     tellTeacher();
   }
@@ -65,7 +66,7 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean) {
       const got = FromTeacher.safeParse(json(raw));
       if (!got.success) return;
       const m = got.data;
-      if (m.t === "start" && !room) room = { code: String(randomInt(1000, 10000)), members: new Map() };
+      if (m.t === "start" && !room) room = { code: String(randomInt(1000, 10000)), members: new Map(), about: m.about, removed: new Set() };
       if (m.t === "end") return end();
       const who = "id" in m ? room?.members.get(m.id) : undefined;
       if (m.t === "captions") {
@@ -74,7 +75,7 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean) {
       }
       if (m.t === "board") { if (who?.status === "in") send(who.ws, { t: "state", state: m.state }); return; } // never before the teacher lets them in
       if (m.t === "admit" && who) { who.status = "in"; status(who); }
-      if (m.t === "remove" && who) out(who);
+      if (m.t === "remove" && who) { room?.removed.add(who.id); out(who); }
       tellTeacher();
     });
     ws.on("close", () => { if (ws === teacher) { teacher = null; room?.members.forEach(status); } });
@@ -94,6 +95,14 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean) {
           if (!me) return refuse("out");
           const old = me.ws;
           me.ws = null;
+          old?.close(4000);
+        } else if (got.data.t === "enter") {
+          const p = pupilOf(got.data.token);
+          if (!p || !room || room.removed.has(p.id) || (room.about?.level && room.about.level !== p.level)) return refuse("out");
+          if (!room.members.has(p.id) && room.members.size >= MAX_STUDENTS) return refuse("too_many");
+          const old = room.members.get(p.id)?.ws; // the newest screen of a student is the one that counts
+          me = { id: p.id, name: p.name, status: "in", online: true, token: got.data.token, ws: null };
+          room.members.set(me.id, me);
           old?.close(4000);
         } else {
           const now = Date.now();
@@ -135,6 +144,8 @@ export function createClassroom(isTeacher: (cookie?: string) => boolean) {
   const sameSite = (req: IncomingMessage) => { try { return new URL(req.headers.origin ?? "").host === req.headers.host; } catch { return false; } };
   return {
     end,
+    // The lesson a student of this level can join now.
+    live: (level: string): Live | null => (room && (!room.about?.level || room.about.level === level) ? room.about ?? { title: "" } : null),
     attachTeacher: (s: Server) => open(s, "/ws/teacher", req => sameSite(req) && isTeacher(req.headers.cookie), onTeacher, 8_000_000),
     attachStudents: (s: Server) => open(s, "/ws", () => true, onStudent, 4000),
   };
