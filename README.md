@@ -135,14 +135,15 @@ Keys are ignored while the typed box has focus.
 Everything runs on the teacher's laptop. There is no cloud account. The classes, the students and the notes are files in `server/.data`.
 
 1. Open `http://localhost:3000/teacher` and sign in. "Today" shows the classes of this day, and marks the one that is on now.
-2. "Start lesson": give it a name, or begin with a ready lesson or one that was taught before. Students of that class can now join.
-3. A student opens `/student`, signs in and presses "Join the lesson". On their own device: the same Wi-Fi, then the QR code or the address under the "students" button. If the Wi-Fi blocks devices from seeing each other, use a phone hotspot. If the laptop asks whether Node may accept connections, allow it.
+2. "Start lesson": give it a name, or begin with a ready lesson or one that was taught before. The class PIN is then at the top of the lesson, and it is a new one for each lesson.
+3. A student opens `/student`, signs in with the roll number and their own PIN, presses "Join a class" and types the class PIN. The name and the roll number then show on the right of the teacher's screen, and the student waits until the teacher presses "Let in". On their own device: the same Wi-Fi, then the QR code or the address under the "students" button. If the Wi-Fi blocks devices from seeing each other, use a phone hotspot. If the laptop asks whether Node may accept connections, allow it.
 4. A student taps a part of the drawing, or a sentence of the teacher's words, and presses "I don't understand". Only that student sees the explanation and the questions. The others stay on the lesson. More students wait in a line, and `H` helps the next one.
 5. "End lesson": the notes are saved, and every student of the class finds them under "My notes", now and later. The teacher finds them under "Lessons".
 
 - The notes are saved every few seconds during the lesson, so a refresh or a crash loses nothing. A refresh goes on with the same lesson, for the teacher and for the student.
 - A student sees only the lessons of their own class. The teacher can remove a student, a class or a lesson.
-- A guest with no account can join with the class code. The teacher lets guests in, and they get no notes page.
+- Nobody is in a lesson before the teacher lets them in. After that a refresh keeps the place. A student who was removed can ask again.
+- A guest with no account can join with the class PIN too. They get no notes page.
 - Students' devices use port 3001, which has the student page only: no teacher page and no AI calls. Port 3000 answers this laptop only.
 - Passwords and PINs are saved as salted hashes. Forgotten teacher password: delete `server/.data/teacher.json` and make a new account.
 - Up to 40 students can join one class. It has been tried with two.

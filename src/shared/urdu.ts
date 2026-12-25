@@ -5,8 +5,6 @@ import { getLang } from "./lang";
 // stays in English, so nothing is ever lost. The most specific lines come first.
 const SAY: [RegExp, string][] = [
   // what is happening now
-  [/The AI is looking for simpler words\./g, "اے آئی آسان الفاظ ڈھونڈ رہی ہے۔"],
-  [/The student is reading the simpler words\./g, "طالب علم آسان الفاظ پڑھ رہا ہے۔"],
   [/The student is answering a picture question\./g, "طالب علم تصویر والے سوال کا جواب دے رہا ہے۔"],
   [/The student is answering a question\./g, "طالب علم سوال کا جواب دے رہا ہے۔"],
   [/The student is reading the explanation\./g, "طالب علم وضاحت پڑھ رہا ہے۔"],
@@ -14,6 +12,7 @@ const SAY: [RegExp, string][] = [
   [/The (class|student) is watching the explanation\./g, "وضاحت دکھائی جا رہی ہے۔"],
   [/Waiting for you\./g, "آپ کا انتظار ہے۔"],
   // who is lost, and where
+  [/^(\u2068“[\s\S]*”\u2069) needs another go$/g, "$1 سمجھ نہیں آیا"],
   [/Step (\d+) needs another go: a sentence with no drawing/g, "قدم $1 سمجھ نہیں آیا: بغیر تصویر والا جملہ"],
   [/Step (\d+), the whole drawing needs another go/g, "قدم $1 کی پوری تصویر سمجھ نہیں آئی"],
   [/Step (\d+), parts? ([\d, and]+?) needs? another go/g, "قدم $1 کا حصہ $2 سمجھ نہیں آیا"],
@@ -33,16 +32,14 @@ const SAY: [RegExp, string][] = [
   [/The AI call failed\./g, "اے آئی سے رابطہ نہیں ہو سکا۔"],
   [/The AI was too slow\./g, "اے آئی نے وقت پر جواب نہیں دیا۔"],
   [/The AI made two mistakes in a row\./g, "اے آئی سے دو بار غلطی ہوئی۔"],
-  [/Simpler words were shown before, and it is still not clear\./g, "آسان الفاظ پہلے دکھائے جا چکے ہیں، بات اب بھی واضح نہیں۔"],
-  [/Simpler words need the AI, and it is off\./g, "آسان الفاظ کے لیے اے آئی چاہیے، اور وہ بند ہے۔"],
-  [/The simpler words were rejected\./g, "آسان الفاظ رد کر دیے گئے۔"],
-  [/Simpler words did not work\./g, "آسان الفاظ سے بات نہیں بنی۔"],
-  [/Shown in simpler words: picked the right pictures\./g, "آسان الفاظ دکھائے: صحیح تصویریں چنیں۔"],
-  [/Shown in simpler words\. There was nothing to draw, so it was not checked with pictures\./g, "آسان الفاظ دکھائے۔ تصویر نہیں تھی، اس لیے سوال نہیں پوچھا گیا۔"],
   [/The student moved the board to step (\d+)\./g, "طالب علم بورڈ کو قدم $1 پر لے گیا۔"],
   [/A student has a question\./g, "ایک طالب علم کا سوال ہے۔"],
   [/The student has a question\./g, "طالب علم کا سوال ہے۔"],
   [/^(.+?) has a question\./gm, "$1 کا سوال ہے۔"],
+  [/Explained in words: answered right on the first try\./g, "الفاظ میں سمجھایا: پہلی کوشش میں درست جواب۔"],
+  [/Explained in words: answered right on the second try\./g, "الفاظ میں سمجھایا: دوسری کوشش میں درست جواب۔"],
+  [/Explaining words needs the AI, and it is off\./g, "الفاظ سمجھانے کے لیے اے آئی چاہیے، اور وہ بند ہے۔"],
+  [/Answered the question right\./g, "سوال کا درست جواب دیا۔"],
   // drawings
   [/The AI did not draw this \((.*?)\)\. Try again, or use a prepared step\./g, "اے آئی یہ تصویر نہیں بنا سکی ($1)۔ دوبارہ کوشش کریں۔"],
   [/The AI did not draw this \((.*?)\)\. The step is as it was\./g, "اے آئی یہ تصویر نہیں بنا سکی ($1)۔ پہلے والی تصویر موجود ہے۔"],

@@ -8,7 +8,7 @@ import { written } from "../shared/script";
 import { say } from "../shared/urdu";
 import { LESSON_IDS, isOwn } from "../store/lessons";
 import { AgentSteps } from "./AgentSteps";
-import { AskIn, ClassPanel, HelpLine } from "./ClassPanel";
+import { ClassPanel, ClassPin, HelpLine, Letting } from "./ClassPanel";
 import { addOwn, downloadLesson, downloadNotes, fixWords, getState, key, loadClean, openFile, openSaved, remakePicture, removeLesson, set, speak, start, submit, subscribe, toggleMic, type Fixing } from "./controller";
 import { Brand } from "./Home";
 import { teacherKey } from "./keys";
@@ -108,11 +108,11 @@ export function Teacher() {
   const d = s.draft;
   const notes = notesAvailable(s);
   const fake = s.fake || !s.health?.hasKey;
-  const inside = room.info?.students.filter(x => x.status === "in") ?? [], asking = room.info?.students.filter(x => x.status === "waiting") ?? [];
+  const inside = room.info?.students.filter(x => x.status === "in") ?? [], asking = room.info?.students.filter(x => x.status === "waiting" && x.online) ?? [];
   // The same actions as the keys, for a teacher who uses the mouse.
   const act = (k: string, name: string, en: string, ur: string, main = false, off = false) =>
     <button type="button" className={main ? "btn primary" : "btn"} disabled={off} onClick={() => key(k)}><T en={en} ur={ur} />{name && <kbd>{name}</kbd>}</button>;
-  const helping = !!s.need || !!s.alert || s.line.length > 0 || asking.length > 0;
+  const helping = !!s.need || !!s.alert || s.line.length > 0;
   const toggle = (p: "students" | "more") => setPanel(panel === p ? null : p);
 
   return (
@@ -141,6 +141,7 @@ export function Teacher() {
           {lecture && saving === "failed" ? <b className="bad"><T en="Not saved" ur="محفوظ نہیں ہوا" /></b> : lecture && saving ? <span className="status"><T en="Notes saved" ur="نوٹس محفوظ ہیں" /></span> : null}
           {(!s.health || fake) && <span className="tag">{!s.health ? <T en="Server not reached" ur="رابطہ نہیں" /> : <T en="Practice: the AI is off" ur="مشق: اے آئی بند ہے" />}</span>}
           <span className="gap" />
+          {lecture && room.info && <ClassPin code={room.info.code} />}
           {!demo && <button className="btn" aria-expanded={panel === "students"} onClick={() => toggle("students")}><Icon name="people" /><T en={`${inside.length} ${inside.length === 1 ? "student" : "students"}`} ur={`${inside.length} ${inside.length === 1 ? "طالب علم" : "طلبہ"}`} />{asking.length > 0 && <i className="badge">{asking.length}</i>}</button>}
           <button className="btn" aria-expanded={panel === "more"} aria-label={t("More", "مزید")} onClick={() => toggle("more")}><Icon name="more" /></button>
           {lecture && <button className="btn end" disabled={ending} onClick={async () => { if (!confirm(t("End the lesson? The notes are saved and every student gets them.", "سبق ختم کریں؟ نوٹس محفوظ ہو جائیں گے اور تمام طلبہ کو ملیں گے۔"))) return; setEnding(true); await end(); setEnding(false); }}>{ending ? <T en="Saving…" ur="محفوظ ہو رہا ہے" /> : <T en="End lesson" ur="سبق ختم کریں" />}</button>}
@@ -200,13 +201,16 @@ export function Teacher() {
       </main>
 
       <aside className="helpside" {...page()}>
+        {asking.length > 0 && <section className="asking">
+          <h2><T en={asking.length === 1 ? "Wants to join" : `${asking.length} want to join`} ur={asking.length === 1 ? "کلاس میں آنا چاہتے ہیں" : `${asking.length} طلبہ آنا چاہتے ہیں`} /></h2>
+          {asking.map(x => <Letting key={x.id} {...x} />)}
+        </section>}
         <section className={helping ? "help-card active" : "help-card"}>
           <h2><T en="Help" ur="مدد" /></h2>
           {!helping && !s.log.length && <p className="status"><T en="Nobody needs help. When a student is lost, the AI explains it again and calls you if that does not work." ur="ابھی کسی کو مدد نہیں چاہیے۔ جب کوئی طالب علم نہ سمجھے تو اے آئی دوبارہ سمجھاتی ہے، اور ضرورت پڑے تو آپ کو بلاتی ہے۔" /></p>}
           {s.alert && <div className="alert"><p>{say(s.alert)}</p>{act("other", "", "I am with the student", "میں طالب علم کے ساتھ ہوں", true)}</div>}
           {s.need && <div className="need"><p>{t(s.need.replace(/ needs? another go/, " is not clear to a student"), say(s.need))}</p><button type="button" className="btn" onClick={() => key("t")}><T en="Take over" ur="میں سمجھاؤں" /><kbd>T</kbd></button></div>}
           <HelpLine />
-          {demo ? <AskIn /> : asking.map(x => <div key={x.id} className="need"><p><b><bdi>{x.name}</bdi></b> <T en="wants to join." ur="شامل ہونا چاہتے ہیں۔" /></p><button className="btn" onClick={() => setPanel("students")}><T en="See" ur="دیکھیں" /></button></div>)}
           {(s.log.length > 0 || (s.running && s.now)) && <AgentSteps lines={s.log} busy={s.running && s.now ? say(s.now) : null} />}
           {!s.running && !s.alert && s.outcome && <p className="outcome">{say(s.outcome)}</p>}
           {s.log.length > 0 && <details className="exact"><summary><T en="How the AI decided, line by line" ur="اے آئی کا مکمل ریکارڈ" /></summary><Log lines={s.log} /></details>}
