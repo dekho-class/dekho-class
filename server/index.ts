@@ -8,6 +8,7 @@ import { accountRoutes, isTeacher } from "./account.ts";
 import { createClassroom } from "./classroom.ts";
 import { draw, explain, warmUp } from "./draw.ts";
 import { agentTurn, callsToday, hasKey, modelName, pictureModel } from "./model.ts";
+import { outline, OutlineRequest } from "./outline.ts";
 import { remake } from "./picture.ts";
 
 try { process.loadEnvFile(); } catch { /* no .env yet: the app still runs with the fake model */ }
@@ -40,6 +41,13 @@ app.post("/api/explain", async (req, res) => {
   try {
     const { sentence, before } = ExplainRequest.parse(req.body);
     res.json(await explain(sentence, before));
+  } catch (e) { fail(res, e); }
+});
+
+// The title, summary, key words and headings of the notes. One AI call, when a lesson ends.
+app.post("/api/outline", async (req, res) => {
+  try {
+    res.json(await outline(OutlineRequest.parse(req.body)));
   } catch (e) { fail(res, e); }
 });
 
