@@ -25,9 +25,9 @@ export type Deps = {
 
 type Result = [Moment["outcome"], string];
 type Answer = { kind: Question["kind"]; wanted: string; picked: string; right: boolean };
-class Stop extends Error {}
+export class Stop extends Error {}
 
-const timeout = <T,>(p: Promise<T>, ms: number) => {
+export const timeout = <T,>(p: Promise<T>, ms: number) => {
   let t: ReturnType<typeof setTimeout>;
   return Promise.race([p, new Promise<never>((_, no) => { t = setTimeout(() => no(new Error("timeout")), ms); })]).finally(() => clearTimeout(t));
 };

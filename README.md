@@ -33,10 +33,12 @@ Turning a sentence into a drawing is one AI call, or two when a new picture has 
 
 The model decides and gives a reason each time, and the log shows it (open "How the AI decided" on the teacher's side). Code sets the limits. The loop is in `src/agent/loop.ts`.
 
+A second agent does the same for words (`src/agent/textAgent.ts`): the ones a student marks in the live captions, or a sentence with no drawing. It explains in simpler words, with an example from daily life or in steps, for the class that is taught, and asks one question with three answers. After a wrong answer it must choose another way, and after two explanations it calls the teacher. It may use words of its own, so code first checks that the language, every number in digits and a "not" are kept. Code cannot check that the rest is true.
+
 ## What it does
 
 - **For the teacher:** start a lesson with a name and find it again in "My lessons". Speak or type Urdu or English, one sentence or a whole passage. Correct a word that was heard wrong. Add your own picture. Tick "Ask me first" to approve each drawing and explanation before the class sees it.
-- **For the student:** read the teacher's words live, also the ones that are not drawn, such as "open page 12". Choose one part, several parts, a word or the whole drawing. On a sentence with no drawing, "I don't understand" gives simpler words. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
+- **For the student:** read the teacher's words live, also the ones that are not drawn, such as "open page 12". Choose one part, several parts, a word or the whole drawing. On a sentence with no drawing, or on words marked in the live captions, "I don't understand" gives an explanation in words and one question. Look again at an earlier step. Ask in writing, or with one of seven hand shapes.
 - **For the class:** a timetable for the teacher, and an account for each student, with a roll number and a PIN. Students join from a phone, with nothing to install, or from a tab on the same laptop. Private help, and a line when several students are stuck.
 - **After the lesson:** every student finds the notes of every lesson on their own page, with the explanation that helped them in the place of the sentence they did not understand. Notes as a Word file with all that the class was taught, in order, with the drawings, a transcript of what was said, a private copy for the teacher, a lesson file that opens on another laptop, replay with no internet, and a page that counts what helped.
 
@@ -228,6 +230,8 @@ This makes real AI calls with the key in `.env`, so it costs money. It draws 12 
 
 Each new picture is also saved beside the report, as `server/.cache/real-<name>.svg`: open it in Chrome and look at it. The check keeps its pictures apart from the class's, and makes them again on every run.
 
+`npm run real -- words` runs only the agent for words: 5 moments, for less than 1 US cent. Its report is `server/.cache/real-check-words.txt`.
+
 To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-6`. To change the cap: `npm run real -- cap=3`. A person must still look at the drawings on the board (test 4).
 
 **8. Notes as a Word file**
@@ -243,7 +247,8 @@ To compare models, name them: `npm run real -- claude-haiku-5-5 claude-sonnet-5-
 1. Click "Start lesson", give it a name, choose Urdu or English and press "Start lesson". It has its own steps and notes, and it can be taught again: choose it under "Begin with". Everything is kept in Chrome on this laptop.
 2. "اردو / English" beside the microphone changes what it listens for, also in the middle of a lesson. Chrome listens for one language at a time and cannot find out by itself which one is spoken. English words inside an Urdu sentence come out in Urdu letters.
 3. Drawings, labels, captions and notes follow the language of each sentence. The buttons are in both languages.
-4. Type a sentence and press "Text only". On the student's side press "I don't understand". One AI call says it in simpler words, with a drawing when the library has the pictures, and two picture questions check it. A second press on the same sentence calls the teacher. This is one AI call and not the agent, so it is not counted on `/impact`.
+4. Type a sentence and press "Text only". On the student's side press "I don't understand". The agent for words explains it, and then asks one question with three answers. Answer wrong: another kind of explanation comes. Wrong again: the teacher is called, and sees which words. A second press on the same sentence gives only kinds this student has not seen.
+5. Speak a sentence. On the student's side tap it in "Your teacher's words", or mark some words of it, and press "I don't understand". The same agent explains those words, also when a drawing is on the board. After a right answer the explanation is in that student's own notes, in the place of the sentence. These moments are not counted on `/impact`, which counts picture questions.
 
 **8b. Live captions**
 
@@ -355,7 +360,8 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - Cleaning a spoken sentence for the subtitle has only been run against a stand-in for the AI, not with a real key.
 - Speech going into the line has been run with a fake microphone, not with a real one.
 - The notes ask for the font "Urdu Typesetting", an optional Windows font; on a laptop without it, Word picks another Urdu font. WPS showed boxes in numbered lines, so Arial is now named beside it. A new file has not been opened in WPS yet.
-- English, "My lessons" and simpler words have been run with made-up speech and a stand-in for the AI, not with a real key or a real voice. `npm run real` tries English and simpler words with the real AI. The microphone uses Indian English (`en-IN`), which is a guess at the nearest accent.
+- The agent for words has been run with the real AI: 5 of 5 planned moments (17 calls, the slowest 4.3 seconds, about 0.6 US cents), and one lesson in a browser with made-up speech and a student page. In the run before that it was 4 of 5, which led to two corrections. No real voice was used, and no Urdu reader has read its explanations.
+- "My lessons" and English have been run with made-up speech, not with a real voice. The microphone uses Indian English (`en-IN`), which is a guess at the nearest accent.
 - Live captions have been run with made-up speech events in Chrome, on `/stage` and on a phone-sized student page. No real voice, no real phone and no real AI key was used.
 - Offline replay has not been tried with the Wi-Fi itself turned off.
 

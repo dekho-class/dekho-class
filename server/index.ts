@@ -40,12 +40,15 @@ app.post("/api/draw", async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
-// A sentence with no drawing, in simpler words. One AI call, for the student who asked.
-const ExplainRequest = z.object({ sentence: z.string().trim().min(1).max(2000), before: z.array(z.string().max(2000)).max(3) });
+// One turn of the agent for words. As with the agent for drawings, the browser runs the loop and sends the whole history.
+const ExplainRequest = z.object({
+  history: z.array(z.unknown()).min(1),
+  allowed: z.array(z.enum(["explain_simpler", "explain_with_example", "explain_in_steps", "ask_question", "call_teacher"])).min(1),
+});
 app.post("/api/explain", async (req, res) => {
   try {
-    const { sentence, before } = ExplainRequest.parse(req.body);
-    res.json(await explain(sentence, before));
+    const { history, allowed } = ExplainRequest.parse(req.body);
+    res.json({ content: await explain(history as Content[], allowed) });
   } catch (e) { fail(res, e); }
 });
 

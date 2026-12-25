@@ -53,16 +53,19 @@ const count = (i = 0, o = 0) => { tokens.in += i; tokens.out += o; };
 // Claude: the 8 second limit matters more than long thought. Thinking counts in max_tokens.
 const CLAUDE = { max_tokens: 16000, effort: "low" } as const;
 
-// One turn of the agent: the model answers with one tool call. The answer is in Gemini's format for both models.
-export async function agentTurn(history: Content[], allowed: ToolName[], ways: WayName[]): Promise<Content> {
+// One turn of the agent for drawings.
+export const agentTurn = (history: Content[], allowed: ToolName[], ways: WayName[]) => toolTurn(AGENT_PROMPT, declarations(ways), history, allowed);
+
+// One turn of an agent: the model answers with one tool call. The answer is in Gemini's format for both models.
+export async function toolTurn(system: string, tools: { name: string; description: string; parametersJsonSchema: object }[], history: Content[], allowed: string[]): Promise<Content> {
   const ai = begin();
   if (ai.gemini) {
     const out = await ai.gemini.models.generateContent({
       model: modelName(),
       contents: history,
       config: {
-        systemInstruction: AGENT_PROMPT,
-        tools: [{ functionDeclarations: declarations(ways) }],
+        systemInstruction: system,
+        tools: [{ functionDeclarations: tools }],
         toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.ANY, allowedFunctionNames: allowed } },
         abortSignal: AbortSignal.timeout(LIMITS.callMs),
       },
@@ -77,8 +80,8 @@ export async function agentTurn(history: Content[], allowed: ToolName[], ways: W
     output_config: { effort: CLAUDE.effort },
     // Claude cannot be forced to call a tool. It is told to, and it is sent only the tools allowed now.
     // The loop in the browser checks every answer anyway.
-    system: `${AGENT_PROMPT}\n\nAnswer only by calling one of these tools: ${allowed.join(", ")}. Never answer in plain text.`,
-    tools: declarations(ways).filter(d => (allowed as string[]).includes(d.name))
+    system: `${system}\n\nAnswer only by calling one of these tools: ${allowed.join(", ")}. Never answer in plain text.`,
+    tools: tools.filter(d => allowed.includes(d.name))
       .map(d => ({ name: d.name, description: d.description, input_schema: { ...d.parametersJsonSchema, type: "object" } })),
     tool_choice: { type: "auto", disable_parallel_tool_use: true },
     messages: toClaude(history),

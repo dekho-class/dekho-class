@@ -31,7 +31,7 @@ Also built, because real tests asked for it:
 - The look is Raahim's: rubber keys (`btn primary`), notebook paper (`btn take`), picture cards (`card`), and the peacock side. Keep it.
 - A lesson runs from "Start lesson" to "End lesson" (`src/teacher/session.ts`), and is saved every few seconds. `remember()` in `src/teacher/lecture.ts` puts an explanation that helped into that student's own notes.
 - "My lessons", kept in Chrome. Urdu and English, one at a time, with a switch beside the microphone.
-- "I don't understand" on a sentence with no drawing: one AI call in simpler words (`/api/explain`). It is not the agent and is not counted on `/impact`.
+- The agent for words (`src/agent/textAgent.ts`, `/api/explain`): "I don't understand" on words marked in the captions, or on a sentence with no drawing. It explains in its own words, asks one question, tries another way, then calls the teacher. It is not counted on `/impact`. The agent for drawings stays pictures only.
 - The class notes are made from `src/teacher/classRecord.ts`: everything that was spoken to the class, with each drawing in its place.
 - Live captions on the board and on students' own devices, before any drawing is ready. The words are saved in Chrome (`dekho` is version 2 now: an older version of the app cannot open it).
 - A student can choose several parts, the whole drawing, or a word of the sentence that names a part.
