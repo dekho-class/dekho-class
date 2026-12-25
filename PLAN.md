@@ -1,6 +1,6 @@
 # Dekho Class: the plan
 
-Updated Friday 25 December 2026, 9:30 a.m. This is the only plan. If another document disagrees, this one wins.
+Updated Friday 25 December 2026, midnight. This is the only plan. If another document disagrees, this one wins.
 
 **The product:** A teacher speaks Urdu and the lesson draws itself. When a deaf student points at a part they did not understand, an AI agent explains it another way, checks with picture questions, and calls the teacher if that fails.
 
@@ -8,17 +8,16 @@ Updated Friday 25 December 2026, 9:30 a.m. This is the only plan. If another doc
 
 | Deadline | When |
 | --- | --- |
-| Time to test, fix and rehearse | Until Fri 25 Dec, 1 p.m. |
-| Our last commit | Fri 25 Dec, 1 p.m. |
-| Code lock: later commits are not accepted | Fri 25 Dec, 2 p.m. |
-| Presentation and demo to university mentors. Top 10 go through | Fri 25 Dec, evening |
-| Final before professional judges | Sat 26 Dec |
+| Presentation to university mentors | Done on Friday evening. **We are one of the 10 teams, of 36, in the final** |
+| Test, fix, and the people test | Friday night |
+| Our last commit | **Sat 26 Dec, 9 a.m.** |
+| Final before professional judges: presentation, live demo and questions | Sat 26 Dec, between 9 a.m. and 1 p.m. Our time and its length are not known |
 
 ---
 
 ## How we are judged
 
-The organisers sent a rubric with marks and presentation guidelines. They are headed "Round 1". We read that as Friday evening's presentation. Ask the organisers to confirm, and ask how long our slot is.
+The organisers sent a rubric with marks and presentation guidelines. They are headed "Round 1". That was Friday evening. We assume the final is judged in a similar way. Ask the organisers, and ask how long our slot is.
 
 | Criterion | Marks | What we show | Our weak spot |
 | --- | --- | --- | --- |
@@ -76,7 +75,7 @@ The status column says what has been reported to this plan. If one of us has alr
 
 All 86 automatic tests pass. They do not prove that the demo works in the room.
 
-**Nothing is dropped.** If something still does not work on Friday morning, the team decides then whether to hide it. The two buttons are always the main input.
+**Nothing is dropped.** If something still does not work, the team decides then whether to hide it. The two buttons are always the main input.
 
 ---
 
@@ -97,35 +96,33 @@ Nothing is left to build. What a script on one laptop could check is checked, an
 
 **Who does what** (a proposal: swap if it suits you better). Only the laptop with the key can draw a new sentence. Everything else works with no key.
 
-| Who | Before 11 a.m. | After the lock |
+| Who | First | Then |
 | --- | --- | --- |
 | Unnus, on the laptop with the key | Checks 1, 2 and 3. Downloads a lesson after a fixed moment and sends the file to the third person. Makes the fixes and the last commit | Runs the app in the people test and in the demo |
 | raahim | Checks 4 and 5. Looks at every screen on the laptop and the projector | Writes down the answers in the people test. Records the backup video |
 | Third person, on a second laptop | A fresh copy from GitHub, check 6 with Wi-Fi off, and check 7 | Talks to the testers. The slides and the timer |
-| All three | At 11 a.m.: what failed, what is hidden, and the open decisions below | Three rehearsals |
+| All of us | What failed, what is hidden, and the open decisions below | Three rehearsals |
 
 The mentors were due to review us on Thursday. This plan has no record of it.
 
-**Friday**
+**Friday night to Saturday**
 
-Do the checks that may need a commit first. The rest can wait until the code is locked.
-
-1. **Done:** `new-ui` is merged into `main`, and the agent's log is on the screen. Everyone stops the app, runs `git pull`, `npm install` and `npm start`, and works on `main`, so that every check below is made on the screens we present.
-2. **Morning:** checks 1 to 7 above, and the fixes they need. At 11 a.m. decide what is hidden in the demo.
-3. **By 1 p.m.:** last commit. Then check that a fresh copy from GitHub runs on a second laptop. It does in a new folder on the first one. The repo is public, so the judges can open it.
-4. **After the lock, no commit needed:** the people test if there was no time before, its counts on the slide, three rehearsals with a timer, and a backup video labelled "recorded".
-5. **Before our slot:** real Claude key in, and no Gemini key (the app would use Gemini, which has never been run), "Load clean lesson", one part fixed in rehearsal, hotspot on.
-6. If we go through: make Saturday's slides on scale, problems and solutions.
+1. **Laptop with the key first:** `npm run real` (it now also tries English and simpler words), then checks 1 to 4 above by hand, with a real voice. Read a notes file after five minutes of speech.
+2. **At the same time, the rest of us:** the people test (section 8). It needs no commit.
+3. **Then decide** what goes on `main` and what is hidden in the demo. A part that failed stays out.
+4. **After about 3 a.m.** only what breaks the demo is changed.
+5. **Saturday before 9 a.m.:** last commit, and a fresh copy from GitHub runs on a second laptop.
+6. **Before our slot:** Claude key in and no Gemini key, "Load clean lesson", one part fixed in rehearsal, hotspot on, all other tabs closed.
 
 ### When to stop and decide
 
 Nothing is cut automatically. At these times we look at what works and decide together.
 
-- **After the checks above:** what did not work, and is it worth Friday morning?
-- **Fri 11 a.m.:** if something still does not work, do we hide it so the demo is safe? For the captions: if they fail with a real voice, do not use the microphone in the demo. The typed box and the prepared steps do not need it.
+- **After the checks above:** what did not work, and is it worth fixing before 9 a.m.?
+- **Before we sleep:** if something still does not work, do we hide it so the demo is safe? For the captions: if they fail with a real voice, do not use the microphone in the demo. The typed box and the prepared steps do not need it.
 - **Decided:** we present the new look by raahim. It is on `main`. The older branch `ui-redesign` is a design we rejected: never merge it or copy from it.
 - **Before the demo:** do we teach with "Ask me first" ticked or not? (section 9) Advice since the live captions: **leave it unticked**, because when it is ticked the students get no captions at all. The PDF we submitted says "The teacher approves every drawing and explanation", which is only true when it is ticked, so be ready to say what changed: "She can approve everything first with one switch." The team decides at 11 a.m.
-- **Before 1 p.m.:** do we add a licence to the repo? It has none, so nobody may reuse the code. The rubric says that reusable tools shared with developers may count. The pictures stay CC BY-SA 4.0.
+- **Before 9 a.m.:** do we add a licence to the repo? It has none, so nobody may reuse the code. The rubric says that reusable tools shared with developers may count. The pictures stay CC BY-SA 4.0.
 - **Before the demo:** does the judge choose one part only, or may they choose several? Several is allowed only if it passed `npm run real` and a test by hand.
 - **Still open:** the yellow notices on the teacher's side are in English only. Do we want Urdu there too? The board already shows Urdu first.
 - **Always keep:** the model's decision, the log, the limits, the teacher's key, the impact screen.
@@ -290,7 +287,7 @@ Repo: https://github.com/dekho-class/dekho-class. The code is the truth for form
 
 ## 8. The people test
 
-It was planned for Thursday 1 p.m. It has not been run yet, and it is the best use of the hours after the code lock: impact is 30 of the 100 marks, and the test needs no commit.
+It was planned for Thursday 1 p.m. It has not been run yet, and it is the best use of Friday night: impact is 30 of the 100 marks, and the test needs no commit.
 
 Eight hearing adults who have not seen the lesson, six at least. About 12 minutes each.
 
@@ -334,7 +331,7 @@ The judge picks one part. Choosing several parts or the whole drawing goes into 
 | --- | --- | --- |
 | 0:00 | Ten silent seconds: the presenter teaches with no sound. Then the Karachi finding | |
 | 0:15 | Two Urdu sentences in the `live` lesson. **The words appear while the presenter speaks, and then the drawing.** "Code checks every drawing, and this key takes it off." Press `M` to stop the microphone, then switch to the water cycle. With "Ask me first" ticked there are no captions, and the drawing reaches the teacher first | Use the typed box, or a prepared step |
-| 0:45 | **A judge picks one of four rehearsed parts, and says whether the student answers right or wrong.** Read the log aloud | After 40 seconds of AI waiting it calls the teacher: "That is the stop rule" |
+| 0:45 | **A judge picks one of four rehearsed parts, and says whether the student answers right or wrong.** Open "How the AI decided" and read the log aloud | After 40 seconds of AI waiting it calls the teacher: "That is the stop rule" |
 | 1:45 | Wi-Fi off, with the microphone already stopped (if it is on, the student's half says "Connection lost"). Same part: the saved fix appears | Use the part fixed in rehearsal, and say so |
 | 2:10 | Impact screen, with one moment the agent could not fix | Say the test was not run |
 | 2:35 | "No deaf person has used this yet. That comes first." Then the one-line pitch | |

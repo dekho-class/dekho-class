@@ -25,7 +25,10 @@ Also built, because real tests asked for it:
 - Notes as a Word file, and the teacher's own pictures and text.
 - A class with students' own devices.
 - The AI sorts each sentence: a drawing, text only, or classroom talk that is left out.
-- The teacher's private copy of the notes shows the explanation that worked, under the step it was for. The class notes have only the steps that were shown.
+- The teacher's private copy of the notes shows the explanation that worked, under the step it was for. The class notes have only what the class was given.
+- "My lessons" and "New lesson", kept in Chrome. Urdu and English, one at a time, with a switch beside the microphone.
+- "I don't understand" on a sentence with no drawing: one AI call in simpler words (`/api/explain`). It is not the agent and is not counted on `/impact`.
+- The class notes are made from `src/teacher/classRecord.ts`: everything that was spoken to the class, with each drawing in its place.
 - Live captions on the board and on students' own devices, before any drawing is ready. The words are saved in Chrome (`dekho` is version 2 now: an older version of the app cannot open it).
 - A student can choose several parts, the whole drawing, or a word of the sentence that names a part.
 - "Fix words": the teacher corrects a sentence that was heard wrong, and its step keeps its place.
@@ -53,4 +56,4 @@ Fixes from real tests come first. If you think something should be skipped, say 
 - Never save camera video.
 - Never invent results, users or sources, in the app or the README.
 - If you are stuck on one problem for long, stop and explain it in plain words.
-- Last commit Friday 25 December, 1 p.m. Pakistan time.
+- Last commit Saturday 26 December, 9 a.m. Pakistan time. After about 3 a.m., change only what breaks the demo.
