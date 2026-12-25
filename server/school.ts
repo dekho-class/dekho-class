@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import express, { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { Lesson } from "../src/shared/contract.ts";
-import { ClassForm, personal, PupilForm, Taught, type Live, type Me, type Pupil, type School, type SchoolClass } from "../src/shared/school.ts";
+import { ClassForm, digits, personal, PupilForm, Taught, type Live, type Me, type Pupil, type School, type SchoolClass } from "../src/shared/school.ts";
 
 // Classes, students and taught lessons, in files on this laptop. Nothing here is sent to the AI or to the internet.
 // ponytail: JSON files, read and written whole. One school laptop has a few hundred rows; use SQLite if that grows.
@@ -85,10 +85,12 @@ export function createSchool(dir = "server/.data") {
     const who = (req: Request) => pupilOf(/^Bearer ([\w-]+)$/.exec(req.headers.authorization ?? "")?.[1]);
     r.use(express.json({ limit: "2kb" }));
     r.post("/sign-in", async (req, res) => {
-      const got = z.object({ roll: z.string().trim().max(12), pin: z.string().max(4) }).safeParse(req.body), now = Date.now();
+      const got = z.object({ roll: z.string().trim().max(12).transform(digits), pin: z.string().trim().max(8).transform(digits) }).safeParse(req.body), now = Date.now();
       wrong = wrong.filter(t => now - t < 60_000);
       if (wrong.length >= WRONG_PER_MINUTE) return bad(res, "too_many", 429);
-      const row = got.success ? read().pupils.find(x => x.roll.toLowerCase() === got.data.roll.toLowerCase()) : undefined;
+      const { pupils } = read(), row = got.success ? pupils.find(x => x.roll.toLowerCase() === got.data.roll.toLowerCase()) : undefined;
+      // Said plainly, because it is the usual reason: the teacher has not added this student yet. A roll number is no secret in a class.
+      if (got.success && !row) { wrong.push(now); return bad(res, "no_account", 401); }
       if (!row || !timingSafeEqual(Buffer.from(hashOf(got.data!.pin, row.salt)), Buffer.from(row.hash))) {
         wrong.push(now);
         await new Promise(done => setTimeout(done, 500)); // makes guessing slow

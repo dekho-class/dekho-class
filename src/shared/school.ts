@@ -2,6 +2,8 @@ import { z } from "zod";
 
 // The school on this laptop: the teacher's classes, the students' accounts, and every lesson that was taught.
 // It is kept by the small server in server/.data, and nowhere else.
+// An Urdu keyboard types ۴۰۱ where an English one types 401. Both mean the same roll number and the same PIN.
+export const digits = (s: string) => s.replace(/[۰-۹٠-٩]/g, d => String(d.charCodeAt(0) & 15));
 const line = z.string().trim().min(1).max(40);
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const ClassForm = z.object({
@@ -13,9 +15,9 @@ export const ClassForm = z.object({
 export type SchoolClass = z.infer<typeof ClassForm> & { id: string };
 
 export const PupilForm = z.object({
-  roll: z.string().trim().regex(/^[A-Za-z0-9-]{1,12}$/, "A roll number has letters and numbers only."),
+  roll: z.string().trim().transform(digits).pipe(z.string().regex(/^[A-Za-z0-9-]{1,12}$/, "A roll number has letters and numbers only.")),
   name: line, level: line,
-  pin: z.string().regex(/^\d{4}$/, "A PIN is 4 numbers."),
+  pin: z.string().trim().transform(digits).pipe(z.string().regex(/^\d{4}$/, "A PIN is 4 numbers.")),
 });
 export type Pupil = { id: string; roll: string; name: string; level: string };
 

@@ -50,7 +50,9 @@ test("a student signs in with a roll number and a PIN, and sees the lessons of t
   await add("401", "Class 4");
   await add("501", "Class 5", "Sara");
   await call("school/lesson", "PUT", lesson("lesson-class4", "Class 4"));
-  expect((await signIn("401", "9999")).status).toBe(401);
+  expect((await signIn("401", "9999")).body).toEqual({ error: "wrong" });
+  expect((await signIn("999")).body).toEqual({ error: "no_account" }); // the teacher has not added this student
+  expect((await signIn(" ۴۰۱ ", "۱۲۳۴")).status).toBe(200);              // typed with an Urdu keyboard
   const ali = as((await signIn("401")).body.token), sara = as((await signIn("501")).body.token);
   expect((await call("student/me", "GET", undefined, ali)).body).toMatchObject({ name: "Ali", live: { title: "پانی" }, lessons: [{ id: "lesson-class4" }] });
   expect((await call("student/me", "GET", undefined, sara)).body).toMatchObject({ live: null, lessons: [] });

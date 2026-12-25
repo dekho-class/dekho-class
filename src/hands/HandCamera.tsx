@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FilesetResolver, GestureRecognizer } from "@mediapipe/tasks-vision";
 import { GESTURES, holder } from "./gestures";
+import { T } from "../shared/lang";
 
 // Google's ready-made gesture recogniser. Every file comes from /mediapipe on this laptop, so it works with Wi-Fi off.
 // ponytail: the default CPU engine and one hand. Add delegate: "GPU" if a slow laptop cannot keep up.
@@ -50,11 +51,11 @@ export default function HandCamera({ add }: { add: (sentence: string) => void })
     <div className="hands">
       <video ref={video} muted playsInline />
       <div>
-        <p><span className="ur">{line[0]}</span><small>{line[1]}</small></p>
+        <p><T en={line[1]} ur={line[0]} /></p>
         <div className="shapes">
           {Object.entries(GESTURES).map(([name, g]) => (
             <button key={name} type="button" className={added === name ? "added" : seen === name ? "seen" : ""} onClick={() => add(g.ur)}>
-              <b>{g.icon}</b><span className="ur">{g.ur}</span><small>{g.en}</small>
+              <b>{g.icon}</b><T en={g.en} ur={g.ur} />
             </button>
           ))}
         </div>

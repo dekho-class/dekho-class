@@ -105,7 +105,9 @@ Open `http://localhost:3000` and choose:
 
 Two addresses are not linked anywhere. `/stage` shows a board and the teacher side by side with no sign in: it is the backup for a demo. `/board` is the class board for a projector.
 
-The colours are peacock (the frame), marigold (press this, or look here), brick (call the teacher) and leaf (a right answer). They are at the top of `src/style.css`. The Latin font is Atkinson Hyperlegible Next, under the SIL Open Font License (`src/fonts/LICENSE-atkinson.txt`). The button icons are from Tabler Icons (MIT).
+**Urdu or English.** Both sign-in pages are in two languages, with a choice for what comes after: the whole page in Urdu, or the whole page in English. The teacher and the student choose apart, and can change it later. It changes the buttons and pages, not what the teacher speaks. The reasons the AI writes for its decisions stay in English. The Urdu was written by the coder (an AI): a person who reads Urdu well must read it once.
+
+The look is by Raahim. Each colour has one job: peacock is the frame, marigold is "press this" or "look here", brick calls the teacher, leaf is a right answer. Each kind of button has its own material: a rubber key for what to do now, notebook paper for something to take home, a picture card for an answer. They are in `src/style.css`. The Latin font is Atkinson Hyperlegible Next, under the SIL Open Font License (`src/fonts/LICENSE-atkinson.txt`). The button icons are from Tabler Icons (MIT).
 
 With a Claude key there are two models, and "Testing", under the three dots in a lesson, shows both. `ANTHROPIC_MODEL` does everything live and must answer in 8 seconds: the default is `claude-haiku-5-5`. `ANTHROPIC_PICTURE_MODEL` only draws a picture the library does not have: the default is `claude-opus-5-6`. Each new picture is made once and kept.
 
