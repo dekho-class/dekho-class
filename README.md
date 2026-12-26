@@ -30,7 +30,7 @@ It is for deaf and hard of hearing students whose teacher does not know sign lan
 | Presses the microphone once and teaches, in Urdu or English | Reads her words live, and sees each drawing as it is made | Notes for every student, in Word and on their own page |
 | Sees who wants to join, by name and roll number, and lets them in | Points at one part, several parts, a sentence or a word | A summary, key words, and what each drawing shows |
 | Sees what the AI decides, and why. One key stops it | Moves on when ready, and can go back to the explanation | When words were not clear, the explanation that helped stands in that student's own notes |
-| Corrects a word that was heard wrong, or adds her own picture | Asks a question in writing, or with one of seven hand shapes | A lesson file that opens on another laptop, with no internet |
+| Corrects a word that was heard wrong, adds her own picture, and teaches the app her class's own signs | Asks a question in writing, with one of seven hand shapes, or with a sign of their own class | A lesson file that opens on another laptop, with no internet |
 
 The whole page is in Urdu or in English. Each person chooses.
 
@@ -107,7 +107,7 @@ flowchart LR
 | Checks on the AI | Zod and our own rules | An answer that fails a check never reaches a student |
 | Pictures | 333 in the library, mostly OpenMoji | The same thing always looks the same, with no internet |
 | Speech and live words | Chrome | Built in, and the words show while she still speaks |
-| Hand shapes | MediaPipe, on the laptop | No internet, and the camera picture stays there |
+| Hand shapes | MediaPipe, on the laptop. Our own code compares a hand with the class's signs | No internet, and the camera picture stays there |
 | Screens | React, TypeScript, Vite | One app for the teacher, the students and the projector |
 | Server | Node, Express, WebSockets | It keeps the AI key secret. Nothing to host and no database to pay for |
 
@@ -136,7 +136,9 @@ flowchart LR
 | Urdu sentences to drawings | **11 of 12.** The twelfth was drawn right, but our test was out of date |
 | Slowest of 41 live answers | **4.7 seconds.** None failed |
 | Cost of the whole run | **about 4 US cents** |
-| Automatic tests | **135**, all passing |
+| Automatic tests | **142**, all passing |
+
+The class's own signs were tried on photos of real hands, by 218 students in Ankara: with five signs, each learned from three people, the app read 96% right when other people showed them, was not sure in 4%, and was wrong in 0.3%. Nobody has tried it with a live camera yet.
 
 **What this does not show:** that it helps a deaf child. No deaf person has used it yet, and that comes first. We say a student "picked the right pictures", because that is all a picture question can tell. With two tries, guessing alone would succeed about 21% of the time, and the app says so.
 
@@ -148,7 +150,7 @@ The full record, with every mistake we found: [docs/RESULTS.md](docs/RESULTS.md)
 | --- | --- | --- |
 | Sentence to drawing, both agents, limits and log | Urdu by voice: tried in short lessons, and Chrome hears some words wrong | A review by deaf adults and teachers of the deaf |
 | Teacher and student accounts, class PIN, private help | A class on real phones | One class for 6 to 8 weeks, with our own kit |
-| Notes in Word and on the page, lesson files | Hand shapes with a real hand | Real Pakistan Sign Language, built with deaf signers |
+| Notes in Word and on the page, lesson files | Hand shapes and the class's own signs, in front of a real camera | Real Pakistan Sign Language, built with deaf signers |
 | Saved explanations with no internet | A second laptop | A shared lesson library between schools |
 
 **How it grows.** Each laptop serves its own class, so a hundred classes do not load one server. What grows is the cost of the AI and the need for people to check shared lessons. The app already counts what a pilot would measure: moments fixed on the first try, on the second try, or by the teacher (`/impact`).
@@ -185,7 +187,7 @@ With no key the app still runs: the ready lessons work and a fixed script takes 
 
 | Command | What it does |
 | --- | --- |
-| `npm run check` | Types and all 135 tests |
+| `npm run check` | Types and all 142 tests |
 | `npm run real` | 27 checks with the real AI, about 4 US cents |
 | `npm run fresh` | Starts again as on the first day. Nothing is deleted |
 
@@ -201,7 +203,7 @@ src/teacher/    the teacher's pages: timetable, lesson, speech, notes as a Word 
 src/student/    the student's pages: sign in, join a class, my notes
 src/board/      the screen of the lesson: drawing, live words, buttons, questions
 src/shared/     data formats, limits, picture questions, Urdu and English
-src/hands/      hand shapes in the question box
+src/hands/      hand shapes and the class's own signs
 src/impact/     the page that counts what helped
 server/         the server: AI calls, accounts, the class, notes. Saved files are in server/.data, never in Git
 lessons/        two ready lessons

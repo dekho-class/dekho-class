@@ -80,7 +80,34 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - Six of the seven shapes were tried, each with one photo, and each added its own sentence after 1.0 to 1.4 seconds. A photo of a hand in none of these shapes added nothing.
 - Later the same night all seven were tried, 🤟 too, mostly with free photos from Wikimedia Commons, each photo at two sizes: 14 of 14 added the right sentence in 0.9 to 1.1 seconds. A photo of 🤟 with the thumb folded in is none of the seven shapes: at one size it added nothing, at the smaller size it was read as ☝️.
 - A shape held for 3 seconds was added once. Two shapes one after the other made a question of two sentences, the teacher's side showed it, and the camera went off.
-- With the camera blocked, the box says so and the student can still type or click a sentence. The page asked for nothing outside this laptop.
+- With the camera blocked, the box says so and the student can still type or click a sentence.
+- Correction, 26 December: after about a minute, Google's hand library tries to send a tiny usage message to Google (38 bytes: its version and how fast it ran). There is no picture and no hand in it, and the camera works the same with no internet.
+
+**The class's own signs on 26 December 2026**, by a script. No AI call is used. The limits in the code were set with 960 pictures of a computer-drawn hand, and then tested once on real hands they had not seen: a [public set of 2,062 photos](https://github.com/ardamavi/Sign-Language-Digits-Dataset) of ten hand shapes, by 218 students of a school in Ankara.
+
+| Five signs chosen by chance out of the ten, shown by other people | Right | Not sure | Wrong |
+| --- | --- | --- | --- |
+| Recorded from three people | 96% | 4% | 0.3% |
+| Recorded from one photo of one person | 84% | 15% | 0.6% |
+
+- That is why the page asks for a different student each time. A shape that is none of the five was taken for one of them 10% of the time (three people) and 5% (one person).
+- The library found a hand in 1,774 of the 2,062 photos, which are only 100 pixels wide. The numbers count those only.
+- Then the same photos were played as the webcam in Chrome, in four whole runs of the page: three signs added, tried, copied to another class, and used by a student in a lesson. In "Try them", 87 of 96 hands of other people were read right, 7 were not sure and 2 were wrong. 64 hands that were no sign gave nothing. In the question box 11 of 12 signs wrote the right words, and one wrote nothing.
+- One run before those four found a mistake: a sign made with ✌️ was read as the ready-made ✌️. It is corrected: that shape now has the class's meaning in that class.
+- A class with no signs of its own sees the question box as before, with the seven shapes.
+- Three hundred of these photos again, made worse on purpose (five signs, each from three people):
+
+  | The hand is | Right | Not sure | Wrong | No hand found |
+  | --- | --- | --- | --- | --- |
+  | near and in good light | 95% | 4% | 0.6% | 0% |
+  | turned by 25 degrees | 92% | 3% | 0.4% | 4% |
+  | turned by 45 degrees | 83% | 13% | 0.3% | 4% |
+  | at half the size | 67% | 11% | 1.1% | 21% |
+  | in a dark picture | 57% | 8% | 0.7% | 34% |
+  | dim, with heavy camera noise | 3% | 1% | 0% | 96% |
+
+  So light and distance decide. When it fails it says nothing: it seldom writes the wrong words. The page now asks for more light and a closer hand when it finds none for 5 seconds.
+- These are photos on a plain wall. A busy background has not been measured.
 
 **A fresh copy from GitHub on 25 December 2026**, on the same laptop, with no key and an empty browser storage: it installed, passed the tests and started. A downloaded lesson opened in it, and its saved explanation came first with no AI. A lesson with a picture made by the AI kept that picture. A file that is not a lesson was refused with a clear message.
 
@@ -95,7 +122,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
 - The three clips the teacher hears (`public/audio/`) are an AI voice: a Hindi female voice that says the Urdu lines. No Urdu speaker has said yet if they sound right. If a clip cannot play, the teacher hears a beep.
-- The hand shapes have only been run with photos of hands, played as the webcam. No real hand has been in front of a real camera.
+- The hand shapes and the class's own signs have only been run with photos of hands, played as the webcam. No real hand has been in front of a real camera.
 - A real voice has been tried in short lessons only. Chrome heard some Urdu words wrong. Nobody has measured how often.
 - The 5 seconds that a drawing stays, and the 20 seconds that a board waits for a student, were chosen by the coder. No class has tried them.
 - A class has been tried with two student pages on one laptop, not with real phones or laptops on a Wi-Fi.

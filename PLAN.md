@@ -73,7 +73,7 @@ The status column says what has been reported to this plan. If one of us has alr
 | 24 | English beside Urdu | **Built, not proven**: the real AI and a real voice have not been tried | `npm run real`, then teach three English sentences by voice |
 | 25 | The agent for words: words marked in the captions, or a sentence with no drawing | **Works with a real Claude key**: 5 of 5 planned moments, and one lesson in a browser with made-up speech | Mark words after speaking with a real voice. An Urdu reader reads the answers in `npm run real -- words` |
 
-All 135 automatic tests pass. They do not prove that the demo works in the room.
+All 142 automatic tests pass. They do not prove that the demo works in the room.
 
 **Nothing is dropped.** If something still does not work, the team decides then whether to hide it. The two buttons are always the main input.
 
@@ -147,7 +147,7 @@ Nothing is cut automatically. At these times we look at what works and decide to
 | Lessons | One real lesson (water cycle) and one invented test lesson. The teacher starts her own with "New lesson". `live` is a quick one with no name |
 | Who codes | Two people commit, each with Claude Code: Unnus and raahim, both on `main` now that `new-ui` is merged. `git pull` before you start and before you push |
 
-**Not building:** PDF notes, a third topic such as plant growth, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, a judge inventing a sign, reuse of drawings between lessons, a "prepare at home" screen.
+**Not building:** PDF notes, a third topic such as plant growth, cloud hosting, a personal mode, a mobile app, quizzes, offline speech, our own model, sign language translation, a signing character, close-up zoom, reuse of drawings between lessons, a "prepare at home" screen.
 
 **Built after all, because real tests asked for them:** notes as a Word file, pictures made by the AI for a new topic, the teacher's own pictures and text, the AI sorting each sentence into a drawing, text or classroom talk, the explanation that worked inside the notes, and choosing several parts or the whole drawing. Live captions came on Friday morning, and named lessons, English and simpler words on Friday night. The human also asked for "Fix words" and for a question in the student's own words.
 
@@ -252,7 +252,11 @@ The box "I have a question" has a button "Use your hands". The camera opens, the
 
 **By hand, 5 minutes:** each of the seven shapes three times, with a real hand, in the light of the demo room. Take out a shape that fails: four that always work are better than seven that sometimes do.
 
-Say: "A student can also ask with their hands. Today it knows seven gestures. The next step is real Pakistan Sign Language, built with deaf signers." Never call it Pakistan Sign Language or sign language translation.
+**The class's own signs** (26 December). On the page "Signs" the teacher adds a sign of her class: what it means, then three students show it to the camera and one more time as a check (`src/teacher/Signs.tsx`, `recorder` in `src/hands/signs.ts`). In a lesson the student's question box shows them above the seven shapes. The library gives 21 points on the hand; our code turns the hand upright, brings it to one size and compares. A sign that is too close to another is refused when it is added, and a hand that could be two signs is read as none. Only numbers are saved. One hand, held still, at most 12 signs in a class.
+
+Run with real photos of 218 students' hands as the camera: the numbers are in `docs/RESULTS.md`. **By hand, 10 minutes, before it is shown to anybody:** three signs, ten tries each, in the light of the demo room. Show it only if at least 8 of 10 are right.
+
+Say: "A student can also ask with their hands. It knows seven gestures, and a class can teach it a few signs of its own. The next step is real Pakistan Sign Language, built with deaf signers." Never call any of it Pakistan Sign Language or sign language translation.
 
 **Status:** built. Run with photos of hands played as the webcam: all seven shapes work. For 🤟 the thumb must stick out, or it can be read as ☝️. No real hand has been in front of it yet.
 

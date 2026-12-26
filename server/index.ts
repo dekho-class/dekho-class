@@ -20,7 +20,7 @@ const app = express();          // the teacher's app, on this laptop only
 const students = express();     // what other devices can open: the student page and nothing else
 const school = createSchool(undefined, hasKey() ? lesson => outline(OutlineRequest.parse(askOutline(lesson))) : undefined);
 school.addSample();
-const classroom = createClassroom(isTeacher, school.pupilOf);
+const classroom = createClassroom(isTeacher, school.pupilOf, school.signsOf);
 app.use("/api/school", school.teacherRoutes(isTeacher));
 for (const a of [app, students]) a.use("/api/student", school.studentRoutes(classroom.live)); // a second tab on this laptop, or another device
 app.use(express.json({ limit: "1mb" }));

@@ -6,7 +6,7 @@ import { NotesView, Preparing } from "../shared/NotesView";
 import { STUDENT_PORT, type FromStudent, type Join, type JoinStatus, type ToStudent } from "../shared/classroom";
 import type { BoardState } from "../shared/messages";
 import type { Captions } from "../shared/captions";
-import { digits, type Me, type Taught } from "../shared/school";
+import { digits, type Me, type Sign, type Taught } from "../shared/school";
 import { Brand } from "../teacher/Home";
 import { saveNotes } from "../teacher/notes";
 import type { NotesSnapshot } from "../teacher/notesSnapshot";
@@ -159,6 +159,7 @@ function Lesson({ join, leave }: { join: Join; leave: (why: "left" | "ended" | N
   const [online, setOnline] = useState(false);
   const [teacherHere, setTeacherHere] = useState(true);
   const [elsewhere, setElsewhere] = useState(false);
+  const [signs, setSigns] = useState<Sign[]>(); // the class's own signs, for the camera in the question box
   const ws = useRef<WebSocket | null>(null);
   const show = useRef<(s: BoardState) => void>(() => {});
   const caption = useRef<(update: Captions) => void>(() => {});
@@ -177,6 +178,7 @@ function Lesson({ join, leave }: { join: Join; leave: (why: "left" | "ended" | N
         const m: ToStudent = JSON.parse(e.data);
         if (m.t === "state") return show.current(m.state);
         if (m.t === "captions") return caption.current(m.update);
+        if (m.t === "signs") return setSigns(m.signs);
         setTeacherHere(m.teacherHere);
         if (m.status === "ended") { closed = true; return gone.current("ended"); }
         if (m.status !== "waiting" && m.status !== "in") { // back to the page before, with the reason. After a refresh there is no reason: the lesson was over
@@ -210,7 +212,7 @@ function Lesson({ join, leave }: { join: Join; leave: (why: "left" | "ended" | N
   if (status === "in") return (
     <div className="student">
       {(!online || !teacherHere) && <p className="warn">{online ? <T en="Waiting for the teacher's screen" ur="استاد کی سکرین کا انتظار ہے" /> : <T en="Connection lost. Trying again" ur="رابطہ ٹوٹ گیا۔ دوبارہ کوشش ہو رہی ہے" />}</p>}
-      <Board link={link} tools={<button className="btn" onClick={() => leave("left")}><Icon name="close" /><T en="Leave" ur="باہر جائیں" /></button>} />
+      <Board link={link} signs={signs} tools={<button className="btn" onClick={() => leave("left")}><Icon name="close" /><T en="Leave" ur="باہر جائیں" /></button>} />
     </div>
   );
   return <div className="center" {...page()}><Icon name="clock" /><h2>{status === "waiting" ? <T en="Your teacher can see you are here. Wait to be let in." ur="استاد کو پتا چل گیا ہے۔ اجازت کا انتظار کریں۔" /> : <T en="Opening the lesson" ur="سبق کھل رہا ہے" />}</h2>{back}</div>;

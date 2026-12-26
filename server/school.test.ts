@@ -132,3 +132,20 @@ test("when the AI cannot write the summary, the notes still open", async () => {
   const { status, body } = await call("school/lesson/lesson-offline");
   expect([status, body.outline, body.lesson.steps.length]).toEqual([200, undefined, 1]);
 });
+
+test("a class has its own signs: numbers only, no two for one meaning, and another class can take them over", async () => {
+  const sign = (level: string, means = "آہستہ بولیں") => ({ level, means, takes: [1, 2, 3].map(n => Array(66).fill(n / 10)), look: Array(42).fill(0.5) });
+  expect((await call("school/sign", "POST", sign("Class 4"), {})).status).toBe(401);
+  expect((await call("school/sign", "POST", { ...sign("Class 4"), takes: [[1, 2]] })).status).toBe(400);
+  expect((await call("school/sign", "POST", sign("Class 4"))).body.signs).toMatchObject([{ level: "Class 4", means: "آہستہ بولیں" }]);
+  expect((await call("school/sign", "POST", sign("Class 4"))).body.error).toContain("already has a sign");
+  await call("school/sign", "POST", sign("Class 5"));
+  await call("school/sign", "POST", sign("Class 4", "ایک مثال دیں"));
+  const { body } = await call("school/signs/copy", "POST", { from: "Class 4", to: "Class 5" });
+  expect(body.signs.filter((s: any) => s.level === "Class 5").map((s: any) => s.means)).toEqual(["آہستہ بولیں", "ایک مثال دیں"]);
+  expect(new Set(body.signs.map((s: any) => s.id)).size).toBe(4);
+  expect(school.signsOf("Class 4")).toHaveLength(2);
+  expect(school.signsOf()).toHaveLength(4); // a lesson without a timetable has no class
+  await call(`school/sign/${body.signs[0].id}`, "DELETE");
+  expect(school.signsOf("Class 4").map(s => s.means)).toEqual(["ایک مثال دیں"]);
+});

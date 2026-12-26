@@ -15,7 +15,7 @@ Built:
 3. Urdu speech and sentence to drawing.
 4. Offline replay, saved fixes, impact screen.
 5. "Download lesson" and "Open lesson".
-6. A question with the hands: in the question box the camera turns seven ready-made hand shapes into sentences (section 6 of `PLAN.md`). It took the place of the two recorded signs. Never call it sign language translation.
+6. A question with the hands: in the question box the camera turns seven ready-made hand shapes into sentences (section 6 of `PLAN.md`). It took the place of the two recorded signs. Never call it sign language translation. A class can also have its own signs: the page "Signs" (`src/teacher/Signs.tsx`), saved by the server, compared in `src/hands/signs.ts`.
 7. The `everyday_example` way of explaining.
 
 Also built, because real tests asked for it:
