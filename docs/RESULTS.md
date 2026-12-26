@@ -108,6 +108,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 
   So light and distance decide. When it fails it says nothing: it seldom writes the wrong words. The page now asks for more light and a closer hand when it finds none for 5 seconds.
 - These are photos on a plain wall. A busy background has not been measured.
+- **By hand, on Saturday morning:** Bilal tried the class's own signs himself, in front of a real camera, and reported that it works. He did not send a count of right and wrong, so there is none here.
 
 **A fresh copy from GitHub on 25 December 2026**, on the same laptop, with no key and an empty browser storage: it installed, passed the tests and started. A downloaded lesson opened in it, and its saved explanation came first with no AI. A lesson with a picture made by the AI kept that picture. A file that is not a lesson was refused with a clear message.
 
@@ -122,7 +123,7 @@ All of this used `claude-haiku-5-5` for the live calls and `claude-opus-5-6` for
 - The new Urdu words on the board, in the question box and in the notes ("پوری تصویر", "حصے 1، 2 چن لیے", "پوری تصویر چن لی", "دوبارہ سمجھایا گیا", "اپنا سوال لکھیں (لکھنا ضروری نہیں)", "استاد کو بلائیں", "بند کریں") were not written by an Urdu reader.
 - With a Gemini key, the agent and the drawing call have only been run against a stand-in.
 - The three clips the teacher hears (`public/audio/`) are an AI voice: a Hindi female voice that says the Urdu lines. No Urdu speaker has said yet if they sound right. If a clip cannot play, the teacher hears a beep.
-- The hand shapes and the class's own signs have only been run with photos of hands, played as the webcam. No real hand has been in front of a real camera.
+- The class's own signs have been tried with a real hand by one of us, with no count kept. They have not been tried on the demo laptop or in the light of the demo room. For the seven ready-made shapes no try with a real hand has been written down.
 - A real voice has been tried in short lessons only. Chrome heard some Urdu words wrong. Nobody has measured how often.
 - The 5 seconds that a drawing stays, and the 20 seconds that a board waits for a student, were chosen by the coder. No class has tried them.
 - A class has been tried with two student pages on one laptop, not with real phones or laptops on a Wi-Fi.
