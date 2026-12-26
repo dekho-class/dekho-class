@@ -49,6 +49,8 @@ The judges mark technology 30, impact 30, design 20 and the idea 20, and a worki
 
 After the new look was merged, a script pressed every button in Chrome with the real AI, at the sizes of a phone, a laptop and a projector. What was wrong is corrected: `docs/RESULTS.md` says what, under "The new look". The README is the front page for judges: keep it short, and put steps in `docs/TESTING.md` and test results in `docs/RESULTS.md`.
 
+The class's own signs came on Saturday morning (pull request #14). A script tested them on photos of real hands, and Bilal tried them by hand.
+
 What is left is checking by people, not building. The list is in section 2 of `PLAN.md`.
 
 Fixes from real tests come first. If you think something should be skipped, say so and let the human decide.

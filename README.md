@@ -38,6 +38,12 @@ The whole page is in Urdu or in English. Each person chooses.
 
 *The notes as a Word file. Sample text.*
 
+**A class teaches the app its own signs.** In the Karachi study, government teachers and their pupils used informal signs. Here the teacher writes what a sign means, and students show it to the camera three times. After that, a student holds it up in a lesson and the words are written into their question.
+
+![The page "Signs of this class" with three signs, each drawn as a hand with its meaning in Urdu: speak slowly, write it on the board, give an example.](docs/signs.png)
+
+*Three signs: "speak slowly", "write it on the board", "give an example". One hand, held still, on the teacher's laptop. Only points on the hand are saved, never a picture. These are the class's own signs, not Pakistan Sign Language.*
+
 ## Why this is an agent
 
 Turning a sentence into a drawing is one AI call. **The agent is the part that helps a student who is lost.** It has a goal: this student picks the right pictures for the part they pointed at. It chooses its own next step, sees how it went, and changes its plan.
@@ -123,7 +129,7 @@ flowchart LR
 | The AI or the internet is down | Prepared lessons, saved explanations and notes still work |
 | Speech is heard wrong | "Fix words" corrects the sentence in its place |
 
-**Privacy.** Names, roll numbers and notes stay on the teacher's laptop. PINs are saved as salted hashes. The names and roll numbers of the accounts never go to the AI. No sound, no camera picture and no written question is saved. Students' devices never talk to the AI. Her voice goes to Chrome's speech service, and the sentence, the lesson and the picture answers go to Claude.
+**Privacy.** Names, roll numbers and notes stay on the teacher's laptop. PINs are saved as salted hashes. The names and roll numbers of the accounts never go to the AI. No sound, no camera picture and no written question is saved. Students' devices never talk to the AI. Her voice goes to Chrome's speech service, and the sentence, the lesson and the picture answers go to Claude. While the camera is on, Google's hand library sends Google a tiny usage message, with no picture in it.
 
 ## What we measured
 
@@ -138,7 +144,7 @@ flowchart LR
 | Cost of the whole run | **about 4 US cents** |
 | Automatic tests | **142**, all passing |
 
-The class's own signs were tried on photos of real hands, by 218 students in Ankara: with five signs, each learned from three people, the app read 96% right when other people showed them, was not sure in 4%, and was wrong in 0.3%. Nobody has tried it with a live camera yet.
+The class's own signs were tried on photos of real hands, by 218 students in Ankara: with five signs, each learned from three people, the app read 96% right when other people showed them, was not sure in 4%, and was wrong in 0.3%. A dark or distant hand is read much less often. On 26 December one of us also tried it by hand, in front of a real camera, and it worked. We kept no count of that.
 
 **What this does not show:** that it helps a deaf child. No deaf person has used it yet, and that comes first. We say a student "picked the right pictures", because that is all a picture question can tell. With two tries, guessing alone would succeed about 21% of the time, and the app says so.
 
@@ -150,8 +156,8 @@ The full record, with every mistake we found: [docs/RESULTS.md](docs/RESULTS.md)
 | --- | --- | --- |
 | Sentence to drawing, both agents, limits and log | Urdu by voice: tried in short lessons, and Chrome hears some words wrong | A review by deaf adults and teachers of the deaf |
 | Teacher and student accounts, class PIN, private help | A class on real phones | One class for 6 to 8 weeks, with our own kit |
-| Notes in Word and on the page, lesson files | Hand shapes and the class's own signs, in front of a real camera | Real Pakistan Sign Language, built with deaf signers |
-| Saved explanations with no internet | A second laptop | A shared lesson library between schools |
+| Notes in Word and on the page, lesson files | Hand shapes and signs in the light of a real classroom | Real Pakistan Sign Language, built with deaf signers |
+| Saved explanations with no internet, the class's own signs | A second laptop | A shared lesson library between schools |
 
 **How it grows.** Each laptop serves its own class, so a hundred classes do not load one server. What grows is the cost of the AI and the need for people to check shared lessons. The app already counts what a pilot would measure: moments fixed on the first try, on the second try, or by the teacher (`/impact`).
 
@@ -184,6 +190,7 @@ With no key the app still runs: the ready lessons work and a fixed script takes 
 | عقاب آسمان سے آ کر سانپ کو پکڑ لیتا ہے | *An eagle comes from the sky and catches the snake* |
 
 5. As the student, tap the snake and press **سمجھ نہیں آیا** ("I don't understand"). Answer wrong once, and watch the teacher's side.
+6. To add a sign of your own, open **Signs** on the teacher's page before the lesson.
 
 | Command | What it does |
 | --- | --- |
