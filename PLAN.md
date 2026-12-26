@@ -21,7 +21,7 @@ The organisers sent a rubric with marks and presentation guidelines. They are he
 
 | Criterion | Marks | What we show | Our weak spot |
 | --- | --- | --- | --- |
-| Technological implementation: it works, uses AI well, is reliable, and we can explain our choices | 30 | The live confused moment, the agent's log, 12 of 12 sentences and 6 of 6 planned moments with the real AI | No run with a real voice, a real hand or real phones |
+| Technological implementation: it works, uses AI well, is reliable, and we can explain our choices | 30 | The live confused moment, the agent's log, 12 of 12 sentences and 6 of 6 planned moments with the real AI | A real voice in short lessons only, a real hand by one of us with no count, no real phones |
 | Potential impact: a real problem, a path to use, benefits we can measure | 30 | The Karachi study, confused moments counted, one class first | **The people test has not been run.** Without it we have no numbers from people |
 | Design and user experience: clear, accessible, feels complete | 20 | The student's board in Urdu and pictures, the teacher's side, the new look | No person outside the team has used the screens |
 | Quality of the idea: original, understands the problem, AI adds real value | 20 | Help starts from the exact part the student points at | Trido and SignEase exist. Say how we differ |
@@ -37,7 +37,7 @@ What the guidelines ask for:
 
 ## 1. Where we are
 
-Every feature in this plan is built. Rows 22 to 25 came on Friday night with pull requests #6 and #7: check on GitHub if they are merged into `main`. What is left is checking by people: with a real key, a real voice, a real hand and real devices.
+Every feature in this plan is built. The class's own signs came last, with pull request #14. What is left is checking by people: with a real key, a real voice, a real hand and real devices.
 
 The real AI was run on Friday morning (`npm run real`): 12 of 12 sentences and 6 of 6 planned moments came out as planned, with no failed call. A passage, 8 confused moments and a class were also played in the app with the real AI, by a test script. No student or teacher took part. The numbers are in `docs/RESULTS.md`. Five problems came out of it and are fixed: the first call of a day was too slow, sunlight was drawn as a torch, a sentence that was left out or failed in a passage disappeared from the teacher's side, "Bit by bit" could light a part the student had not chosen, and the QR code of a class held an address no phone can reach.
 
@@ -86,7 +86,7 @@ Nothing is left to build. What a script on one laptop could check is checked, an
 1. Get the newest code on the laptop that has the key. If a saved lesson matters, click "Download lesson" first, then close every Dekho Class tab: after the new version has been opened, an older one cannot open the lessons saved in that Chrome. Then `git pull`, `npm install`, `npm start`.
 2. Teach a real passage in a new lesson, or in `live` ("Quick lesson"), with a real voice in Chrome: press `M` once and touch nothing else. **Watch the live captions on the student's half: this is the newest part and no real voice has been tried.** Say if 5 seconds for each drawing is too short or too long. Correct one misheard word with "Fix words". Someone who did not write the prompt says which drawings are right.
 3. Run one confused moment by hand on the board. Then run it again with Wi-Fi off and Chrome restarted: the saved explanation must come first.
-4. Try the seven hand shapes with a real hand, in the light of the demo room (section 6). Take out a shape that fails.
+4. Try the seven hand shapes and the signs you will show, with a real hand, on the demo laptop and in the light of the demo room (section 6). Take out a shape that fails.
 5. Try a class with two real phones on a hotspot. Write a question on one of them.
 6. Download a lesson and open it on a second laptop.
 7. Listen to the three clips, and record any that sounds wrong. Open one new notes file in WPS and in Word: no boxes in the numbered lines. One of us reads all the Urdu once.
@@ -254,11 +254,11 @@ The box "I have a question" has a button "Use your hands". The camera opens, the
 
 **The class's own signs** (26 December). On the page "Signs" the teacher adds a sign of her class: what it means, then three students show it to the camera and one more time as a check (`src/teacher/Signs.tsx`, `recorder` in `src/hands/signs.ts`). In a lesson the student's question box shows them above the seven shapes. The library gives 21 points on the hand; our code turns the hand upright, brings it to one size and compares. A sign that is too close to another is refused when it is added, and a hand that could be two signs is read as none. Only numbers are saved. One hand, held still, at most 12 signs in a class.
 
-Run with real photos of 218 students' hands as the camera: the numbers are in `docs/RESULTS.md`. **By hand, 10 minutes, before it is shown to anybody:** three signs, ten tries each, in the light of the demo room. Show it only if at least 8 of 10 are right.
+Run with real photos of 218 students' hands as the camera: the numbers are in `docs/RESULTS.md`. Bilal tried it by hand on Saturday morning and it worked; no count was kept. **Before it is shown to anybody:** three signs, ten tries each, on the demo laptop, in the light of the demo room. Show it only if at least 8 of 10 are right.
 
 Say: "A student can also ask with their hands. It knows seven gestures, and a class can teach it a few signs of its own. The next step is real Pakistan Sign Language, built with deaf signers." Never call any of it Pakistan Sign Language or sign language translation.
 
-**Status:** built. Run with photos of hands played as the webcam: all seven shapes work. For 🤟 the thumb must stick out, or it can be read as ☝️. No real hand has been in front of it yet.
+**Status:** built. Run with photos of hands played as the webcam: all seven shapes work. For 🤟 the thumb must stick out, or it can be read as ☝️. No try of these seven with a real hand has been written down yet.
 
 ---
 
